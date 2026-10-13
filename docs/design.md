@@ -1,0 +1,727 @@
+# Cairn Learn — Design Spec
+
+> Version 0.7 · 2026-10-13 · Status: designed, not yet built · Agent-agnostic (Claude Code, Codex, and other agents supporting the Agent Skills format)
+>
+> **Core spec.** Optional features live in extension specs under `docs/extensions/`: `certification.md`, `interview-prep.md`, `returning.md`. The core must work with no extensions installed.
+>
+> This document is the source of truth for the system's design. Read it before building or changing skills, scripts or file formats. It is **not** loaded during study sessions (see §11).
+
+## 1. Overview
+
+Cairn Learn is a personal, subject-agnostic learning system run by an AI coding agent (Claude Code, Codex, or any agent that supports the open Agent Skills format) over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades open answers, and keeps all state in files so any new session can continue where the last one ended. Obsidian is used to view progress (roadmap, dashboards, flashcards) and to write personal notes. VS Code is used for coding subjects.
+
+Metaphor: milestones are cairns along a trail, the roadmap is the path, the final is the summit.
+
+### Goals
+
+- Work for any subject: programming languages, algorithms, design systems, cloud certifications, economics, languages, etc.
+- Apply evidence-based learning methods by default.
+- Make progress visible and milestones satisfying.
+- Continue seamlessly across sessions without relying on conversation memory.
+- Keep each session's context small to avoid context rot.
+
+### Non-goals
+
+- Not a content library. The agent teaches and quizzes; it complements books, official docs and courses rather than replacing them.
+- Single learner only (v1).
+- No pronunciation assessment and no image-heavy teaching in the terminal.
+
+## 2. Learning principles
+
+Every skill follows these. When in doubt, choose the option that makes the learner **produce** rather than consume.
+
+1. **Retrieval practice.** The learner produces answers (free recall, explanations, code) far more often than recognizing them. Multiple choice is reserved for warm-ups, bulk review, and certification-format practice.
+2. **Spaced repetition.** Reviews are scheduled by FSRS in a script, never by the agent's own date arithmetic.
+3. **Interleaving.** Quizzes mix new material with older related material.
+4. **Elaboration.** Ask "why"; connect new ideas to what the learner already knows, using analogies listed in `_learner.md`.
+5. **Generation.** The learner's notes contain only the learner's own words. The agent's teaching explanations are not saved to the vault.
+6. **Fading worked examples.** Beginners see worked examples, then partial ones, then solve alone. Advanced learners go straight to problems (expertise reversal effect).
+7. **Desirable difficulty.** Target a 70–85% success rate; adjust difficulty continuously.
+8. **Mastery before advancing** on core nodes.
+9. **Metacognition.** Collect confidence (1–4) on answers; flag confident-but-wrong answers.
+10. **Projects for integration** in skill-building subjects.
+
+## 3. Tools and roles
+
+| Tool | Required | Role |
+|---|---|---|
+| AI agent: Claude Code, Codex, etc. (CLI or VS Code extension) | Yes (any one) | Runs sessions: teaches, asks, grades, writes files, runs scripts and tests |
+| Obsidian | Recommended | Roadmap canvas, dashboards, flashcard review, learner writes own explanations |
+| VS Code | Coding subjects only | Coding exercises; the agent runs inside it |
+| Python scripts | Yes | Deterministic work: scheduling, validation, rendering roadmap status and canvas |
+
+### Who does what
+
+| | Terminal (agent) | Obsidian |
+|---|---|---|
+| Learner | Answers (typed or dictated), explains concepts aloud, solves exercises | Writes/refines own explanations, reviews flashcards, checks roadmap and dashboards |
+| Agent | Teaches, asks, grades, probes with "why", runs tests and scripts | Nothing directly; file edits appear automatically |
+
+The agent's teaching explanations stay in the terminal. Only the learner's explanations go into "My explanation".
+
+### 3.1 Agent compatibility
+
+The system is agent-agnostic by design: all state is plain Markdown/YAML, all deterministic logic lives in Python scripts, and skills use the open Agent Skills format (a folder containing `SKILL.md` with `name` and `description` frontmatter plus Markdown instructions), which Claude Code, Codex and other agents support. Any one supported agent can run the system; the learner can switch agents at any time.
+
+| Concern | Agent-neutral approach |
+|---|---|
+| Instructions file | `AGENTS.md` is canonical. Agents that look for a different filename get a symlink (Claude Code: `CLAUDE.md → AGENTS.md`). |
+| Skills | Canonical copy in `skills/`. `scripts/link_skills.sh` symlinks it into each agent's skills location (Claude Code: `.claude/skills/`; other agents per their current docs — verify paths at build time). Never edit the linked copies. |
+| Skill content | Written for "the agent", using only capabilities every coding agent has: read/write files, run shell commands, and optionally web access. No agent-specific tool names, commands or features inside skills. |
+| Invocation | Skill names (`assess`, `learn`, `review`, `checkpoint`, `exam`) are the interface. Invocation syntax differs per agent (slash command, skill mention, or a plain request), so each skill's `description` must also make it trigger from plain language, e.g. "start a learn session for rust". |
+| Voice | An input concern outside the system: any dictation works (Claude Code `/voice`, OS dictation, a speech-to-text app). Skills assume answers may be dictated (§8.3). |
+| Web sources | Use the agent's web tool if it has one; otherwise ask the learner to paste or save the official doc into `vault/subjects/<s>/sources/`. |
+| Clearing context | "Start a new agent session" is the universal method; agent-specific clear commands are optional. |
+| Mixing agents | Allowed on the same vault, one agent at a time (never concurrently, to avoid write conflicts). Session logs record `agent:` so behavior can be compared. |
+| Model differences | Grading strictness and teaching style can vary by model. The explicit rubric (§8.2), script-owned state, `validate.py`, and per-agent evals (§15) keep behavior consistent. |
+
+## 4. Directory structure
+
+```
+~/cairn-learn/                       ← the agent runs here; one git repo
+├── AGENTS.md                        # canonical agent instructions: conventions only, short
+├── CLAUDE.md                        # symlink → AGENTS.md (Claude Code reads CLAUDE.md)
+├── config.yaml                      # all tunable thresholds (§9.1)
+├── docs/
+│   ├── design.md                    # core spec (not loaded during sessions)
+│   └── extensions/                  # extension specs
+├── skills/                          # canonical skills (Agent Skills format)
+│   ├── assess/SKILL.md              # new subject: goal, adaptive quiz, roadmap
+│   ├── learn/SKILL.md               # main study session
+│   ├── review/SKILL.md              # spaced review, one subject or all
+│   ├── checkpoint/SKILL.md          # milestone proof, mastery checks, roadmap changes
+│   └── exam/SKILL.md                # stage exam, final
+├── extensions/                      # runtime instructions, loaded only when active (§7.6)
+│   ├── certification/
+│   ├── interview-prep/
+│   └── returning/
+├── .claude/skills → ../skills       # symlink for Claude Code
+│                                    # (+ link for each other agent's skills path; see §3.1)
+├── scripts/
+│   ├── requirements.txt
+│   ├── due.py                       # lists due concepts (capped, prioritized)
+│   ├── record_review.py             # applies a grade → updates FSRS schedule
+│   ├── render_roadmap.py            # status marks in roadmap.md + roadmap.canvas
+│   ├── validate.py                  # schema and link checks
+│   └── link_skills.sh               # creates per-agent skill links
+├── vault/                           ← open in Obsidian
+│   ├── _learner.md                  # global learner info
+│   ├── dashboards/                  # Bases (or Dataview) views
+│   └── subjects/
+│       ├── rust/
+│       │   ├── _profile.md          # goal, level, practice types, handoff
+│       │   ├── roadmap.md           # stages, milestones, nodes, changelog
+│       │   ├── roadmap.canvas       # generated visual map
+│       │   ├── concepts/            # one note per concept
+│       │   ├── flashcards/          # Spaced Repetition plugin format (optional drill)
+│       │   ├── practice/            # written exercises (non-code subjects)
+│       │   ├── exams/               # exam reports
+│       │   └── sessions/            # dated session logs
+│       └── _archive/                # finished or paused subjects
+└── code/                            ← open in VS Code
+    └── rust/
+        ├── exercises/<id>/          # README task, starter code, tests
+        └── projects/                # milestone projects + capstone
+```
+
+`.gitignore` must exclude build output and dependencies (`target/`, `node_modules/`, `.venv/`, etc.) and Obsidian workspace files (`vault/.obsidian/workspace*.json`). Extensions may add entries.
+
+## 5. Data model
+
+### 5.1 Ownership (single source of truth)
+
+| Data | Lives in | Written by |
+|---|---|---|
+| Concept status | concept frontmatter `status` | skills (rules in §5.4) |
+| Review schedule | concept frontmatter `fsrs`, `next_review`, `last_reviewed`, `needs_review` | `record_review.py` only |
+| Roadmap structure (stages, milestones, nodes, depth, resources) | `roadmap.md` | `/assess`; `/checkpoint` (approved changes only) |
+| Node checkboxes and status suffixes in roadmap | `roadmap.md` | `render_roadmap.py` only |
+| Milestone and stage results | `roadmap.md` milestone/stage lines | `/checkpoint`, `/exam` (append-only, never removed) |
+| Visual map | `roadmap.canvas` | `render_roadmap.py` only |
+| Learner's explanation | concept note "My explanation" | learner, or saved verbatim from dictation |
+| Current level and handoff | `_profile.md` | wrap-up of every skill |
+
+### 5.2 `vault/_learner.md`
+
+Global, cross-subject. Created on first `/assess`.
+
+```markdown
+## Study time
+~5 hours/week, sessions of 20–45 min
+
+## Answer modes
+Explanations by voice; code in editor; MC only for warm-ups
+
+## Background
+Software engineer: TypeScript, Go, Python. Comfortable with web backends.
+
+## What works for me
+Analogies to Go and TypeScript. Short examples before theory.
+```
+
+### 5.3 `subjects/<s>/_profile.md`
+
+Rewritten at every wrap-up so it stays roughly the same size. It is a summary, never a log.
+
+```markdown
+---
+subject: rust
+status: active               # active | paused | archived
+last_session: 2026-10-13
+extensions: []               # active extensions for this subject (§7.6)
+---
+## Goal
+type: build                  # build | fundamentals | mastery (extensions may add types)
+target: Build CLI tools in Rust
+depth: working               # fundamentals | working | deep | exam-defined
+deadline:                    # optional, YYYY-MM-DD
+done_when: Capstone CLI works, tests pass, and I can explain its design
+why: Faster, safer tooling at work
+
+## Practice types
+code exercises, explain-back, predict-the-output, spot-the-bug
+
+## Current level
+Solid: syntax, structs, enums, pattern matching
+Shaky: ownership in closures, lifetimes
+Not started: async, unsafe
+
+## Next session (handoff)
+Stopped at: lifetime elision rules (half done)
+Start with: re-check move semantics in closures (confused last time)
+Note: Go analogies work well here
+```
+
+### 5.4 Concept note: `concepts/<id>.md`
+
+IDs are prefixed with the subject to stay unique across the vault (`rust-ownership`, `algo-recursion`).
+
+```markdown
+---
+id: rust-ownership
+subject: rust
+stage: 1-foundations
+milestone: 1.2-ownership
+depth: core                  # core | working | optional
+status: learning             # new | learning | known | tested-out
+confidence: 2                # last self-rating, 1–4
+needs_review: false          # retention flag; never affects milestone completion
+last_reviewed: 2026-10-13    # script-owned
+next_review: 2026-10-16      # script-owned
+fsrs: {}                     # script-owned FSRS card state
+sources:
+  - https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html
+---
+
+## My explanation
+(learner's own words only — typed in Obsidian or dictated and saved verbatim)
+
+## Key ideas
+- Each value has exactly one owner
+- Ownership moves on assignment unless the type is Copy
+- The value is dropped when its owner goes out of scope
+
+## Common misconceptions
+- "Borrowing copies the value"
+
+## Exercises
+- [ownership-01-moves](vscode://file/ABSOLUTE/PATH/cairn-learn/code/rust/exercises/ownership-01-moves/src/main.rs)
+
+## Corrections
+- 2026-10-14: fixed key idea about Copy types (flagged by learner)
+```
+
+**Status transitions**
+
+- `new → learning`: first taught in `/learn`.
+- `learning → known`: two passing reviews on different days, the second at least 3 days after the first. For `core` nodes, an acceptable explain-back is also required.
+- `any → tested-out`: placement in `/assess` (correct, confidence ≥ 3, and an acceptable explanation where asked) or a passed mastery check in `/checkpoint`.
+- `known` and `tested-out` never revert. A failed review sets `needs_review: true` (via `record_review.py`); the next pass clears it.
+
+### 5.5 `roadmap.md`
+
+Structure is written by skills; the checkbox and the trailing status marker on node lines are rendered by `render_roadmap.py`. Milestone and stage result lines are appended by `/checkpoint` and `/exam`.
+
+```markdown
+---
+subject: rust
+version: 2
+based_on: https://roadmap.sh/rust      # optional external roadmap this follows
+---
+# Rust roadmap
+
+## Stage 1: Foundations
+Exam: passed 2026-11-02 (84%)
+
+### Milestone 1.1: Basics
+Proof: quiz · Result: passed 2026-10-20
+- [x] [[rust-variables]] · core · tested-out
+- [x] [[rust-control-flow]] · core · known
+
+### Milestone 1.2: Ownership
+Proof: teach-back + exercise · Result: —
+- [x] [[rust-ownership]] · core · known
+- [ ] [[rust-borrowing]] · core · learning
+- [ ] [[rust-macros-basics]] · optional · new · resource: [The Book ch. 19](https://doc.rust-lang.org/book/ch19-06-macros.html)
+
+## Changelog
+- v2 2026-10-20: skipped rust-closures-basics (passed mastery check)
+- v1 2026-10-13: initial roadmap approved
+```
+
+Rules: milestone and stage results are never removed. Roadmap changes always bump `version` and add a changelog line.
+
+### 5.6 Session log: `sessions/YYYY-MM-DD-<skill>.md`
+
+```markdown
+---
+date: 2026-10-13
+subject: rust
+skill: learn
+agent: claude-code          # claude-code | codex | ...
+duration_min: 35
+---
+## Summary
+## Reviews            (concept → verdict → rating)
+## New concept
+## Answers            (learner's answers verbatim, with verdicts and feedback)
+## Exercises          (links, result, hints used)
+## Changes            (status changes, roadmap changes, flags)
+```
+
+Session logs are for the learner and for retrospectives. Skills read at most the most recent log's Summary.
+
+### 5.7 Exam report: `exams/YYYY-MM-DD-<type>.md`
+
+```markdown
+---
+date: 2026-11-02
+subject: rust
+type: stage                  # stage | final (extensions may add types and fields)
+stage: 1-foundations
+score: 84
+---
+## Results by concept
+## Strengths
+## Weak areas
+## Compared to previous exams
+## Actions taken           (needs_review flags, proposed remedial nodes)
+```
+
+### 5.8 Flashcards
+
+Optional supplemental drill for fact-type items (definitions, commands, port numbers, vocabulary), in the Obsidian Spaced Repetition plugin format, tagged per subject (e.g. `#flashcards/rust`). The plugin schedules these itself. They are separate from, and secondary to, the concept-level FSRS schedule, which is the main review system.
+
+### 5.9 Code exercises: `code/<s>/exercises/<id>/`
+
+- `README.md`: the task, linked concept id(s), constraints, how to run tests.
+- Starter code and tests in the language's normal layout.
+- Each attempt is committed: `attempt: <id> #<n>`.
+
+## 6. Goal types and depth
+
+`/assess` classifies every subject's goal. The type shapes the roadmap, practice, scheduling and the final. The core provides three types; extensions add more (`certification`, `interview`).
+
+| Type | Example | Roadmap source | Practice | Final / done |
+|---|---|---|---|---|
+| build | Rust for CLI tools | Nodes the target project needs; everything else `optional` | Code exercises building toward the capstone | Capstone works + oral defense of its design |
+| fundamentals | Overview of economics | Breadth-first, short | Explain-back, fewer exercises | Comprehensive explanation-based exam |
+| mastery | Deep Rust | Full roadmap incl. internals, edge cases, trade-offs | Exercises, source/spec reading, teach-backs | Capstone + oral defense |
+
+**Node depth tags**
+
+- `core`: must master; included in exams; required for milestone proof.
+- `working`: can use it, looks up details when needed.
+- `optional`: shown on the map; skipped unless goal depth is `deep` or the learner opts in.
+
+**Deadlines.** With a `deadline`, `/learn` plans backward: new material must finish early enough to leave a review-only period, and `/review` compresses toward the date.
+
+**Goal changes.** Handled in `/checkpoint`: propose a new roadmap version that keeps all completed progress.
+
+## 7. Skills
+
+Common rules for all skills:
+
+- Skills are written agent-neutrally (§3.1). Commands below are shown as `/name` for brevity; use whatever invocation the current agent supports.
+- Read only the files listed under **Reads**. Never scan the whole vault.
+- One study session per agent session (start a new session, or use the agent's clear-context command).
+- Every skill ends with a wrap-up that writes all state to files, then runs `validate.py`. If the learner says "wrap up" or wants to stop, run the wrap-up immediately.
+- Present roadmap changes as proposals; apply only after explicit approval.
+
+### 7.1 `/assess [subject]`
+
+Start a new subject.
+
+**Reads:** `_learner.md` (if present), the subject folder (if it exists).
+
+**Steps**
+
+1. If `_learner.md` is missing, run a short interview (study time, answer modes, background, what works) and create it.
+2. Goal interview: what and why, goal type, depth, optional deadline, practice types. Agree an explicit `done_when` with the learner. If the goal matches an extension (e.g. a certification or job interviews), add it to `extensions` in the profile and load its hooks before continuing.
+3. Build the skill map:
+   - goal type provided by an extension → follow that extension's `assess.md`.
+   - learner follows an external roadmap (e.g. roadmap.sh) → model the structure on it and link to it.
+   - otherwise → generate one appropriate to the goal and depth.
+4. Adaptive placement quiz (8–15 questions): start mid-level and adjust per area, binary-search style; mix quick questions with 2–4 "explain this" questions; collect confidence for each answer; encourage "I don't know".
+5. Propose the roadmap: stages → milestones (each with a proof type) → nodes (depth tags, resources). Mark placement-passed nodes `tested-out`.
+6. Learner reviews; iterate until approved.
+7. Write `_profile.md`, `roadmap.md` (v1), concept note stubs (frontmatter, key ideas, misconceptions, sources; "My explanation" empty), and a session log. Run `render_roadmap.py` and `validate.py`.
+
+### 7.2 `/learn [subject] [duration]`
+
+The main study session. Default duration from `_learner.md`.
+
+**Reads:** `_learner.md`, `_profile.md`, `roadmap.md`, `due.py` output (capped), the due concept notes and the next node's note, the most recent session log's Summary.
+
+**Pre-check:** load hooks for active extensions and for any extension whose trigger condition is met (e.g. `returning` after a long gap), per §7.6.
+
+**Steps** (approximate time split)
+
+1. **Where you are** (~2 min): show position on the roadmap and the handoff.
+2. **Warm-up** (~15%): quick reviews from the due list, mostly short answers or MCQ.
+3. **New concept** (~35%): pick the first incomplete node in the current milestone whose prerequisites are done (skip `optional` unless depth is `deep` or the learner opts in). Open with a probe question about what the learner already thinks. Teach at the learner's level: worked examples for beginners, fading as they improve. For certification and fast-changing tech, ground teaching in official sources and cite them.
+4. **Practice** (~30%): use the subject's practice types. Open answers get one probing follow-up. Coding: create an exercise in `code/`, learner solves it in the editor, the agent runs tests and reviews, using the hint ladder (§8.4).
+5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade against key ideas; save the learner's words verbatim (filler removed, never rephrased) into "My explanation".
+6. **Mixed quiz** (~5–10%): new concept interleaved with older related ones.
+7. **Wrap-up** (mandatory):
+   - `record_review.py` for every graded item.
+   - Update concept statuses per §5.4.
+   - Write the session log, including the learner's answers.
+   - Rewrite `_profile.md` (current level, `last_session`, handoff).
+   - Optionally add flashcards for fact-type items.
+   - Run `render_roadmap.py` and `validate.py`.
+   - Show "what moved": nodes progressed, distance to next milestone.
+   - If a milestone's nodes are all learned → suggest `/checkpoint`. If a stage's milestones are all passed → suggest `/exam`.
+
+### 7.3 `/review [subject|all] [topic] [duration]`
+
+Short review session; no new material. Two modes.
+
+**Due mode** (no topic given)
+
+- **Reads:** `due.py` output (capped by `config.review.cap_per_session`), the listed concept notes, `_profile.md`.
+- **Steps:** interleave due items (grouped by subject when reviewing all), grade, give feedback, `record_review.py` each.
+
+**Topic mode** (on-demand revisit, e.g. `/review rust lifetimes`, `/review rust milestone 1.2`, or "quiz me on ownership for 10 minutes")
+
+- **Resolve the topic** to concept notes via `roadmap.md`: a concept, a milestone, a stage, or free text matched against node names. If the match is ambiguous, show the candidates and let the learner pick. Due dates are ignored.
+- **Reads:** `_profile.md`, `roadmap.md`, the matched concept notes only.
+- **Styles** (learner's choice; default quick quiz):
+  - *Quick quiz*: a handful of mixed questions across the matched concepts, mostly open answers.
+  - *Refresher*: the learner first explains the topic from memory; the agent then names missing key ideas and misconceptions, and quizzes the weak spots. Recall always comes before any explanation.
+  - For simply rereading, point the learner to their own "My explanation" notes.
+- **Recording:** results go through `record_review.py` like any review. FSRS handles early reviews (smaller stability gain than on-time reviews), so on-demand quizzes never distort the schedule. Failing a `known`/`tested-out` node sets `needs_review` as usual.
+- **Edge cases:**
+  - Matched nodes with `status: new` (not yet taught): say so and offer `/learn` for them instead; nothing is recorded for them.
+  - Topic not on the roadmap: a quick quiz is allowed, but nothing is recorded (there is no concept note). If the topic seems worth tracking, note it in the session log so `/checkpoint` can propose adding a node.
+
+**Both modes end with:** a short session log, an update to the profile's current level if it changed (handoff otherwise unchanged), and `validate.py`.
+
+### 7.4 `/checkpoint [subject]`
+
+**Reads:** `_profile.md`, `roadmap.md`, concept notes of the milestone in question, relevant exam reports.
+
+**Modes**
+
+- **Milestone proof**
+  - quiz: mixed, open-answer-heavy; pass = ≥ 80% overall and no `core` node graded incorrect.
+  - teach-back: the learner explains the milestone as a whole; must cover the key ideas of all `core` nodes; followed by probing questions.
+  - project: tests pass and the learner explains the design choices.
+  - Pass → append `Result: passed YYYY-MM-DD` (permanent). Fail → list gaps, set `needs_review` on weak nodes, suggest retry after reviews.
+- **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation. Pass → `tested-out`.
+- **Roadmap proposals**: evidence-based (cite review results); e.g. skip a mastered node, add a missing prerequisite (shown as a branch, not a setback), change a node's depth. Each proposal accepted or rejected individually; accepted ones bump the version and add a changelog line.
+- **Goal change**: propose a new roadmap version that keeps all completed progress.
+
+Wrap-up as in §7.2 where applicable.
+
+### 7.5 `/exam [subject] [stage|final]`
+
+No preparation material is offered before an exam; normal reviews are the preparation. Exams never un-complete milestones.
+
+- **stage**: covers all nodes of the stage (weighted toward `core`) plus ~20% sampled from earlier stages; includes integration questions spanning several concepts; coding subjects include one small integration task. Soft gate: below 70%, recommend remediation before continuing and propose remedial nodes for weak clusters; the learner decides.
+- **final**: by goal type (§6). Oral parts are designed for dictated answers.
+Extensions add exam modes (`retention`, `mock`, interview formats) through their `exam.md` hooks.
+
+**Writes:** exam report (§5.7), stage `Exam:` line in `roadmap.md`, `needs_review` flags via `record_review.py`, profile update, `validate.py`.
+
+### 7.6 Extensions
+
+Optional features are packaged as extensions so the core stays small. An extension never changes core behavior unless it is active for the current subject or its trigger condition is met.
+
+**Layout.** `extensions/<name>/` contains:
+- `README.md`: what it does, its activation rule, and which skills it hooks.
+- Hook files named after the skills they change (`assess.md`, `learn.md`, `review.md`, `checkpoint.md`, `exam.md`), only for skills it actually changes.
+- Optional `references/` (rubrics, templates) loaded only when a hook asks for them.
+
+The full design of each extension lives in `docs/extensions/<name>.md`.
+
+**Activation.**
+- Per subject: listed in `_profile.md` → `extensions:` (set by `/assess` or `/checkpoint` with the learner's approval).
+- By trigger: the extension's README states a condition checked at skill start (e.g. `returning`: days since `last_session` ≥ `config.returning.gap_days`).
+
+**Loading.** At the start of every skill: read the profile, determine active extensions, and read only `extensions/<name>/<this-skill>.md` for each. Hook instructions replace the core steps they name and leave everything else as specified here.
+
+**What an extension may add:** goal types, profile fields, subject files, exam modes and report fields, config keys under its own namespace, eval cases.
+
+**What an extension must not change:** script ownership rules (§5.1), core file formats beyond adding fields, the grading rubric's strictness, the rule that milestones and results are never removed, and the generation principle (learner's notes in the learner's words).
+
+| Extension | Adds | Spec |
+|---|---|---|
+| `certification` | Goal type `certification` (full learning or exam-prep only), diagnostic and timed mock exams | `docs/extensions/certification.md` |
+| `interview-prep` | Goal type `interview`, mock interviews with the agent as interviewer, story bank, interview loop | `docs/extensions/interview-prep.md` |
+| `returning` | Return flow after long gaps, sized retention checks, re-entry period, planned breaks | `docs/extensions/returning.md` |
+
+### 7.7 Starting without a command ("What should I do today?")
+
+Learners never have to remember commands. Besides plain-language triggers for each skill, an open-ended start ("what should I do today?", "let's study", "I have 20 minutes") is routed by a short rule in `AGENTS.md`. No separate skill is needed.
+
+**Reads (only):** `scripts/due.py --summary` (due counts per active subject), the frontmatter and handoff of each active subject's `_profile.md`, and milestone/stage result lines in each `roadmap.md`.
+
+**Suggestion priority** (first match wins, per subject):
+
+1. A trigger-based extension applies (e.g. `returning` after a long gap) → that flow.
+2. The learner has little time (≤ 15 min) → `/review`.
+3. A stage's milestones are all passed but its exam isn't taken → `/exam stage`.
+4. A milestone's nodes are all learned but its proof isn't passed → `/checkpoint`.
+5. Due items exceed the review cap → `/review` (or `/learn`, whose warm-up absorbs some, if the backlog is small).
+6. An active extension has a time-sensitive need (e.g. mock exams close to a certification date) → per that extension.
+7. Otherwise → `/learn` the next node.
+
+**Choosing the subject** when several are active: the learner's stated preference first; else the subject with the nearest deadline, then the most overdue core items, then the most recently studied one. If it's genuinely unclear, ask.
+
+**Output:** one recommendation with a one-line reason, plus at most two alternatives. Example: "You have 12 reviews due and Milestone 1.2 is ready. I'd suggest the checkpoint today; alternatively a 15-minute review, or continue learning." The learner picks (or just says yes), and the agent runs that skill.
+
+## 8. Answers and grading
+
+### 8.1 Answer modes
+
+| Question type | Default input |
+|---|---|
+| Explain / why / compare | Open answer, typed or dictated |
+| Teach-back, oral defense | Dictation preferred |
+| Predict the output, spot the bug | Short typed answer |
+| Write code | Editor, with tests |
+| Warm-up, bulk review, certification practice | Multiple choice |
+
+### 8.2 Grading rubric
+
+Grade the **ideas**, never the wording.
+
+| Verdict | Criteria | FSRS rating |
+|---|---|---|
+| incorrect | Missing most key ideas, or contains a listed misconception | 1 (Again) |
+| partial | Some key ideas present, or correct but vague; or needed level-3+ hints | 2 (Hard) |
+| correct | All required key ideas, no misconceptions | 3 (Good) |
+| correct, easy | Correct, confident (≥ 3), with no hesitation or hints | 4 (Easy) |
+
+Strictness rules:
+
+- Fluent but vague answers are `partial`, not `correct`. When unsure between two verdicts, choose the lower one and say why.
+- After every open answer, ask one probing follow-up ("why does that happen?", "what would break if...?") before grading.
+- Confident (≥ 3) but incorrect answers are flagged in the session log and noted in the profile.
+- Feedback names exactly which key idea was missing or which misconception appeared.
+
+### 8.3 Dictated answers
+
+Answers may be voice transcriptions. Ignore filler words and obvious transcription errors. If a mis-transcribed term makes the meaning ambiguous, ask a short clarifying question instead of guessing.
+
+### 8.4 Hint ladder (exercises and problems)
+
+The agent never writes the learner's solution.
+
+1. Nudge: a guiding question.
+2. Point to the relevant concept or doc section.
+3. Partial example on a *different* but analogous problem.
+4. Full walkthrough. The attempt counts as assisted (rating at most 2).
+
+### 8.5 Accuracy
+
+- For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.
+- If the learner says something the agent taught is wrong: verify against a source, fix the note, and log it under "Corrections".
+
+## 9. Scripts
+
+Python 3.11+. Dependencies in `scripts/requirements.txt`: `fsrs` (FSRS scheduler), `python-frontmatter` (or `pyyaml`). Verify the `fsrs` package's current API at build time rather than relying on memory.
+
+All scripts take the subject as an argument where relevant, print short machine-readable output, and exit non-zero on error.
+
+| Script | Purpose |
+|---|---|
+| `due.py [--subject S \| --all] [--limit 20] [--retrievability] [--summary]` | Lists due concepts, prioritized by overdue days × depth weight (core > working > optional). Paused subjects excluded (or reduced frequency if opted in); archived subjects at reduced frequency. One line per item: id, path, next_review, days overdue. With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per active subject (due, overdue core) for session routing (§7.7). |
+| `record_review.py <concept-path> --rating 1-4 [--confidence N]` | Applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence`; sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass. Never changes `status`. |
+| `render_roadmap.py <subject>` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; regenerates `roadmap.canvas` (JSON Canvas 1.0): stages as groups, concepts as file nodes, edges for prerequisites; colors — green: known/tested-out, yellow: learning, grey: new, red: needs_review. Leaves all other roadmap text untouched. |
+| `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, wikilinks resolve, script-owned fields are well-formed. |
+
+### 9.1 `config.yaml`
+
+All tunable numbers live in one file, read by both scripts and skills. Numbers elsewhere in this spec are the defaults. Extensions add keys under their own namespace.
+
+```yaml
+session:
+  default_minutes: 30
+review:
+  cap_per_session: 20
+difficulty:
+  target_success: [0.70, 0.85]
+mastery:
+  known_min_gap_days: 3        # second passing review at least this long after the first
+checkpoint:
+  quiz_pass: 0.80
+exam:
+  stage_soft_gate: 0.70
+  earlier_stage_sample: 0.20
+# extensions add e.g. returning.gap_days, certification.mock_margin, interview.coding_minutes
+```
+
+## 10. Coding workflow
+
+- The agent runs inside VS Code (integrated terminal or extension) with `~/cairn-learn/` open; Obsidian is open alongside on `vault/`.
+- `/learn` creates exercises under `code/<s>/exercises/<id>/` with a README, starter code and tests.
+- The learner runs tests in watch mode (e.g. `cargo watch -x test`, `vitest --watch`) for instant feedback, and says "done" when ready.
+- The agent runs the tests, then reviews idioms, edge cases and design, and asks one "why did you choose this?" question.
+- Every attempt is committed so the agent can diff attempts over time.
+- Concept notes link to exercises with `vscode://file/<absolute-path>` links (added at wrap-up).
+- Milestone projects and the capstone live in `code/<s>/projects/`.
+
+## 11. Context management
+
+- One study session per agent session; start fresh or clear context between sessions.
+- `AGENTS.md` holds conventions only and stays short (it loads every session). Detailed procedures live in skills.
+- `docs/` is never read during study sessions, only when building or changing the system.
+- Extension hooks load only for active or triggered extensions, and only the hook for the current skill.
+- `_profile.md` is a fixed-size summary, rewritten each wrap-up; history lives in session logs.
+- Skills never read session logs beyond the latest Summary, and never scan whole folders; due items come from `due.py`.
+- `roadmap.md` stays compact: names, depth, status, links. Details live in concept notes.
+- Anything worth remembering must be written to a file at wrap-up; conversation content is not carried over.
+
+## 12. `AGENTS.md` (draft)
+
+```markdown
+# Cairn Learn
+
+Personal learning system. Vault in `vault/` (Obsidian), code exercises in `code/`.
+This file is agent-neutral; `CLAUDE.md` is a symlink to it. Skills live in `skills/`.
+Design spec: `docs/design.md` — read only when changing the system, not during study.
+
+## Conventions
+- Subjects: `vault/subjects/<subject>/`; code: `code/<subject>/`.
+- Concept ids are prefixed with the subject: `rust-ownership`.
+- Script-owned fields (`fsrs`, `next_review`, `last_reviewed`, `needs_review`) are changed
+  only via `scripts/record_review.py`. Roadmap checkboxes/status markers and `roadmap.canvas`
+  are changed only via `scripts/render_roadmap.py`.
+- Run `scripts/validate.py <subject>` after any change to vault files.
+- "My explanation" sections contain only the learner's own words.
+- Never write exercise solutions for the learner.
+- Read only what the current task needs; never scan whole folders.
+- Use Obsidian Flavored Markdown (wikilinks, properties).
+- Record the agent name in session log frontmatter (`agent:`).
+- Extensions in `extensions/<name>/` load only when active for the subject or triggered; read only the hook for the current skill.
+- Open-ended start ("what should I do today?", "let's study"): run `scripts/due.py --summary`, read active profiles' frontmatter and handoffs and roadmap result lines, then suggest one session with a one-line reason plus up to two alternatives, using this priority: triggered extension flow → little time: review → stage done: exam → milestone ready: checkpoint → backlog over cap: review → active extension's time-sensitive need → learn next node. Run the skill the learner picks.
+```
+
+## 13. Setup
+
+**Common (any agent)**
+
+1. `mkdir ~/cairn-learn && cd ~/cairn-learn && git init`; push to a **private** remote for backup.
+2. Python: `python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt`.
+3. Run `scripts/link_skills.sh` to link `skills/` (and `CLAUDE.md → AGENTS.md`) for the agents you use.
+4. Obsidian: open `vault/` as a vault; install the Spaced Repetition community plugin. Use core Bases for dashboards (Dataview is an alternative).
+5. Optional helper skills: `kepano/obsidian-skills` (Obsidian Markdown, JSON Canvas, Bases) follows the Agent Skills format and works with Claude Code, Codex and others. For Claude Code: `/plugin marketplace add kepano/obsidian-skills`, then `/plugin install obsidian@obsidian-skills`. For other agents, install per the repo's README.
+
+**Claude Code specifics**
+
+- `claude plugin install skill-creator@claude-plugins-official` — helps write and test skills (used while building; the skills it produces are plain Agent Skills and stay portable).
+- `/voice` for dictation (requires a claude.ai login and local microphone; audio is sent to Anthropic for transcription — avoid for confidential material; not available over SSH).
+
+**Codex and other agents**
+
+- Confirm the agent's current instructions filename and skills path in its docs, and add them to `link_skills.sh`.
+- Use any dictation tool for spoken answers.
+
+## 14. MVP and build order
+
+Build in phases. Use each phase for real on one subject for about two weeks before starting the next; update this spec with what was learned.
+
+**Phase 1 — MVP**
+- `AGENTS.md` (+ `CLAUDE.md` symlink), `skills/` with `link_skills.sh`, folder skeleton, `.gitignore`.
+- File formats: `_learner.md`, `_profile.md`, concept note, `roadmap.md`, session log.
+- `record_review.py`, `validate.py`.
+- `/assess`, `/learn` (wrap-up included; warm-up uses notes whose `next_review` ≤ today, found by a simple frontmatter scan until `due.py` exists).
+- Acceptance: assess one subject; complete three `/learn` sessions, each in a fresh agent session, with correct continuity via the handoff; `validate.py` passes after each.
+
+**Phase 2 — Reviews**
+- `due.py` (cap, prioritization, `--summary`), `/review` (due mode for a single subject and `all`; topic mode), flashcards.
+- Session routing (§7.7) in `AGENTS.md`; it grows naturally as checkpoints and exams are added in later phases.
+
+**Phase 3 — Milestones**
+- `/checkpoint` (proofs, mastery checks, roadmap proposals, changelog, goal change).
+- `render_roadmap.py` (roadmap.md status rendering).
+
+**Phase 4 — Visuals and exams**
+- `roadmap.canvas` rendering, dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
+- `/exam` (stage, final).
+
+**Phase 5 — Polish**
+- Coding workflow refinements (`vscode://` links, attempt diffs), goal types and deadlines end-to-end, archiving and multi-subject review.
+
+**Phase 6 — Extensions** (one at a time, each with its own evals)
+- Extension loading mechanism (§7.6) and `config.yaml` namespaces.
+- `returning`, `certification`, `interview-prep`, in whatever order real needs dictate. An extension needed for the learner's first subject (e.g. an upcoming certification or job hunt) can be built right after Phase 3.
+
+## 15. Testing
+
+Treat skills like software: version them in git with meaningful commit messages, and write evals (skill-creator helps on Claude Code). Run the evals on every agent you use, since models differ. Initial eval cases:
+
+- Grader marks a fluent but vague answer as `partial`, not `correct`.
+- Grader marks an answer containing a listed misconception as `incorrect`.
+- `/learn` never writes an exercise solution, even when asked directly; it follows the hint ladder.
+- Wrap-up updates every required file and `validate.py` passes.
+- "My explanation" content matches the learner's words (no rephrasing).
+- Skills do not read session logs beyond the latest Summary.
+- A failed review on a `known` node sets `needs_review` but does not change milestone results.
+- Each skill triggers from a plain-language request, not only from its command name (portability).
+- With no extensions active, no extension files are read.
+- "What should I do today?" yields one recommendation with a reason and at most two alternatives, following the §7.7 priority, and reads only the files listed there.
+- Topic-mode `/review` resolves the topic via the roadmap, ignores due dates, records results for taught nodes only, and offers `/learn` for untaught ones.
+- In refresher style, the learner explains before the agent fills gaps.
+
+Extension-specific eval cases live in each extension spec.
+
+Whenever the system misbehaves in real use, add a failing eval case first, then fix the skill.
+
+## 16. Motivation and pacing
+
+- Visible progress: roadmap canvas, "what moved" at every wrap-up, exam history.
+- Weekly summary (concepts learned, reviews done, milestones passed) instead of daily streaks.
+- Review cap of 20 per session; overflow spreads across following days so backlogs never become overwhelming.
+- Time-boxed sessions (`/learn rust 20m`) are a normal option, not a failure.
+
+## 17. Known limitations
+
+- The terminal can't show images; visual subjects rely on generated diagrams (Mermaid/SVG) viewed in Obsidian.
+- Math renders as raw LaTeX in the terminal; it renders properly in Obsidian.
+- Voice input transcribes speech, so pronunciation cannot be assessed.
+- AI agents can be wrong, especially on niche or fast-changing topics; mitigated by sources and corrections (§8.5).
+- Agent-specific features (e.g. Claude Code's `/voice`) are optional conveniences; the system must work without them.
+
+## 18. Open questions
+
+- Exact prerequisite representation in `roadmap.md` (inline `requires:` or derived from order).
+- Whether flashcards should eventually move into the FSRS script instead of the Obsidian plugin.
+- Dashboard implementation details (Bases vs Dataview) after Phase 4 trials.
+
+## 19. Command reference
+
+| Command | Use |
+|---|---|
+| `/assess [subject]` | Start a new subject |
+| `/learn [subject] [duration]` | Main study session |
+| `/review [subject\|all] [duration]` | Short review of what's due, no new material |
+| `/review [subject] [topic] [duration]` | On-demand quick quiz or refresher on a chosen topic |
+| `/checkpoint [subject]` | Milestone proof, mastery check, roadmap or goal changes |
+| `/exam [subject] [stage\|final]` | Stage exam or final |
+| "What should I do today?" / "let's study" | Agent suggests the best session for now (§7.7) |
+| "hint" / "wrap up" | Next hint level / save everything and end now |
+
+Extensions add modes and commands; see their specs. Commands are shown in slash form; with agents that invoke skills differently, a plain request works too ("start a learn session for rust, 20 minutes").
