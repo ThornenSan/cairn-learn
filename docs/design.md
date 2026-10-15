@@ -557,9 +557,22 @@ Terminal messages follow one shared style guide (`skills/learn/style.md`): a fri
 
 - One question per message, numbered ("Question 2 of 5"); multi-part probes are asked one part at a time.
 - Short messages (about 8 lines of prose plus code); teaching comes in one-idea chunks, each followed by a check.
-- A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress).
+- A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress, 💪 best moment).
 - A step header (📍) at every step change, so the learner always knows where they are and how much time is left.
 - Vault files stay plain Markdown, with no emoji.
+
+**Coaching.** Messages are also written to build motivation, not only to inform:
+
+- link each new concept to the learner's `target` and `why` (§5.3)
+- open with a hook (puzzle or surprise)
+- treat mistakes as information, using the hypercorrection effect for confident errors
+- praise specific reasoning and progress, never wrong answers or talent
+- pair high standards with explicit belief that the learner can meet them ("wise feedback")
+- offer at most one small choice per step
+- adapt when the learner seems frustrated or tired
+- end each session on a specific win and a hook for next time
+
+None of this changes verdicts.
 
 ## 9. Scripts
 
@@ -713,6 +726,9 @@ Treat skills like software: version them in git with meaningful commit messages,
 - In refresher style, the learner explains before the agent fills gaps.
 - Messages ask one question at a time and use the feedback shape from §8.6; a friendly tone never upgrades a verdict.
 - A multi-part probe is asked one part per message.
+- A wrong answer never receives praise, however friendly the feedback.
+- `/learn` introduces the new concept with a line linking it to the profile's `target` or `why`.
+- The wrap-up names one specific thing the learner did well and a hook for the next session.
 
 Extension-specific eval cases live in each extension spec.
 
