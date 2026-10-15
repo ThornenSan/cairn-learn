@@ -1,0 +1,56 @@
+# Cairn Learn
+
+A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. You can view progress in [Obsidian](https://obsidian.md).
+
+> **Status: early (Phase 1 MVP).** Working now: `assess` (start a subject) and `learn` (study session). Reviews, checkpoints, exams, the visual roadmap and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
+
+## Requirements
+
+- An AI coding agent that supports [Agent Skills](https://agentskills.io): Claude Code or Codex
+- Python 3.11+
+- Obsidian (recommended, for viewing the vault)
+- VS Code (only for coding subjects)
+
+## Quickstart
+
+```sh
+git clone <this repo URL> ~/cairn-learn   # clone, don't fork (see Privacy)
+cd ~/cairn-learn
+scripts/init.sh
+```
+
+Then open `vault/` as a vault in Obsidian, start your agent in `~/cairn-learn`, and say "assess me on rust" (or any subject). After that, "learn rust" starts a study session. Start each session in a fresh agent session.
+
+## Privacy: your data stays out of this repo
+
+- Your learning data lives in `vault/` and `code/`, and personal settings in `config.yaml`. All three are gitignored here, so `git pull` updates the system without touching your data.
+- For backup and history, run `git init` inside `vault/` (and optionally `code/`) and push each to your own **private** remote.
+- **Don't fork this repo to store your data.** Forks of public GitHub repos are public.
+
+## Configuration
+
+Defaults are in `config.default.yaml`. To change a setting, create `config.yaml` with only the keys you want to change, e.g.:
+
+```yaml
+mastery:
+  known_min_gap_days: 4
+```
+
+## Agent support
+
+| Agent | Instructions | Skills | Status |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md` → `AGENTS.md` | `.claude/skills` → `skills/` | in use |
+| Codex | `AGENTS.md` | `.agents/skills` → `skills/` | linked, not yet tested |
+
+## Development
+
+```sh
+.venv/bin/pytest
+```
+
+The design spec in [`docs/design.md`](docs/design.md) is the source of truth for skills, scripts and file formats.
+
+## License
+
+[MIT](LICENSE)
