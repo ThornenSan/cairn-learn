@@ -1,0 +1,49 @@
+---
+name: learn
+description: Run a Cairn Learn study session for a subject - warm-up reviews, one new concept, practice, explain-back, mixed quiz, then a wrap-up that saves all progress. Use when the learner says things like "learn rust", "start a learn session for rust, 20 minutes", "let's study rust", or "continue with economics".
+---
+
+# Learn: main study session
+
+Arguments: subject `<s>` and an optional duration. The default duration comes from `vault/_learner.md`, or else `session.default_minutes` from `config.default.yaml` (overridden by `config.yaml` if it exists). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Grade, hint and handle dictation per `skills/learn/grading.md`.
+
+**Read only:**
+- `vault/_learner.md`
+- `vault/subjects/<s>/_profile.md` and `roadmap.md`
+- the Summary section of the most recent file in `sessions/`, and nothing else from session logs
+- the due concept notes (step 2) and the next node's concept note
+
+Never scan other folders.
+
+If the learner says "wrap up" or wants to stop at any point, go straight to **Wrap-up**.
+
+## Steps (approximate share of the session)
+
+1. **Where you are** (~2 min): current stage and milestone, and the handoff from the profile.
+2. **Warm-up** (~15%): find due concepts with
+   `grep -H '^next_review:' vault/subjects/<s>/concepts/*.md | awk -v t="$(date +%F)" '$2 != "null" && $2 <= t {sub(/:next_review:.*/, ""); print}' | head -n <review.cap_per_session from config>`.
+   Quiz them with mostly short answers or multiple choice.
+3. **New concept** (~35%):
+   - **Which node:** the first node in the current milestone that isn't `known`/`tested-out` and whose earlier nodes are done. Skip `optional` nodes unless goal depth is `deep` or the learner opts in. Resume a half-done node named in the handoff.
+   - **Probe:** open with a question about what the learner already thinks.
+   - **Teach** at their level. Beginners get worked examples, then partial ones; advanced learners go straight to problems. Use the analogies from `_learner.md`.
+   - **Sources:** for certification and fast-changing tech, ground the teaching in official docs and cite them.
+4. **Practice** (~30%): use the profile's practice types. Every open answer gets one probing follow-up.
+   - For coding subjects, create `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run tests), starter code and tests, and link it under the concept's "Exercises".
+   - The learner solves it. Run the tests, review, ask "why did you choose this?", and use the hint ladder. Never write the solution.
+5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade it against Key ideas.
+   - Save their words verbatim into "My explanation", with filler removed but never rephrased.
+   - Record it with `--explain-back`.
+6. **Mixed quiz** (~5–10%): the new concept interleaved with older related ones.
+
+## Wrap-up (mandatory)
+
+1. `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <1-4> --confidence <n> [--explain-back]` for every graded item, in the order they were graded. Note each `known_eligible` result.
+2. Update `status` in concept frontmatter, the only field you edit there by hand:
+   - `new → learning` for the concept taught today
+   - `learning → known` only if its latest `record_review.py` output said `known_eligible=true`
+   - never revert `known`/`tested-out`
+3. Write `sessions/YYYY-MM-DD-learn.md` from `templates/session-log.md`. If that name exists, add `-2`, `-3`, and so on. Include `agent:`, the learner's answers verbatim, and confident-but-wrong flags.
+4. Rewrite `_profile.md` (same size, a summary, not a log): Current level, `last_session` (today), and the handoff (Stopped at, Start with, Note).
+5. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`.
+6. **Show "what moved":** nodes that progressed, and how far the learner is from the next milestone. If a milestone's nodes are all known or tested-out, say it's ready for its proof and note that in the handoff. Suggest a new agent session for the next study session.

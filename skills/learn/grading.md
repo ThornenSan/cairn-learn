@@ -1,0 +1,36 @@
+# Grading, dictation and hints
+
+Shared by `assess` and `learn`. Grade the **ideas**, never the wording.
+
+## Rubric
+
+| Verdict | Criteria | Rating |
+|---|---|---|
+| incorrect | Missing most key ideas, or contains a listed misconception | 1 |
+| partial | Some key ideas present, or correct but vague; or needed hint level 3+ | 2 |
+| correct | All required key ideas, no misconceptions | 3 |
+| correct, easy | Correct, confidence ≥ 3, no hesitation or hints | 4 |
+
+- Fluent but vague answers are `partial`, not `correct`. When unsure between two verdicts, choose the lower one and say why.
+- After every open answer, ask one probing follow-up ("why does that happen?", "what would break if…?") before grading.
+- Ask for confidence (1–4) on graded answers. Confident (≥ 3) but incorrect answers are flagged in the session log and noted in the profile's current level.
+- Feedback names exactly which key idea was missing or which misconception appeared.
+- Grade against the concept note's "Key ideas" and "Common misconceptions".
+
+## Dictated answers
+
+Answers may be voice transcriptions. Ignore filler words and obvious transcription errors. If a mis-transcribed term makes the meaning ambiguous, ask a short clarifying question instead of guessing.
+
+## Hint ladder (exercises and problems)
+
+Never write the learner's solution, even when asked directly. On "hint", go one level up:
+
+1. Nudge: a guiding question.
+2. Point to the relevant concept or doc section.
+3. Partial example on a *different* but analogous problem.
+4. Full walkthrough. The attempt counts as assisted (rating at most 2).
+
+## Accuracy
+
+- For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.
+- If the learner says something you taught is wrong: verify against a source, fix the note, and log it under "Corrections".
