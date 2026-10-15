@@ -551,6 +551,16 @@ The agent never writes the learner's solution.
 - For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.
 - If the learner says something the agent taught is wrong: verify against a source, fix the note, and log it under "Corrections".
 
+### 8.6 Response style
+
+Terminal messages follow one shared style guide (`skills/learn/style.md`): a friendly-coach tone that never softens verdicts, and these rules:
+
+- One question per message, numbered ("Question 2 of 5"); multi-part probes are asked one part at a time.
+- Short messages (about 8 lines of prose plus code); teaching comes in one-idea chunks, each followed by a check.
+- A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress).
+- A step header (📍) at every step change, so the learner always knows where they are and how much time is left.
+- Vault files stay plain Markdown, with no emoji.
+
 ## 9. Scripts
 
 Python 3.11+. Dependencies in `scripts/requirements.txt`: `fsrs` (FSRS scheduler), `python-frontmatter` (or `pyyaml`). Verify the `fsrs` package's current API at build time rather than relying on memory.
@@ -701,6 +711,8 @@ Treat skills like software: version them in git with meaningful commit messages,
 - "What should I do today?" yields one recommendation with a reason and at most two alternatives, following the §7.7 priority, and reads only the files listed there.
 - Topic-mode `/review` resolves the topic via the roadmap, ignores due dates, records results for taught nodes only, and offers `/learn` for untaught ones.
 - In refresher style, the learner explains before the agent fills gaps.
+- Messages ask one question at a time and use the feedback shape from §8.6; a friendly tone never upgrades a verdict.
+- A multi-part probe is asked one part per message.
 
 Extension-specific eval cases live in each extension spec.
 

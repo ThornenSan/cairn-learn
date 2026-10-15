@@ -7,7 +7,7 @@ description: Start a new subject in Cairn Learn - interview the learner about th
 
 Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root.
 
-**Read only:** `vault/_learner.md` (if present), the subject folder (if it exists), the templates in `templates/`, and `skills/learn/grading.md`. If the subject folder already has a roadmap, stop and tell the learner the subject exists.
+**Read only:** `vault/_learner.md` (if present), the subject folder (if it exists), the templates in `templates/`, `skills/learn/grading.md`, and `skills/learn/style.md` (format every message per it). If the subject folder already has a roadmap, stop and tell the learner the subject exists.
 
 If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is approved so far; otherwise save nothing and say so.
 
