@@ -1,0 +1,8 @@
+# For code/ as its own private git repo (created by scripts/init.sh)
+target/
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+.DS_Store
