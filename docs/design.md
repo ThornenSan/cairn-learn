@@ -40,7 +40,7 @@ Every skill follows these. When in doubt, choose the option that makes the learn
 6. **Fading worked examples.** Beginners see worked examples, then partial ones, then solve alone. Advanced learners go straight to problems (expertise reversal effect).
 7. **Desirable difficulty.** Target a 70–85% success rate; adjust difficulty continuously.
 8. **Mastery before advancing** on core nodes.
-9. **Metacognition.** Collect confidence (1–4) on answers; flag confident-but-wrong answers.
+9. **Metacognition.** Track confidence (1–4) on graded answers without slowing the learner down: they may state it inline (e.g. ending an answer with "3"); otherwise the agent infers it from the answer ("no idea" → 1, hedging → 2, direct and unhesitating → 3) and never asks separately, except in placement (§7.1). Logs mark each value as stated or inferred. Flag confident-but-wrong answers.
 10. **Projects for integration** in skill-building subjects.
 
 ## 3. Tools and roles
@@ -214,7 +214,7 @@ stage: 1-foundations
 milestone: 1.2-ownership
 depth: core                  # core | working | optional
 status: learning             # new | learning | known | tested-out
-confidence: 2                # last self-rating, 1–4
+confidence: 2                # last confidence, 1–4 (stated or inferred, §2)
 needs_review: false          # retention flag; never affects milestone completion
 last_reviewed: 2026-10-13    # script-owned
 next_review: 2026-10-16      # script-owned
@@ -374,7 +374,7 @@ Start a new subject.
    - goal type provided by an extension → follow that extension's `assess.md`.
    - learner follows an external roadmap (e.g. roadmap.sh) → model the structure on it and link to it.
    - otherwise → generate one appropriate to the goal and depth.
-4. Adaptive placement quiz (8–15 questions): start mid-level and adjust per area, binary-search style; mix quick questions with 2–4 "explain this" questions; collect confidence for each answer; encourage "I don't know".
+4. Adaptive placement quiz (8–15 questions): start mid-level and adjust per area, binary-search style; mix quick questions with 2–4 "explain this" questions; track confidence per §2 (ask explicitly only when an answer is correct but may have been a guess, since it decides `tested-out`); encourage "I don't know".
 5. Propose the roadmap: stages → milestones (each with a proof type) → nodes (depth tags, resources). Mark placement-passed nodes `tested-out`.
 6. Learner reviews; iterate until approved.
 7. Write `_profile.md`, `roadmap.md` (v1), concept note stubs (frontmatter, key ideas, misconceptions, sources; "My explanation" empty), and a session log. Run `render_roadmap.py` and `validate.py`.
@@ -524,7 +524,7 @@ Grade the **ideas**, never the wording.
 | incorrect | Missing most key ideas, or contains a listed misconception | 1 (Again) |
 | partial | Some key ideas present, or correct but vague; or needed level-3+ hints | 2 (Hard) |
 | correct | All required key ideas, no misconceptions | 3 (Good) |
-| correct, easy | Correct, confident (≥ 3), with no hesitation or hints | 4 (Easy) |
+| correct, easy | Correct, clearly confident (stated ≥ 3, or obviously unhesitating), no hints; when in doubt, rate 3 | 4 (Easy) |
 
 Strictness rules:
 
@@ -560,7 +560,7 @@ All scripts take the subject as an argument where relevant, print short machine-
 | Script | Purpose |
 |---|---|
 | `due.py [--subject S \| --all] [--limit 20] [--retrievability] [--summary]` | Lists due concepts, prioritized by overdue days × depth weight (core > working > optional). Paused subjects excluded (or reduced frequency if opted in); archived subjects at reduced frequency. One line per item: id, path, next_review, days overdue. With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per active subject (due, overdue core) for session routing (§7.7). |
-| `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--date YYYY-MM-DD]` | Applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence`; sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
+| `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--date YYYY-MM-DD]` | Applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence` (stated or inferred, §2); sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
 | `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). From Phase 4 it also regenerates `roadmap.canvas` (JSON Canvas 1.0): stages as groups, concepts as file nodes, edges for prerequisites; colors — green: known/tested-out, yellow: learning, grey: new, red: needs_review. Leaves all other roadmap text untouched. |
 | `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, roadmap markers are current (`render_roadmap.py --check`), wikilinks resolve, script-owned fields (`fsrs`, dates incl. `pass_streak_start`, `explain_back_passed`) are well-formed, no unfilled `{{…}}` template placeholders. |
 

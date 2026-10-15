@@ -9,13 +9,22 @@ Shared by `assess` and `learn`. Grade the **ideas**, never the wording.
 | incorrect | Missing most key ideas, or contains a listed misconception | 1 |
 | partial | Some key ideas present, or correct but vague; or needed hint level 3+ | 2 |
 | correct | All required key ideas, no misconceptions | 3 |
-| correct, easy | Correct, confidence ≥ 3, no hesitation or hints | 4 |
+| correct, easy | Correct, clearly confident (stated ≥ 3, or obviously unhesitating), no hints | 4 |
 
 - Fluent but vague answers are `partial`, not `correct`. When unsure between two verdicts, choose the lower one and say why.
 - After every open answer, ask one probing follow-up ("why does that happen?", "what would break if…?") before grading.
-- Ask for confidence (1–4) on graded answers. Confident (≥ 3) but incorrect answers are flagged in the session log and noted in the profile's current level.
+- Confident (≥ 3) but incorrect answers are flagged in the session log and noted in the profile's current level.
 - Feedback names exactly which key idea was missing or which misconception appeared.
 - Grade against the concept note's "Key ideas" and "Common misconceptions".
+
+## Confidence (1–4)
+
+Never ask for confidence as a separate question; it slows the learner down.
+
+- **Stated:** the learner may end an answer with a digit ("const can't be reassigned, 3"). Use it.
+- **Inferred:** otherwise judge it from the answer itself: "no idea" / "I don't know" → 1, hedging ("I think…", "maybe") → 2, direct and unhesitating → 3. Never infer 4.
+- In the session log, write each value as `conf 3 (stated)` or `conf 2 (inferred)`, and pass it to `record_review.py --confidence`.
+- Only placement in `assess` may ask explicitly (see that skill).
 
 ## Dictated answers
 
