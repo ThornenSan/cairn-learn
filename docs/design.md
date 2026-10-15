@@ -1,6 +1,6 @@
 # Cairn Learn — Design Spec
 
-> Version 0.8 · 2026-10-13 · Status: designed, not yet built · Agent-agnostic (Claude Code, Codex, and other agents supporting the Agent Skills format)
+> Version 0.9 · 2026-10-15 · Status: designed, not yet built · Agent-agnostic (Claude Code, Codex, and other agents supporting the Agent Skills format)
 >
 > **Core spec.** Optional features live in extension specs under `docs/extensions/`: `certification.md`, `interview-prep.md`, `returning.md`. The core must work with no extensions installed.
 >
@@ -143,7 +143,7 @@ Learner data is backed up separately (§19.2): `vault/` and `code/` can each be 
 | Data | Lives in | Written by |
 |---|---|---|
 | Concept status | concept frontmatter `status` | skills (rules in §5.4) |
-| Review schedule | concept frontmatter `fsrs`, `next_review`, `last_reviewed`, `needs_review` | `record_review.py` only |
+| Review schedule and pass history | concept frontmatter `fsrs`, `next_review`, `last_reviewed`, `needs_review`, `pass_streak_start`, `explain_back_passed` | `record_review.py` only |
 | Roadmap structure (stages, milestones, nodes, depth, resources) | `roadmap.md` | `/assess`; `/checkpoint` (approved changes only) |
 | Node checkboxes and status suffixes in roadmap | `roadmap.md` | `render_roadmap.py` only |
 | Milestone and stage results | `roadmap.md` milestone/stage lines | `/checkpoint`, `/exam` (append-only, never removed) |
@@ -218,7 +218,9 @@ confidence: 2                # last self-rating, 1–4
 needs_review: false          # retention flag; never affects milestone completion
 last_reviewed: 2026-10-13    # script-owned
 next_review: 2026-10-16      # script-owned
-fsrs: {}                     # script-owned FSRS card state
+pass_streak_start: 2026-10-13  # script-owned: first pass of the current unbroken run of passes
+explain_back_passed: 2026-10-13  # script-owned: last accepted explain-back
+fsrs: {}                     # script-owned FSRS card state (library state only)
 sources:
   - https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html
 ---
@@ -244,7 +246,7 @@ sources:
 **Status transitions**
 
 - `new → learning`: first taught in `/learn`.
-- `learning → known`: two passing reviews on different days, the second at least 3 days after the first. For `core` nodes, an acceptable explain-back is also required.
+- `learning → known`: when `record_review.py` reports `known_eligible=true`: `pass_streak_start` is set and today − `pass_streak_start` ≥ `mastery.known_min_gap_days` (i.e. two passing reviews on different days with no failure between, the second at least 3 days after the first); for `core` nodes, `explain_back_passed` must also be set. A pass is rating ≥ 2; a failed review (rating 1) resets `pass_streak_start` to null. The skill sets `status`; the script never does.
 - `any → tested-out`: placement in `/assess` (correct, confidence ≥ 3, and an acceptable explanation where asked) or a passed mastery check in `/checkpoint`.
 - `known` and `tested-out` never revert. A failed review sets `needs_review: true` (via `record_review.py`); the next pass clears it.
 
@@ -558,9 +560,9 @@ All scripts take the subject as an argument where relevant, print short machine-
 | Script | Purpose |
 |---|---|
 | `due.py [--subject S \| --all] [--limit 20] [--retrievability] [--summary]` | Lists due concepts, prioritized by overdue days × depth weight (core > working > optional). Paused subjects excluded (or reduced frequency if opted in); archived subjects at reduced frequency. One line per item: id, path, next_review, days overdue. With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per active subject (due, overdue core) for session routing (§7.7). |
-| `record_review.py <concept-path> --rating 1-4 [--confidence N]` | Applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence`; sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass. Never changes `status`. |
-| `render_roadmap.py <subject>` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; regenerates `roadmap.canvas` (JSON Canvas 1.0): stages as groups, concepts as file nodes, edges for prerequisites; colors — green: known/tested-out, yellow: learning, grey: new, red: needs_review. Leaves all other roadmap text untouched. |
-| `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, wikilinks resolve, script-owned fields are well-formed. |
+| `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--date YYYY-MM-DD]` | Applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence`; sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
+| `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). From Phase 4 it also regenerates `roadmap.canvas` (JSON Canvas 1.0): stages as groups, concepts as file nodes, edges for prerequisites; colors — green: known/tested-out, yellow: learning, grey: new, red: needs_review. Leaves all other roadmap text untouched. |
+| `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, roadmap markers are current (`render_roadmap.py --check`), wikilinks resolve, script-owned fields (`fsrs`, dates incl. `pass_streak_start`, `explain_back_passed`) are well-formed, no unfilled `{{…}}` template placeholders. |
 
 ### 9.1 `config.yaml`
 
@@ -616,10 +618,11 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 ## Conventions
 - Subjects: `vault/subjects/<subject>/`; code: `code/<subject>/`.
 - Concept ids are prefixed with the subject: `rust-ownership`.
-- Script-owned fields (`fsrs`, `next_review`, `last_reviewed`, `needs_review`) are changed
-  only via `scripts/record_review.py`. Roadmap checkboxes/status markers and `roadmap.canvas`
+- Script-owned fields (`fsrs`, `next_review`, `last_reviewed`, `needs_review`,
+  `pass_streak_start`, `explain_back_passed`) are changed only via `scripts/record_review.py`. Roadmap checkboxes/status markers and `roadmap.canvas`
   are changed only via `scripts/render_roadmap.py`.
-- Run `scripts/validate.py <subject>` after any change to vault files.
+- After any change to vault files, run `scripts/render_roadmap.py <subject>`, then
+  `scripts/validate.py <subject>`.
 - "My explanation" sections contain only the learner's own words.
 - Never write exercise solutions for the learner.
 - Read only what the current task needs; never scan whole folders.
@@ -658,7 +661,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - `AGENTS.md` (+ `CLAUDE.md` symlink), `skills/` with `link_skills.sh`, folder skeleton.
 - System/data separation from day one: `.gitignore` excluding `vault/`, `code/`, `config.yaml`; `config.default.yaml` with override merge; `templates/`; `init.sh`; README stub and LICENSE.
 - File formats: `_learner.md`, `_profile.md`, concept note, `roadmap.md`, session log.
-- `record_review.py`, `validate.py`.
+- `record_review.py`, `validate.py`, `render_roadmap.py` marker sync in `roadmap.md` (+ `--check`).
 - `/assess`, `/learn` (wrap-up included; warm-up uses notes whose `next_review` ≤ today, found by a simple frontmatter scan until `due.py` exists).
 - Acceptance: assess one subject; complete three `/learn` sessions, each in a fresh agent session, with correct continuity via the handoff; `validate.py` passes after each.
 
@@ -668,10 +671,9 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 
 **Phase 3 — Milestones**
 - `/checkpoint` (proofs, mastery checks, roadmap proposals, changelog, goal change).
-- `render_roadmap.py` (roadmap.md status rendering).
 
 **Phase 4 — Visuals and exams**
-- `roadmap.canvas` rendering, dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
+- `roadmap.canvas` rendering (added to `render_roadmap.py`), dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
 - `/exam` (stage, final).
 
 **Phase 5 — Polish**
