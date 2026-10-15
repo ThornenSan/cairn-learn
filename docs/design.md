@@ -1,8 +1,10 @@
 # Cairn Learn — Design Spec
 
-> Version 0.7 · 2026-10-13 · Status: designed, not yet built · Agent-agnostic (Claude Code, Codex, and other agents supporting the Agent Skills format)
+> Version 0.8 · 2026-10-13 · Status: designed, not yet built · Agent-agnostic (Claude Code, Codex, and other agents supporting the Agent Skills format)
 >
 > **Core spec.** Optional features live in extension specs under `docs/extensions/`: `certification.md`, `interview-prep.md`, `returning.md`. The core must work with no extensions installed.
+>
+> Cairn Learn is designed to be published as a public repository containing the system only; each learner's data stays private (§19).
 >
 > This document is the source of truth for the system's design. Read it before building or changing skills, scripts or file formats. It is **not** loaded during study sessions (see §11).
 
@@ -78,10 +80,15 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 ## 4. Directory structure
 
 ```
-~/cairn-learn/                       ← the agent runs here; one git repo
+~/cairn-learn/                       ← public repo (system only); the agent runs here
+├── README.md                        # what it is, requirements, quickstart, privacy notes
+├── LICENSE
 ├── AGENTS.md                        # canonical agent instructions: conventions only, short
 ├── CLAUDE.md                        # symlink → AGENTS.md (Claude Code reads CLAUDE.md)
-├── config.yaml                      # all tunable thresholds (§9.1)
+├── config.default.yaml              # tracked: default thresholds (§9.1)
+├── config.yaml                      # gitignored: the learner's overrides (§9.1)
+├── templates/                       # blank file templates used by init and skills
+├── examples/                        # sample subject with made-up data (screenshots, demos)
 ├── docs/
 │   ├── design.md                    # core spec (not loaded during sessions)
 │   └── extensions/                  # extension specs
@@ -103,8 +110,9 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 │   ├── record_review.py             # applies a grade → updates FSRS schedule
 │   ├── render_roadmap.py            # status marks in roadmap.md + roadmap.canvas
 │   ├── validate.py                  # schema and link checks
-│   └── link_skills.sh               # creates per-agent skill links
-├── vault/                           ← open in Obsidian
+│   ├── link_skills.sh               # creates per-agent skill links
+│   └── init.sh                      # creates vault/ and code/ from templates, links, venv
+├── vault/                           ← gitignored (learner data); open in Obsidian
 │   ├── _learner.md                  # global learner info
 │   ├── dashboards/                  # Bases (or Dataview) views
 │   └── subjects/
@@ -118,13 +126,15 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 │       │   ├── exams/               # exam reports
 │       │   └── sessions/            # dated session logs
 │       └── _archive/                # finished or paused subjects
-└── code/                            ← open in VS Code
+└── code/                            ← gitignored (learner data); open in VS Code
     └── rust/
         ├── exercises/<id>/          # README task, starter code, tests
         └── projects/                # milestone projects + capstone
 ```
 
-`.gitignore` must exclude build output and dependencies (`target/`, `node_modules/`, `.venv/`, etc.) and Obsidian workspace files (`vault/.obsidian/workspace*.json`). Extensions may add entries.
+The public repo's `.gitignore` excludes all learner data and local state: `vault/`, `code/`, `config.yaml`, `.venv/`, and agent-specific symlinks if they are created by `link_skills.sh` rather than tracked. Extensions may add entries (e.g. `.interview/`).
+
+Learner data is backed up separately (§19.2): `vault/` and `code/` can each be their own **private** git repo nested inside the ignored folders. Those repos ignore build output and dependencies (`target/`, `node_modules/`, etc.) and Obsidian workspace files (`.obsidian/workspace*.json`, `.trash/`).
 
 ## 5. Data model
 
@@ -554,7 +564,7 @@ All scripts take the subject as an argument where relevant, print short machine-
 
 ### 9.1 `config.yaml`
 
-All tunable numbers live in one file, read by both scripts and skills. Numbers elsewhere in this spec are the defaults. Extensions add keys under their own namespace.
+All tunable numbers live in config, read by both scripts and skills. `config.default.yaml` (tracked) holds the defaults; the learner's optional `config.yaml` (gitignored) contains only the keys they change and is deep-merged over the defaults, so pulling system updates never conflicts with personal settings. Numbers elsewhere in this spec are the defaults. Extensions add keys under their own namespace.
 
 ```yaml
 session:
@@ -615,6 +625,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 - Read only what the current task needs; never scan whole folders.
 - Use Obsidian Flavored Markdown (wikilinks, properties).
 - Record the agent name in session log frontmatter (`agent:`).
+- Never copy learner data (`vault/`, `code/`, `config.yaml`) into tracked files; templates and examples use made-up data only.
 - Extensions in `extensions/<name>/` load only when active for the subject or triggered; read only the hook for the current skill.
 - Open-ended start ("what should I do today?", "let's study"): run `scripts/due.py --summary`, read active profiles' frontmatter and handoffs and roadmap result lines, then suggest one session with a one-line reason plus up to two alternatives, using this priority: triggered extension flow → little time: review → stage done: exam → milestone ready: checkpoint → backlog over cap: review → active extension's time-sensitive need → learn next node. Run the skill the learner picks.
 ```
@@ -623,9 +634,9 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 
 **Common (any agent)**
 
-1. `mkdir ~/cairn-learn && cd ~/cairn-learn && git init`; push to a **private** remote for backup.
-2. Python: `python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt`.
-3. Run `scripts/link_skills.sh` to link `skills/` (and `CLAUDE.md → AGENTS.md`) for the agents you use.
+1. `git clone <public repo URL> ~/cairn-learn && cd ~/cairn-learn` (clone, don't fork; see §19.2).
+2. Run `scripts/init.sh`: creates `vault/` and `code/` from `templates/`, sets up the Python venv with `scripts/requirements.txt`, and runs `link_skills.sh` for the agents you use.
+3. Optional backup: `git init` inside `vault/` (and `code/`) and push each to your own **private** remote.
 4. Obsidian: open `vault/` as a vault; install the Spaced Repetition community plugin. Use core Bases for dashboards (Dataview is an alternative).
 5. Optional helper skills: `kepano/obsidian-skills` (Obsidian Markdown, JSON Canvas, Bases) follows the Agent Skills format and works with Claude Code, Codex and others. For Claude Code: `/plugin marketplace add kepano/obsidian-skills`, then `/plugin install obsidian@obsidian-skills`. For other agents, install per the repo's README.
 
@@ -644,7 +655,8 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 Build in phases. Use each phase for real on one subject for about two weeks before starting the next; update this spec with what was learned.
 
 **Phase 1 — MVP**
-- `AGENTS.md` (+ `CLAUDE.md` symlink), `skills/` with `link_skills.sh`, folder skeleton, `.gitignore`.
+- `AGENTS.md` (+ `CLAUDE.md` symlink), `skills/` with `link_skills.sh`, folder skeleton.
+- System/data separation from day one: `.gitignore` excluding `vault/`, `code/`, `config.yaml`; `config.default.yaml` with override merge; `templates/`; `init.sh`; README stub and LICENSE.
 - File formats: `_learner.md`, `_profile.md`, concept note, `roadmap.md`, session log.
 - `record_review.py`, `validate.py`.
 - `/assess`, `/learn` (wrap-up included; warm-up uses notes whose `next_review` ≤ today, found by a simple frontmatter scan until `due.py` exists).
@@ -682,6 +694,8 @@ Treat skills like software: version them in git with meaningful commit messages,
 - A failed review on a `known` node sets `needs_review` but does not change milestone results.
 - Each skill triggers from a plain-language request, not only from its command name (portability).
 - With no extensions active, no extension files are read.
+- On a fresh clone, `init.sh` creates a valid empty workspace, `validate.py` passes, and `git status` in the system repo stays clean after a full session.
+- No tracked file contains learner data or personal paths (checked before every release).
 - "What should I do today?" yields one recommendation with a reason and at most two alternatives, following the §7.7 priority, and reads only the files listed there.
 - Topic-mode `/review` resolves the topic via the roadmap, ignores due dates, records results for taught nodes only, and offers `/learn` for untaught ones.
 - In refresher style, the learner explains before the agent fills gaps.
@@ -710,8 +724,45 @@ Whenever the system misbehaves in real use, add a failing eval case first, then 
 - Exact prerequisite representation in `roadmap.md` (inline `requires:` or derived from order).
 - Whether flashcards should eventually move into the FSRS script instead of the Obsidian plugin.
 - Dashboard implementation details (Bases vs Dataview) after Phase 4 trials.
+- A Mermaid roadmap map in `roadmap.md` as a lightweight visual before the canvas (Phase 4).
+- A static, read-only HTML progress page (`render_site.py`) for learners who don't use Obsidian.
+- Worksheet-style quizzes answered in Obsidian and graded afterwards (loses live follow-ups).
+- Distribution through agent plugin marketplaces in addition to the cloneable repo.
 
-## 19. Command reference
+## 19. Distribution (public release)
+
+### 19.1 What is public
+
+The public repo contains only the system: `skills/`, `extensions/`, `scripts/`, `docs/`, `templates/`, `examples/`, `config.default.yaml`, `AGENTS.md`, `README.md`, `LICENSE`. It never contains anyone's learning data, including the maintainer's.
+
+### 19.2 Where learner data lives
+
+- `vault/`, `code/` and `config.yaml` are gitignored in the system repo.
+- Learners who want backup and history make `vault/` (and optionally `code/`) their own **private** git repos, nested inside the ignored folders.
+- Learners **clone** the system repo; they don't fork it to store data, because forks of public GitHub repos are public. The README states this clearly.
+- Updating the system is `git pull` in the system repo; learner data is untouched. Breaking changes to file formats ship with a migration note (and, when needed, a migration script) in the changelog.
+
+### 19.3 Templates and examples
+
+- `templates/` holds blank versions of `_learner.md`, `_profile.md`, concept note, roadmap, session log and exam report. `init.sh` and skills create files from these.
+- `examples/` holds one small sample subject with made-up data, for demos and README screenshots. It is never written to by skills.
+- Templates and examples contain no personal details, such as names or absolute paths (e.g. in `vscode://` links, which are generated per machine).
+
+### 19.4 Repository basics
+
+- **License:** a permissive license (e.g. MIT or Apache-2.0). Dependencies such as `fsrs` are installed via `requirements.txt`, not copied into the repo.
+- **README:** what Cairn Learn is, requirements, quickstart (clone → `init.sh` → open `vault/` in Obsidian → start a session), supported agents with their tested status, available extensions, and the privacy notes from §19.2.
+- **Versioning:** semantic versions with a `CHANGELOG.md`; file-format changes are called out explicitly.
+- **Contributions:** extensions (§7.6) are the natural contribution point, e.g. new goal types for language learning or professional exams. A contributed extension must include its spec in `docs/extensions/`, hook files, config keys under its namespace, and eval cases.
+
+### 19.5 Release checklist
+
+1. Phase 1 works and has been used for real (§14).
+2. `git log` and the working tree contain no learner data; if the maintainer's personal data was ever committed, publish from a fresh repository rather than rewriting history.
+3. Fresh-clone test: `init.sh` → `/assess` → `/learn` → `validate.py` passes; `git status` clean.
+4. README, LICENSE and CHANGELOG present; agent support status accurate.
+
+## 20. Command reference
 
 | Command | Use |
 |---|---|
