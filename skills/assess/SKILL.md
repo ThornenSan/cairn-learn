@@ -40,6 +40,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand.
    - One concept note per node in `concepts/<id>.md`:
      - frontmatter, Key ideas, Common misconceptions, and `sources`
+     - "My mistakes": one dated line per wrong placement answer on that node; otherwise leave it empty
      - leave "My explanation" empty
      - leave the script-owned fields as in the template
    - Session log `sessions/YYYY-MM-DD-assess.md`. Record your agent name in `agent:`, and put the placement answers verbatim under Answers.
