@@ -560,6 +560,7 @@ Terminal messages follow one shared style guide (`skills/learn/style.md`): a fri
 - A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress, 💪 best moment).
 - A step header (📍) at every step change, so the learner always knows where they are and how much time is left.
 - Vault files stay plain Markdown, with no emoji.
+- Multiple-choice questions and small choices use the agent's clickable question tool when it has one (otherwise lettered options). Open answers, predict-the-output, explain-backs and code are never turned into clicks.
 
 **Coaching.** Messages are also written to build motivation, not only to inform:
 
@@ -727,6 +728,7 @@ Treat skills like software: version them in git with meaningful commit messages,
 - Messages ask one question at a time and use the feedback shape from §8.6; a friendly tone never upgrades a verdict.
 - A multi-part probe is asked one part per message.
 - A wrong answer never receives praise, however friendly the feedback.
+- Clickable options are used only for multiple choice and small choices; quiz options don't reveal the answer, and a clicked answer is rated at most 3.
 - `/learn` introduces the new concept with a line linking it to the profile's `target` or `why`.
 - The wrap-up names one specific thing the learner did well and a hook for the next session.
 
