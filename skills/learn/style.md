@@ -30,6 +30,24 @@ Be the coach that makes the learner *want* to come back.
   - 💪 best moment (wrap-up)
 - **No emoji in vault files.** Concept notes and session logs stay plain Markdown.
 
+## Clickable choices
+
+If your agent has a structured multiple-choice question tool (clickable options), use it for:
+
+- multiple-choice questions (warm-ups, quick reviews)
+- the coach's small choices ("example first or problem first?", "another question or move on?")
+- asking for confidence in placement
+
+Rules:
+
+- 2–4 options. Put any code in the question text or the option preview.
+- Quiz options must not give the answer away: no hinting descriptions, no "(Recommended)", and vary where the correct option sits.
+- If the learner types their own answer instead (free-text "Other"), grade it like any open answer.
+- A clicked answer carries no confidence signal: log it as `conf — (clicked)`, don't pass `--confidence`, and rate at most 3.
+- Never use it for open answers, predict-the-output, explain-backs or code. Those are typed or dictated, because producing the answer is the point.
+
+Without such a tool, list the options one per line as `A)`, `B)`, `C)` and let the learner reply with a letter.
+
 ## Shapes
 
 **Step header**, shown whenever the session moves to a new step, never more often:
