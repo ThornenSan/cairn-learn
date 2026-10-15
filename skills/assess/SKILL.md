@@ -27,7 +27,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
 4. **Placement quiz** (8–15 questions):
    - Start mid-level and adjust per area, binary-search style.
    - Mix quick questions with 2–4 "explain this" questions.
-   - Ask for confidence (1–4) on each answer, and encourage "I don't know".
+   - Track confidence per `skills/learn/grading.md` (stated or inferred). Ask for it only when an answer is correct but might be a guess, since it decides `tested-out`. Encourage "I don't know".
    - Grade per `skills/learn/grading.md`.
 5. **Propose the roadmap.**
    - Structure: stages → milestones, each with a proof (`quiz | teach-back | project`) → nodes.
