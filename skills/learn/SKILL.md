@@ -44,6 +44,6 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
    - `learning → known` only if its latest `record_review.py` output said `known_eligible=true`
    - never revert `known`/`tested-out`
 3. Write `sessions/YYYY-MM-DD-learn.md` from `templates/session-log.md`. If that name exists, add `-2`, `-3`, and so on. Include `agent:`, the learner's answers verbatim, and confident-but-wrong flags.
-4. Rewrite `_profile.md` (same size, a summary, not a log): Current level, `last_session` (today), and the handoff (Stopped at, Start with, Note).
+4. Rewrite `_profile.md` (same size, a summary, not a log): Current level, `last_session` (today), and the handoff (Stopped at, Start with, Note). Put the next-session hook from `style.md` in "Start with", so the next session can open with it.
 5. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`.
 6. **Show "what moved":** nodes that progressed, and how far the learner is from the next milestone. If a milestone's nodes are all known or tested-out, say it's ready for its proof and note that in the handoff. Suggest a new agent session for the next study session.
