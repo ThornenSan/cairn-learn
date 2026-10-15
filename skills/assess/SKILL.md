@@ -1,0 +1,49 @@
+---
+name: assess
+description: Start a new subject in Cairn Learn - interview the learner about their goal, run an adaptive placement quiz, and build an approved roadmap with concept notes. Use when the learner says things like "assess me on rust", "I want to start learning economics", "set up a new subject", or "start a new subject".
+---
+
+# Assess: start a new subject
+
+Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root.
+
+**Read only:** `vault/_learner.md` (if present), the subject folder (if it exists), the templates in `templates/`, and `skills/learn/grading.md`. If the subject folder already has a roadmap, stop and tell the learner the subject exists.
+
+If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is approved so far; otherwise save nothing and say so.
+
+## Steps
+
+1. **Learner file.** If `vault/_learner.md` is missing, ask briefly about study time, answer modes, background, and what works for them. Write it from `templates/_learner.md`.
+2. **Goal interview.** Ask what and why, then agree on:
+   - goal type: `build` (a target project), `fundamentals` (broad overview) or `mastery` (deep, full coverage)
+   - depth: `fundamentals | working | deep | exam-defined`
+   - an optional deadline
+   - practice types
+   - an explicit `done_when`
+3. **Skill map.** If the learner follows an external roadmap (e.g. roadmap.sh), model the structure on it and link it in `based_on`. Otherwise draft one for the goal and depth:
+   - for `build`: the nodes the target project needs; everything else `optional`
+   - for `fundamentals`: breadth-first and short
+   - for `mastery`: the full roadmap, including internals and trade-offs
+4. **Placement quiz** (8–15 questions):
+   - Start mid-level and adjust per area, binary-search style.
+   - Mix quick questions with 2–4 "explain this" questions.
+   - Ask for confidence (1–4) on each answer, and encourage "I don't know".
+   - Grade per `skills/learn/grading.md`.
+5. **Propose the roadmap.**
+   - Structure: stages → milestones, each with a proof (`quiz | teach-back | project`) → nodes.
+   - Each node has a depth tag (`core | working | optional`) and an optional resource link.
+   - Concept ids are `<s>-<slug>`.
+   - Nodes passed in placement (correct, confidence ≥ 3, and an acceptable explanation where asked) are `tested-out`. All other nodes are `new`.
+6. **Iterate** until the learner explicitly approves.
+7. **Write files** from `templates/`, replacing every `{{…}}` placeholder:
+   - `_profile.md`: `last_session` is today, and the handoff points to the first node.
+   - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand.
+   - One concept note per node in `concepts/<id>.md`:
+     - frontmatter, Key ideas, Common misconceptions, and `sources`
+     - leave "My explanation" empty
+     - leave the script-owned fields as in the template
+   - Session log `sessions/YYYY-MM-DD-assess.md`. Record your agent name in `agent:`, and put the placement answers verbatim under Answers.
+8. **Finish:**
+   - For each `tested-out` node, run `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <3|4> --confidence <n>` with the placement grade, so it enters the review schedule.
+   - Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until it prints `OK`.
+   - Show the learner the roadmap summary and suggest starting with `learn` in a new agent session.
