@@ -1,0 +1,4 @@
+# For vault/ as its own private git repo (created by scripts/init.sh)
+.obsidian/workspace*.json
+.trash/
+.DS_Store

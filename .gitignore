@@ -1,0 +1,12 @@
+# Learner data and personal settings: never part of the public system repo.
+# vault/ and code/ can each be their own private git repo (see docs/design.md §19.2).
+/vault/
+/code/
+/config.yaml
+
+# Local environment
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.claude/settings.local.json
