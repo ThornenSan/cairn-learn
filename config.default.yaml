@@ -1,0 +1,15 @@
+# Defaults (tracked). Do not edit for personal settings: put only the keys you
+# change in config.yaml (gitignored); it is deep-merged over this file.
+session:
+  default_minutes: 30
+review:
+  cap_per_session: 20
+difficulty:
+  target_success: [0.70, 0.85]
+mastery:
+  known_min_gap_days: 3        # second passing review at least this long after the first
+checkpoint:
+  quiz_pass: 0.80
+exam:
+  stage_soft_gate: 0.70
+  earlier_stage_sample: 0.20
