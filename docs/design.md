@@ -236,6 +236,9 @@ sources:
 ## Common misconceptions
 - "Borrowing copies the value"
 
+## My mistakes
+- 2026-10-13: "assignment copies a String" → it moves ownership (conf 3) · fixed 2026-10-20
+
 ## Exercises
 - [ownership-01-moves](vscode://file/ABSOLUTE/PATH/cairn-learn/code/rust/exercises/ownership-01-moves/src/main.rs)
 
@@ -531,6 +534,7 @@ Strictness rules:
 - Fluent but vague answers are `partial`, not `correct`. When unsure between two verdicts, choose the lower one and say why.
 - After every open answer, ask one probing follow-up ("why does that happen?", "what would break if...?") before grading.
 - Confident (≥ 3) but incorrect answers are flagged in the session log and noted in the profile.
+- The learner's own mistakes are recorded per concept in the note's "My mistakes" section (dated one-liners, at most 5; fixed ones are marked, then dropped first). Skills re-test them when that concept comes up. The profile lists only currently active weak spots, so it stays small while per-concept memory grows with the vault.
 - Feedback names exactly which key idea was missing or which misconception appeared.
 
 ### 8.3 Dictated answers
@@ -731,6 +735,7 @@ Treat skills like software: version them in git with meaningful commit messages,
 - Clickable options are used only for multiple choice and small choices; quiz options don't reveal the answer, and a clicked answer is rated at most 3.
 - `/learn` introduces the new concept with a line linking it to the profile's `target` or `why`.
 - The wrap-up names one specific thing the learner did well and a hook for the next session.
+- The wrap-up records each incorrect answer in that concept's "My mistakes" (at most 5 lines), and a later session re-tests open mistakes when the concept is due.
 
 Extension-specific eval cases live in each extension spec.
 

@@ -23,6 +23,8 @@ sources: []
 ## Common misconceptions
 - {{misconception}}
 
+## My mistakes
+
 ## Exercises
 
 ## Corrections
