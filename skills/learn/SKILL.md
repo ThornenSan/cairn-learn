@@ -11,7 +11,7 @@ Arguments: subject `<s>` and an optional duration. The default duration comes fr
 - `vault/_learner.md`
 - `vault/subjects/<s>/_profile.md` and `roadmap.md`
 - the Summary section of the most recent file in `sessions/`, and nothing else from session logs
-- the due concept notes (step 2) and the next node's concept note
+- the due concept notes (step 2), the explain-back retry note (step 2), the next node's note, and any note flagged by the guard (step 3)
 
 Never scan other folders.
 
@@ -23,8 +23,14 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 2. **Warm-up** (~15%): find due concepts with
    `grep -H '^next_review:' vault/subjects/<s>/concepts/*.md | awk -v t="$(date +%F)" '$2 != "null" && $2 <= t {sub(/:next_review:.*/, ""); print}' | head -n <review.cap_per_session from config>`.
    Quiz them with mostly short answers or multiple choice. Re-test anything open in a note's "My mistakes" first.
+   - **Explain-back retry:** list core concepts still waiting for an accepted explain-back with
+     `grep -l '^explain_back_passed: null' vault/subjects/<s>/concepts/*.md | xargs grep -l '^status: learning' | xargs grep -l '^depth: core'`.
+     Skip today's new concept. Ask for one explain-back on the earliest one on the roadmap, at most one per session. Record it with `--explain-back`. If it's accepted, replace "My explanation" with these words, verbatim.
 3. **New concept** (~35%):
-   - **Which node:** the first node in the current milestone that isn't `known`/`tested-out` and whose earlier nodes are done. Skip `optional` nodes unless goal depth is `deep` or the learner opts in. Resume a half-done node named in the handoff.
+   - **Which node:** resume a half-done node named in the handoff. Otherwise take the first node in roadmap order with `status: new`, moving into the next milestone once the current one is all taught. Skip `optional` nodes unless goal depth is `deep` or the learner opts in. Earlier concepts don't need to be `known` first: they keep coming back in warm-ups.
+   - **Guard: don't build on cracks.** Find taught concepts whose latest review failed with
+     `grep -l '^pass_streak_start: null' vault/subjects/<s>/concepts/*.md | xargs grep -L '^last_reviewed: null'`.
+     If one is in the new node's milestone or the milestone before it, re-teach that concept briefly first (target its "My mistakes"), re-check it, then continue with the new node if time allows.
    - **Probe:** open with a question about what the learner already thinks.
    - **Past mistakes:** if the note has "My mistakes", target those.
    - **Teach** at their level. Beginners get worked examples, then partial ones; advanced learners go straight to problems. Use the analogies from `_learner.md`.
@@ -51,6 +57,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
    - Keep at most 5 lines. Drop fixed lines first, then the oldest.
 5. Rewrite `_profile.md` (same size, a summary, not a log): Current level, `last_session` (today), and the handoff (Stopped at, Start with, Note). Put the next-session hook from `style.md` in "Start with", so the next session can open with it. List only the few *currently active* weak spots and confident-but-wrong patterns; per-concept details live in "My mistakes".
 6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`.
-7. **Show "what moved":** nodes that progressed, and how far the learner is from the next milestone. If a milestone's nodes are all known or tested-out, say it's ready for its proof and note that in the handoff. Suggest a new agent session for the next study session.
+7. **Optional read 📖:** pick one specific section, about 5–10 minutes, from the `sources` of a concept studied today. Target this session's biggest gap: missing key ideas in a partial explain-back, or a new line in "My mistakes". Name the section and say what to look for. Never "read the whole page". If no source covers it, use the official docs.
+8. **Show "what moved":** nodes that progressed, and how far the learner is from the next milestone. If a milestone's nodes are all known or tested-out, say it's ready for its proof and note that in the handoff. Suggest a new agent session for the next study session.
 
 **Never run a milestone proof or write `Result:`/`Exam:` lines in `learn`.** Proofs belong to `checkpoint`, which isn't built yet. If a milestone is ready, or the handoff asks for a proof, say "Milestone X is ready for its proof (checkpoint coming soon)" and keep studying.
