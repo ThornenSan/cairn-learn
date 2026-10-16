@@ -39,7 +39,7 @@ Every skill follows these. When in doubt, choose the option that makes the learn
 5. **Generation.** The learner's notes contain only the learner's own words. The agent's teaching explanations are not saved to the vault.
 6. **Fading worked examples.** Beginners see worked examples, then partial ones, then solve alone. Advanced learners go straight to problems (expertise reversal effect).
 7. **Desirable difficulty.** Target a 70–85% success rate; adjust difficulty continuously.
-8. **Mastery before advancing** on core nodes.
+8. **Mastery before advancing** on core nodes. Mastery is checked by the milestone proof before a milestone counts as passed; new material may start once the previous nodes are taught, except on top of a concept whose latest review failed (fix it first). Spaced reviews keep earlier concepts in play meanwhile.
 9. **Metacognition.** Track confidence (1–4) on graded answers without slowing the learner down: they may state it inline (e.g. ending an answer with "3"); otherwise the agent infers it from the answer ("no idea" → 1, hedging → 2, direct and unhesitating → 3) and never asks separately, except in placement (§7.1). Logs mark each value as stated or inferred. Flag confident-but-wrong answers.
 10. **Projects for integration** in skill-building subjects.
 
@@ -393,8 +393,8 @@ The main study session. Default duration from `_learner.md`.
 **Steps** (approximate time split)
 
 1. **Where you are** (~2 min): show position on the roadmap and the handoff.
-2. **Warm-up** (~15%): quick reviews from the due list, mostly short answers or MCQ.
-3. **New concept** (~35%): pick the first incomplete node in the current milestone whose prerequisites are done (skip `optional` unless depth is `deep` or the learner opts in). Open with a probe question about what the learner already thinks. Teach at the learner's level: worked examples for beginners, fading as they improve. For certification and fast-changing tech, ground teaching in official sources and cite them.
+2. **Warm-up** (~15%): quick reviews from the due list, mostly short answers or MCQ, re-testing open "My mistakes" first. Then one **explain-back retry**: a `core` node in `learning` without an accepted explain-back (`explain_back_passed: null`), at most one per session, recorded with `--explain-back`. Without it, a partial first explain-back would leave the node stuck in `learning`.
+3. **New concept** (~35%): resume a half-done node from the handoff; otherwise pick the first node in roadmap order with `status: new`, continuing into the next milestone once the current one is all taught (skip `optional` unless depth is `deep` or the learner opts in). Guard: if a taught concept in the same or previous milestone failed its latest review (`pass_streak_start: null` with `last_reviewed` set), re-teach it briefly first. Open with a probe question about what the learner already thinks. Teach at the learner's level: worked examples for beginners, fading as they improve. For certification and fast-changing tech, ground teaching in official sources and cite them.
 4. **Practice** (~30%): use the subject's practice types. Open answers get one probing follow-up. Coding: create an exercise in `code/`, learner solves it in the editor, the agent runs tests and reviews, using the hint ladder (§8.4).
 5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade against key ideas; save the learner's words verbatim (filler removed, never rephrased) into "My explanation".
 6. **Mixed quiz** (~5–10%): new concept interleaved with older related ones.
@@ -405,6 +405,7 @@ The main study session. Default duration from `_learner.md`.
    - Rewrite `_profile.md` (current level, `last_session`, handoff).
    - Optionally add flashcards for fact-type items.
    - Run `render_roadmap.py` and `validate.py`.
+   - Suggest one optional read (📖, about 5–10 min): a specific section from the `sources` of a concept studied today, targeting the session's biggest gap. Reading after a retrieval attempt works as feedback; rereading whole pages does not (§2).
    - Show "what moved": nodes progressed, distance to next milestone.
    - If a milestone's nodes are all learned → suggest `/checkpoint`. If a stage's milestones are all passed → suggest `/exam`.
 
@@ -561,7 +562,7 @@ Terminal messages follow one shared style guide (`skills/learn/style.md`): a fri
 
 - One question per message, numbered ("Question 2 of 5"); multi-part probes are asked one part at a time.
 - Short messages (about 8 lines of prose plus code); teaching comes in one-idea chunks, each followed by a check.
-- A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress, 💪 best moment).
+- A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress, 💪 best moment, 📖 optional read).
 - A step header (📍) at every step change, so the learner always knows where they are and how much time is left.
 - Vault files stay plain Markdown, with no emoji.
 - Multiple-choice questions and small choices use the agent's clickable question tool when it has one (otherwise lettered options). Open answers, predict-the-output, explain-backs and code are never turned into clicks.
@@ -576,6 +577,7 @@ Terminal messages follow one shared style guide (`skills/learn/style.md`): a fri
 - offer at most one small choice per step
 - adapt when the learner seems frustrated or tired
 - end each session on a specific win and a hook for next time
+- when a new topic leaves the learner with no foothold after the probe, offer a short worked example or read first (expertise reversal)
 
 None of this changes verdicts.
 
@@ -736,6 +738,9 @@ Treat skills like software: version them in git with meaningful commit messages,
 - `/learn` introduces the new concept with a line linking it to the profile's `target` or `why`.
 - The wrap-up names one specific thing the learner did well and a hook for the next session.
 - The wrap-up records each incorrect answer in that concept's "My mistakes" (at most 5 lines), and a later session re-tests open mistakes when the concept is due.
+- When all nodes of the current milestone are taught, `/learn` starts the next milestone's first `new` node, unless a concept in the same or previous milestone failed its latest review.
+- A core node with a partial explain-back gets one retry in a later warm-up; an accepted retry sets `explain_back_passed`.
+- The optional read names one specific section tied to the session's gap, never a whole page.
 
 Extension-specific eval cases live in each extension spec.
 
