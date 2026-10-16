@@ -52,3 +52,5 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 5. Rewrite `_profile.md` (same size, a summary, not a log): Current level, `last_session` (today), and the handoff (Stopped at, Start with, Note). Put the next-session hook from `style.md` in "Start with", so the next session can open with it. List only the few *currently active* weak spots and confident-but-wrong patterns; per-concept details live in "My mistakes".
 6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`.
 7. **Show "what moved":** nodes that progressed, and how far the learner is from the next milestone. If a milestone's nodes are all known or tested-out, say it's ready for its proof and note that in the handoff. Suggest a new agent session for the next study session.
+
+**Never run a milestone proof or write `Result:`/`Exam:` lines in `learn`.** Proofs belong to `checkpoint`, which isn't built yet. If a milestone is ready, or the handoff asks for a proof, say "Milestone X is ready for its proof (checkpoint coming soon)" and keep studying.
