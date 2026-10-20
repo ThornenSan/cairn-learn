@@ -1,7 +1,7 @@
 ---
 date: {{YYYY-MM-DD}}
 subject: {{subject}}
-skill: {{assess | learn}}
+skill: {{assess | learn | checkpoint}}
 agent: {{claude-code | codex | ...}}
 duration_min: {{minutes}}
 ---
