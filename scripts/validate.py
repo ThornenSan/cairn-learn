@@ -34,6 +34,7 @@ CHECKBOX_LINE_RE = re.compile(r"^\s*- \[[ xX]\] ")
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
+YAML_ALIAS_RE = re.compile(r"^[^#\n]*:\s+[&*]\w+", re.MULTILINE)
 
 
 class Report:
@@ -222,6 +223,8 @@ def check_text(path: Path, link_targets: set[str], rep: Report) -> None:
     text = FENCE_RE.sub("", path.read_text(encoding="utf-8"))
     for placeholder in sorted(set(PLACEHOLDER_RE.findall(text))):
         rep.err(path, f"unfilled template placeholder {placeholder}")
+    if text.startswith("---\n") and YAML_ALIAS_RE.search(text.split("\n---\n", 1)[0]):
+        rep.err(path, "frontmatter uses YAML anchors/aliases (&id/*id), which Obsidian can't read")
     for raw in WIKILINK_RE.findall(text):
         target = re.split(r"[|#]", raw, maxsplit=1)[0].strip()
         if not target:

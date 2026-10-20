@@ -72,9 +72,17 @@ def read_note(path: Path) -> tuple[dict, str]:
     return split_frontmatter(path.read_text(encoding="utf-8"))
 
 
+class _NoAliasDumper(yaml.SafeDumper):
+    """Never emit YAML anchors/aliases (&id001 / *id001): Obsidian properties can't read them."""
+
+    def ignore_aliases(self, data) -> bool:
+        return True
+
+
 def write_note(path: Path, data: dict, body: str) -> None:
     """Write frontmatter (key order kept) followed by the untouched body."""
-    fm = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False)
+    fm = yaml.dump(data, Dumper=_NoAliasDumper, sort_keys=False, allow_unicode=True,
+                   default_flow_style=False)
     path.write_text(FM_DELIM + fm + FM_DELIM + body, encoding="utf-8")
 
 
