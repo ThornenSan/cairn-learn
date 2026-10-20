@@ -229,8 +229,8 @@ sources:
 (learner's own words only — typed in Obsidian or dictated and saved verbatim)
 
 ## Key ideas
-- Each value has exactly one owner
-- Ownership moves on assignment unless the type is Copy
+- (core) Each value has exactly one owner
+- (core) Ownership moves on assignment unless the type is Copy
 - The value is dropped when its owner goes out of scope
 
 ## Common misconceptions
@@ -396,7 +396,7 @@ The main study session. Default duration from `_learner.md`.
 2. **Warm-up** (~15%): quick reviews from the due list, mostly short answers or MCQ, re-testing open "My mistakes" first. Then one **explain-back retry**: a `core` node in `learning` without an accepted explain-back (`explain_back_passed: null`), at most one per session, recorded with `--explain-back`. Without it, a partial first explain-back would leave the node stuck in `learning`.
 3. **New concept** (~35%): resume a half-done node from the handoff; otherwise pick the first node in roadmap order with `status: new`, continuing into the next milestone once the current one is all taught (skip `optional` unless depth is `deep` or the learner opts in). Guard: if a taught concept in the same or previous milestone failed its latest review (`pass_streak_start: null` with `last_reviewed` set), re-teach it briefly first. Open with a probe question about what the learner already thinks. Teach at the learner's level: worked examples for beginners, fading as they improve. For certification and fast-changing tech, ground teaching in official sources and cite them.
 4. **Practice** (~30%): use the subject's practice types. Open answers get one probing follow-up. Coding: create an exercise in `code/`, learner solves it in the editor, the agent runs tests and reviews, using the hint ladder (§8.4).
-5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade against key ideas; save the learner's words verbatim (filler removed, never rephrased) into "My explanation".
+5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade against the note's `(core)` key ideas (§8.2); save the learner's words verbatim (filler removed, never rephrased) into "My explanation".
 6. **Mixed quiz** (~5–10%): new concept interleaved with older related ones.
 7. **Wrap-up** (mandatory):
    - `record_review.py` for every graded item.
@@ -537,6 +537,7 @@ Strictness rules:
 - Confident (≥ 3) but incorrect answers are flagged in the session log and noted in the profile.
 - The learner's own mistakes are recorded per concept in the note's "My mistakes" section (dated one-liners, at most 5; fixed ones are marked, then dropped first). Skills re-test them when that concept comes up. The profile lists only currently active weak spots, so it stays small while per-concept memory grows with the vault.
 - Feedback names exactly which key idea was missing or which misconception appeared.
+- Explain-backs are graded against the 2–3 key ideas marked `(core)` in the concept note (the mechanism, not trivia): covering all of them with no misconception is `correct`. Other key ideas are tested by quizzes and reviews. The agent may prompt the structure ("what, how, one gotcha") but not the content.
 
 ### 8.3 Dictated answers
 

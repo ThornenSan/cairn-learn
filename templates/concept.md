@@ -18,7 +18,8 @@ sources: []
 ## My explanation
 
 ## Key ideas
-- {{key idea}}
+- (core) {{central idea: what it is / how it works}}
+- {{detail}}
 
 ## Common misconceptions
 - {{misconception}}
