@@ -21,15 +21,15 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 
 1. **Where you are** (~2 min): current stage and milestone, and the handoff from the profile.
 2. **Warm-up** (~15%): find due concepts with
-   `grep -H '^next_review:' vault/subjects/<s>/concepts/*.md | awk -v t="$(date +%F)" '$2 != "null" && $2 <= t {sub(/:next_review:.*/, ""); print}' | head -n <review.cap_per_session from config>`.
+   `grep -H '^next_review:' vault/subjects/<s>/concepts/*.md | awk -v t="$(date +%F)" '$2 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && $2 <= t {sub(/:next_review:.*/, ""); print}' | head -n <review.cap_per_session from config>`.
    Quiz them with mostly short answers or multiple choice. Re-test anything open in a note's "My mistakes" first.
    - **Explain-back retry:** list core concepts still waiting for an accepted explain-back with
-     `grep -l '^explain_back_passed: null' vault/subjects/<s>/concepts/*.md | xargs grep -l '^status: learning' | xargs grep -l '^depth: core'`.
+     `grep -lE '^explain_back_passed:( null)?$' vault/subjects/<s>/concepts/*.md | xargs grep -l '^status: learning' | xargs grep -l '^depth: core'`.
      Skip today's new concept. Ask for one explain-back on the earliest one on the roadmap, at most one per session. Record it with `--explain-back`. If it's accepted, replace "My explanation" with these words, verbatim.
 3. **New concept** (~35%):
    - **Which node:** resume a half-done node named in the handoff. Otherwise take the first node in roadmap order with `status: new`, moving into the next milestone once the current one is all taught. Skip `optional` nodes unless goal depth is `deep` or the learner opts in. Earlier concepts don't need to be `known` first: they keep coming back in warm-ups.
    - **Guard: don't build on cracks.** Find taught concepts whose latest review failed with
-     `grep -l '^pass_streak_start: null' vault/subjects/<s>/concepts/*.md | xargs grep -L '^last_reviewed: null'`.
+     `grep -lE '^pass_streak_start:( null)?$' vault/subjects/<s>/concepts/*.md | xargs grep -LE '^last_reviewed:( null)?$'`.
      If one is in the new node's milestone or the milestone before it, re-teach that concept briefly first (target its "My mistakes"), re-check it, then continue with the new node if time allows.
    - **Probe:** open with a question about what the learner already thinks.
    - **Past mistakes:** if the note has "My mistakes", target those.
