@@ -250,7 +250,7 @@ sources:
 
 - `new → learning`: first taught in `/learn`.
 - `learning → known`: when `record_review.py` reports `known_eligible=true`: `pass_streak_start` is set and today − `pass_streak_start` ≥ `mastery.known_min_gap_days` (i.e. two passing reviews on different days with no failure between, the second at least 3 days after the first); for `core` nodes, `explain_back_passed` must also be set. A pass is rating ≥ 2; a failed review (rating 1) resets `pass_streak_start` to null. The skill sets `status`; the script never does.
-- `any → tested-out`: placement in `/assess` (correct, confidence ≥ 3, and an acceptable explanation where asked) or a passed mastery check in `/checkpoint`.
+- `any → tested-out`: placement in `/assess` (correct, confidence ≥ 3, and an acceptable explanation where asked), a passed mastery check (§8.2: the fast lane in `/learn`), or a milestone test-out in `/checkpoint`.
 - `known` and `tested-out` never revert. A failed review sets `needs_review: true` (via `record_review.py`); the next pass clears it.
 
 ### 5.5 `roadmap.md`
@@ -395,7 +395,7 @@ The main study session. Default duration from `_learner.md`.
 1. **Where you are** (~2 min): show position on the roadmap and the handoff.
 2. **Warm-up** (~15%): quick reviews from the due list, mostly short answers or MCQ, re-testing open "My mistakes" first. Then one **explain-back retry**: a `core` node in `learning` without an accepted explain-back (`explain_back_passed: null`), at most one per session, recorded with `--explain-back`. Without it, a partial first explain-back would leave the node stuck in `learning`.
 3. **New concept** (~35%): resume a half-done node from the handoff; otherwise pick the first node in roadmap order with `status: new`, continuing into the next milestone once the current one is all taught (skip `optional` unless depth is `deep` or the learner opts in). Guard: if a taught concept in the same or previous milestone failed its latest review (`pass_streak_start: null` with `last_reviewed` set), re-teach it briefly first. Open with a probe question about what the learner already thinks. Teach at the learner's level: worked examples for beginners, fading as they improve. For certification and fast-changing tech, ground teaching in official sources and cite them.
-4. **Practice** (~30%): use the subject's practice types. Open answers get one probing follow-up. Coding: create an exercise in `code/`, learner solves it in the editor, the agent runs tests and reviews, using the hint ladder (§8.4).
+4. **Practice** (~30%): use the subject's practice types. Open answers get one probing follow-up. Coding: create an exercise in `code/`, learner solves it in the editor, the agent runs tests and reviews, using the hint ladder (§8.4). **Produce something every session:** at least one task where the learner creates something in the subject's main form (typed code, a worked problem, a short written analysis, a translation or composition), smaller in short sessions, never skipped. Non-code work is saved in `practice/` with the learner's answer verbatim. **Applied problems:** once enough is taught to combine, at least every other task combines two or more taught concepts: a logic kata (coding), a word problem or case (math, economics), a short composition (languages), followed by "another approach?"
 5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade against the note's `(core)` key ideas (§8.2); save the learner's words verbatim (filler removed, never rephrased) into "My explanation".
 6. **Mixed quiz** (~5–10%): new concept interleaved with older related ones.
 7. **Wrap-up** (mandatory):
@@ -445,7 +445,8 @@ Short review session; no new material. Two modes.
   - project: tests pass and the learner explains the design choices.
   - Pass → set the milestone's line to `Proof: <type> · Result: passed YYYY-MM-DD (NN%)` (permanent; the percentage is the quiz score). Fail → list gaps, set `needs_review` on weak nodes (via `record_review.py`), suggest retry after reviews.
   - Quiz details (built early, 2026-10-20): runs only when every non-optional node is `known`/`tested-out`, otherwise it lists what each node still needs. 6–10 questions, about two per core node plus one integration question, mostly open answers, one per message, no hints or teaching during the quiz, verdict-only feedback until the end. Score: correct = 1, partial = 0.5, incorrect = 0. Every answer is recorded with `record_review.py` for each node it covers.
-- **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation. Pass → `tested-out`.
+- **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation covering the `(core)` ideas, no teaching or hints; pass = no incorrect answer, at most one partial, and a correct explanation → `tested-out`. Built early (2026-10-20) as `/learn`'s **fast lane**: offered when the probe and a "how does it work?" follow-up are both correct and confident; after a pass, the session moves on to the next node.
+- **Milestone test-out** (built 2026-10-20): when a milestone isn't ready, the learner may take its quiz anyway. Every non-optional node gets a question, and core nodes get an explanation. Pass = the score meets the bar and every non-optional node is answered fully correctly; then the remaining nodes become `tested-out` and the result is written. On a fail, no result is written, but fully correct nodes still become `tested-out`.
 - **Roadmap proposals**: evidence-based (cite review results); e.g. skip a mastered node, add a missing prerequisite (shown as a branch, not a setback), change a node's depth. Each proposal accepted or rejected individually; accepted ones bump the version and add a changelog line.
 - **Goal change**: propose a new roadmap version that keeps all completed progress.
 
@@ -702,7 +703,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - Session routing (§7.7) in `AGENTS.md`; it grows naturally as checkpoints and exams are added in later phases.
 
 **Phase 3 — Milestones**
-- `/checkpoint` (teach-back and project proofs, mastery checks, roadmap proposals, changelog, goal change). The quiz proof was pulled forward into Phase 1 on 2026-10-20, when the first milestone neared readiness.
+- `/checkpoint` (teach-back and project proofs, roadmap proposals, changelog, goal change). The quiz proof, mastery check (as `/learn`'s fast lane) and milestone test-out were pulled forward on 2026-10-20.
 
 **Phase 4 — Visuals and exams**
 - `roadmap.canvas` rendering (added to `render_roadmap.py`), dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
@@ -737,6 +738,10 @@ Treat skills like software: version them in git with meaningful commit messages,
 - A multi-part probe is asked one part per message.
 - A wrong answer never receives praise, however friendly the feedback.
 - Clickable options are used only for multiple choice and small choices; quiz options don't reveal the answer, and a clicked answer is rated at most 3.
+- The fast lane is offered only after a correct, confident probe plus a correct "how does it work?" follow-up; a failed mastery check leads to normal teaching, never `tested-out`.
+- A milestone test-out writes a result only when every non-optional node is answered fully correctly.
+- Every `/learn` session, including a short one, has at least one production task (typed code, worked problem, written analysis, composition), never only chat questions.
+- Applied problems combine only taught concepts and fit the subject (katas for coding, cases or word problems otherwise).
 - `/learn` introduces the new concept with a line linking it to the profile's `target` or `why`.
 - The wrap-up names one specific thing the learner did well and a hook for the next session.
 - The wrap-up records each incorrect answer in that concept's "My mistakes" (at most 5 lines), and a later session re-tests open mistakes when the concept is due.
