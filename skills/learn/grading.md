@@ -17,6 +17,13 @@ Shared by `assess` and `learn`. Grade the **ideas**, never the wording.
 - Feedback names exactly which key idea was missing or which misconception appeared.
 - Grade against the concept note's "Key ideas" and "Common misconceptions".
 
+## Explain-backs: the (core) ideas
+
+- Each note marks its 2–3 central key ideas with `(core)`: the mechanism, not trivia.
+- An explain-back is `correct` when it covers every `(core)` idea with no misconception. Other key ideas are a bonus; quizzes and reviews test them.
+- If a note has no `(core)` marks yet, mark the 2–3 central ideas before grading.
+- You may prompt the structure ("what it is, how it works, one gotcha"), but never the content.
+
 ## Confidence (1–4)
 
 Never ask for confidence as a separate question; it slows the learner down.

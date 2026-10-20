@@ -38,7 +38,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 4. **Practice** (~30%): use the profile's practice types. Every open answer gets one probing follow-up.
    - For coding subjects, create `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run tests), starter code and tests, and link it under the concept's "Exercises".
    - The learner solves it. Run the tests, review, ask "why did you choose this?", and use the hint ladder. Never write the solution.
-5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade it against Key ideas.
+5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade it against the `(core)` key ideas, per `grading.md`.
    - Save their words verbatim into "My explanation", with filler removed but never rephrased.
    - Record it with `--explain-back`.
 6. **Mixed quiz** (~5–10%): the new concept interleaved with older related ones.
