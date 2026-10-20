@@ -24,6 +24,16 @@ Shared by `assess` and `learn`. Grade the **ideas**, never the wording.
 - If a note has no `(core)` marks yet, mark the 2–3 central ideas before grading.
 - You may prompt the structure ("what it is, how it works, one gotcha"), but never the content.
 
+## Mastery check (skip a node you already know)
+
+Used by `learn` (fast lane) and `checkpoint` (milestone test-out).
+
+- 3–5 questions on the node, mostly open: at least one "how does it work?" question and one explain-back covering its `(core)` ideas. Include the node's open "My mistakes".
+- No teaching and no hints during the check. Give only the verdict line until it's over.
+- **Pass:** no incorrect answers, at most one partial, and the explain-back is correct. Then set `status: tested-out`.
+- **Fail:** the node stays as it is. Teach it normally, aimed at what was missed.
+- Record every answer with `record_review.py`, and the explain-back with `--explain-back`.
+
 ## Confidence (1–4)
 
 Never ask for confidence as a separate question; it slows the learner down.

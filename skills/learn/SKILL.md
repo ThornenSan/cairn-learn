@@ -11,7 +11,7 @@ Arguments: subject `<s>` and an optional duration. The default duration comes fr
 - `vault/_learner.md`
 - `vault/subjects/<s>/_profile.md` and `roadmap.md`
 - the Summary section of the most recent file in `sessions/`, and nothing else from session logs
-- the due concept notes (step 2), the explain-back retry note (step 2), the next node's note, and any note flagged by the guard (step 3)
+- the due concept notes (step 2), the explain-back retry note (step 2), the next node's note (and the following ones, if the fast lane moves on), and any note flagged by the guard (step 3)
 
 Never scan other folders.
 
@@ -32,13 +32,25 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
      `grep -lE '^pass_streak_start:( null)?$' vault/subjects/<s>/concepts/*.md | xargs grep -LE '^last_reviewed:( null)?$'`.
      If one is in the new node's milestone or the milestone before it, re-teach that concept briefly first (target its "My mistakes"), re-check it, then continue with the new node if time allows.
    - **Probe:** open with a question about what the learner already thinks.
+   - **Fast lane:** if the probe and a "how does it work?" follow-up are both correct and confident (≥ 3), offer a mastery check (`grading.md`) as a choice: "Looks like you know this. Prove it and skip ahead?" On a pass, mark the node `tested-out` and take the next node in the same session, offering the fast lane again. On a fail, teach this node normally, aimed at the gaps.
    - **Past mistakes:** if the note has "My mistakes", target those.
    - **Teach** at their level. Beginners get worked examples, then partial ones; advanced learners go straight to problems. Use the analogies from `_learner.md`.
    - **Sources:** for certification and fast-changing tech, ground the teaching in official docs and cite them.
 4. **Practice** (~30%): use the profile's practice types. Every open answer gets one probing follow-up.
-   - For coding subjects, create `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run tests), starter code and tests, and link it under the concept's "Exercises".
+   - **Produce something every session:** at least one task where the learner creates something in the subject's main form: typed code, a worked problem, a short written analysis, a translation or composition. In a short session, make it smaller; never skip it. Chat questions are what get cut.
+   - **Where it lives:**
+     - Code: `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run tests), starter code, and tests runnable with the language's standard runner (JavaScript: `node --test`).
+     - Anything else: `vault/subjects/<s>/practice/YYYY-MM-DD-<id>.md` with the task, the learner's answer verbatim, and the feedback.
+     - Either way, link it under the concept's "Exercises".
+   - **Applied problems:** once enough is taught to combine (for coding: control flow and loops), make at least every other task a small problem that combines two or more taught concepts (no `new` ones):
+     - a logic kata for coding (count vowels, find duplicates)
+     - a word problem or case for math or economics
+     - a short composition for a language
+
+     Afterwards, ask for another approach or (for code) how the steps grow with *n*.
+   - **After a fast-lane session:** if every node today was tested out, the task combines them.
    - The learner solves it. Run the tests, review, ask "why did you choose this?", and use the hint ladder. Never write the solution.
-5. **Explain-back** (~10%): the learner explains the concept in their own words. Grade it against the `(core)` key ideas, per `grading.md`.
+5. **Explain-back** (~10%): skip this for nodes that passed a fast-lane mastery check, since it included one. Otherwise the learner explains the concept in their own words. Grade it against the `(core)` key ideas, per `grading.md`.
    - Save their words verbatim into "My explanation", with filler removed but never rephrased.
    - Record it with `--explain-back`.
 6. **Mixed quiz** (~5–10%): the new concept interleaved with older related ones.
@@ -48,6 +60,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 1. `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <1-4> --confidence <n> [--explain-back]` for every graded item, in the order they were graded. Note each `known_eligible` result.
 2. Update `status` in concept frontmatter, the only field you edit there by hand:
    - `new → learning` for the concept taught today
+   - `→ tested-out` for nodes that passed a fast-lane mastery check today
    - `learning → known` only if its latest `record_review.py` output said `known_eligible=true`
    - never revert `known`/`tested-out`
 3. Write `sessions/YYYY-MM-DD-learn.md` from `templates/session-log.md`. If that name exists, add `-2`, `-3`, and so on. Include `agent:`, the learner's answers verbatim, and confident-but-wrong flags.
