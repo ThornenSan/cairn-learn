@@ -157,3 +157,26 @@ def test_yaml_aliases_in_frontmatter(vault):
                     .replace("pass_streak_start: null", "pass_streak_start: *id001"))
     assert_error(vault, "YAML anchors/aliases")
 
+
+def test_empty_values_must_be_written_as_null(vault):
+    path = vault.concept("rust-ownership")
+    path.write_text(path.read_text().replace("next_review: null", "next_review:"))
+    assert_error(vault, "next_review is empty; write null explicitly")
+
+
+def test_warm_up_scan_skips_empty_and_null_dates(vault):
+    # Runs the learn skill's own warm-up command, so the test can't drift from the skill.
+    import re
+    import subprocess
+    from conftest import REPO
+    skill = (REPO / "skills" / "learn" / "SKILL.md").read_text()
+    cmd = next(c for c in re.findall(r"`([^`]+)`", skill) if c.startswith("grep -H '^next_review:'"))
+    cmd = (cmd.replace("<s>", "rust").replace('"$(date +%F)"', "2026-10-20")
+              .replace("<review.cap_per_session from config>", "20"))
+    vault.write_concept("rust-ownership", status="learning", next_review=None)
+    path = vault.concept("rust-macros")
+    path.write_text(path.read_text().replace("next_review: null", "next_review:"))
+    vault.write_concept("rust-variables", status="tested-out",
+                        last_reviewed=dt.date(2026, 10, 1), next_review=dt.date(2026, 10, 10))
+    out = subprocess.run(cmd, shell=True, cwd=vault.root, capture_output=True, text=True).stdout
+    assert out.split() == ["vault/subjects/rust/concepts/rust-variables.md"]

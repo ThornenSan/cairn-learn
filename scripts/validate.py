@@ -35,6 +35,8 @@ WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
 YAML_ALIAS_RE = re.compile(r"^[^#\n]*:\s+[&*]\w+", re.MULTILINE)
+EMPTY_NULL_RE = re.compile(r"^(confidence|needs_review|last_reviewed|next_review|pass_streak_start|"
+                           r"explain_back_passed):[ \t]*$", re.MULTILINE)
 
 
 class Report:
@@ -146,6 +148,9 @@ def check_concept(path: Path, subject: Path, rep: Report) -> dict | None:
             rep.err(path, "fsrs is set but last_reviewed/next_review are empty")
     if not isinstance(fm.get("sources"), list):
         rep.err(path, "sources must be a list")
+    raw_fm = path.read_text(encoding="utf-8").split("\n---\n", 1)[0]
+    for key in EMPTY_NULL_RE.findall(raw_fm):
+        rep.err(path, f"{key} is empty; write null explicitly (skills' lookup commands rely on it)")
     if not re.search(r"^## My explanation[ \t]*$", body, re.MULTILINE):
         rep.err(path, "missing section '## My explanation'")
     return fm
