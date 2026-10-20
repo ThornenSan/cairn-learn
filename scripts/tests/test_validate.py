@@ -148,3 +148,12 @@ def test_unfilled_placeholder(vault):
 def test_missing_learner_file(vault):
     (vault.root / "vault" / "_learner.md").unlink()
     assert_error(vault, "missing learner file")
+
+
+def test_yaml_aliases_in_frontmatter(vault):
+    path = vault.concept("rust-ownership")
+    path.write_text(path.read_text()
+                    .replace("last_reviewed: null", "last_reviewed: &id001 2026-10-13")
+                    .replace("pass_streak_start: null", "pass_streak_start: *id001"))
+    assert_error(vault, "YAML anchors/aliases")
+

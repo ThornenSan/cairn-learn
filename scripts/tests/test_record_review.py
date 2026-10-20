@@ -126,3 +126,12 @@ def test_review_before_last_reviewed_is_rejected(vault):
     review(vault, "rust-ownership", 3, D)
     r = review(vault, "rust-ownership", 3, D - dt.timedelta(days=1))
     assert r.returncode != 0
+
+
+def test_same_date_fields_are_written_without_yaml_aliases(vault):
+    # last_reviewed, pass_streak_start and explain_back_passed all get the same date object.
+    review(vault, "rust-ownership", 3, D, "--explain-back")
+    text = vault.concept("rust-ownership").read_text()
+    assert "&id" not in text and "*id" not in text
+    for key in ("last_reviewed", "pass_streak_start", "explain_back_passed"):
+        assert f"\n{key}: 2026-10-13\n" in text
