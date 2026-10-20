@@ -31,6 +31,8 @@ CONCEPT_KEYS = ["id", "subject", "stage", "milestone", "depth", "status", "confi
 DATE_OR_NULL_KEYS = ["last_reviewed", "next_review", "pass_streak_start", "explain_back_passed"]
 SESSION_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<skill>[a-z]+)(?:-\d+)?\.md$")
 CHECKBOX_LINE_RE = re.compile(r"^\s*- \[[ xX]\] ")
+PROOF_LINE_RE = re.compile(r"^Proof: (quiz|teach-back|project) · Result: "
+                           r"(—|passed \d{4}-\d{2}-\d{2}(?: \(\d{1,3}%\))?)$")
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
@@ -172,6 +174,14 @@ def check_roadmap(subject: Path, concepts: dict[str, dict], rep: Report) -> None
         rep.err(path, "version must be an integer >= 1")
     if not re.search(r"^## Changelog[ \t]*$", body, re.MULTILINE):
         rep.err(path, "missing section '## Changelog'")
+
+    lines = body.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("### Milestone"):
+            proof = lines[i + 1] if i + 1 < len(lines) else ""
+            if not PROOF_LINE_RE.match(proof):
+                rep.err(path, f"'{line.strip()}' needs a next line like "
+                              f"'Proof: quiz · Result: —' or '… · Result: passed YYYY-MM-DD (NN%)'")
 
     seen: set[str] = set()
     for line in body.splitlines():

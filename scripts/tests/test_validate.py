@@ -180,3 +180,17 @@ def test_warm_up_scan_skips_empty_and_null_dates(vault):
                         last_reviewed=dt.date(2026, 10, 1), next_review=dt.date(2026, 10, 10))
     out = subprocess.run(cmd, shell=True, cwd=vault.root, capture_output=True, text=True).stdout
     assert out.split() == ["vault/subjects/rust/concepts/rust-variables.md"]
+
+
+@pytest.mark.parametrize("result", ["passed 2026-10-24 (85%)", "passed 2026-10-24"])
+def test_passed_result_lines_are_ok(vault, result):
+    text = vault.roadmap.read_text().replace("Proof: quiz · Result: —", f"Proof: quiz · Result: {result}")
+    vault.roadmap.write_text(text)
+    assert validate(vault).returncode == 0, validate(vault).stdout
+
+
+@pytest.mark.parametrize("bad", ["Proof: quiz · Result: passed", "Proof: quiz · Result: done 2026-10-24",
+                                 "Proof: exam · Result: —", "Result: —"])
+def test_malformed_proof_lines(vault, bad):
+    vault.roadmap.write_text(vault.roadmap.read_text().replace("Proof: quiz · Result: —", bad))
+    assert_error(vault, "needs a next line like")

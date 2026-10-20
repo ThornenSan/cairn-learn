@@ -443,7 +443,8 @@ Short review session; no new material. Two modes.
   - quiz: mixed, open-answer-heavy; pass = ≥ 80% overall and no `core` node graded incorrect.
   - teach-back: the learner explains the milestone as a whole; must cover the key ideas of all `core` nodes; followed by probing questions.
   - project: tests pass and the learner explains the design choices.
-  - Pass → append `Result: passed YYYY-MM-DD` (permanent). Fail → list gaps, set `needs_review` on weak nodes, suggest retry after reviews.
+  - Pass → set the milestone's line to `Proof: <type> · Result: passed YYYY-MM-DD (NN%)` (permanent; the percentage is the quiz score). Fail → list gaps, set `needs_review` on weak nodes (via `record_review.py`), suggest retry after reviews.
+  - Quiz details (built early, 2026-10-20): runs only when every non-optional node is `known`/`tested-out`, otherwise it lists what each node still needs. 6–10 questions, about two per core node plus one integration question, mostly open answers, one per message, no hints or teaching during the quiz, verdict-only feedback until the end. Score: correct = 1, partial = 0.5, incorrect = 0. Every answer is recorded with `record_review.py` for each node it covers.
 - **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation. Pass → `tested-out`.
 - **Roadmap proposals**: evidence-based (cite review results); e.g. skip a mastered node, add a missing prerequisite (shown as a branch, not a setback), change a node's depth. Each proposal accepted or rejected individually; accepted ones bump the version and add a changelog line.
 - **Goal change**: propose a new roadmap version that keeps all completed progress.
@@ -701,7 +702,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - Session routing (§7.7) in `AGENTS.md`; it grows naturally as checkpoints and exams are added in later phases.
 
 **Phase 3 — Milestones**
-- `/checkpoint` (proofs, mastery checks, roadmap proposals, changelog, goal change).
+- `/checkpoint` (teach-back and project proofs, mastery checks, roadmap proposals, changelog, goal change). The quiz proof was pulled forward into Phase 1 on 2026-10-20, when the first milestone neared readiness.
 
 **Phase 4 — Visuals and exams**
 - `roadmap.canvas` rendering (added to `render_roadmap.py`), dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
