@@ -20,8 +20,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 ## Steps (approximate share of the session)
 
 1. **Where you are** (~2 min): current stage and milestone, and the handoff from the profile.
-2. **Warm-up** (~15%): find due concepts with
-   `grep -H '^next_review:' vault/subjects/<s>/concepts/*.md | awk -v t="$(date +%F)" '$2 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && $2 <= t {sub(/:next_review:.*/, ""); print}' | head -n <review.cap_per_session from config>`.
+2. **Warm-up** (~15%): list due concepts, most urgent first, with `due.py --subject <s>`. Quiz as many as fit the warm-up's share of time. If many are left over, suggest a `review` session.
    Quiz them with mostly short answers or multiple choice. Re-test anything open in a note's "My mistakes" first.
    - **Explain-back retry:** list core concepts still waiting for an accepted explain-back with
      `grep -lE '^explain_back_passed:( null)?$' vault/subjects/<s>/concepts/*.md | xargs grep -l '^status: learning' | xargs grep -l '^depth: core'`.
