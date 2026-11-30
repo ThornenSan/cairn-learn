@@ -416,7 +416,7 @@ Short review session; no new material. Two modes.
 **Due mode** (no topic given)
 
 - **Reads:** `due.py` output (capped by `config.review.cap_per_session`), the listed concept notes, `_profile.md`.
-- **Steps:** interleave due items (grouped by subject when reviewing all), grade, give feedback, `record_review.py` each.
+- **Steps:** interleave due items (grouped by subject when reviewing all), grade, give feedback, `record_review.py` each. Nothing due → say so, offer topic mode or `/learn`, write nothing.
 
 **Topic mode** (on-demand revisit, e.g. `/review rust lifetimes`, `/review rust milestone 1.2`, or "quiz me on ownership for 10 minutes")
 
@@ -431,7 +431,9 @@ Short review session; no new material. Two modes.
   - Matched nodes with `status: new` (not yet taught): say so and offer `/learn` for them instead; nothing is recorded for them.
   - Topic not on the roadmap: a quick quiz is allowed, but nothing is recorded (there is no concept note). If the topic seems worth tracking, note it in the session log so `/checkpoint` can propose adding a node.
 
-**Both modes end with:** a short session log, an update to the profile's current level if it changed (handoff otherwise unchanged), and `validate.py`.
+**Recording rule (both modes):** one rating per concept per session, from its *first* answer. A re-ask after feedback is practice, not recall, and recording it would inflate FSRS stability. Status moves `learning → known` on `known_eligible=true`, as in `/learn`.
+
+**Both modes end with:** "My mistakes" updates, a short session log, `last_session` set to today, an update to the profile's current level if it changed (handoff otherwise unchanged), `render_roadmap.py` and `validate.py`.
 
 ### 7.4 `/checkpoint [subject]`
 
@@ -734,6 +736,8 @@ Treat skills like software: version them in git with meaningful commit messages,
 - "What should I do today?" yields one recommendation with a reason and at most two alternatives, following the §7.7 priority, and reads only the files listed there.
 - Topic-mode `/review` resolves the topic via the roadmap, ignores due dates, records results for taught nodes only, and offers `/learn` for untaught ones.
 - In refresher style, the learner explains before the agent fills gaps.
+- `/review` records one rating per concept, from its first answer; a correct re-ask after feedback doesn't overwrite a failed first answer.
+- `/review` never introduces a `new` concept, and with nothing due it writes nothing.
 - Messages ask one question at a time and use the feedback shape from §8.6; a friendly tone never upgrades a verdict.
 - A multi-part probe is asked one part per message.
 - A wrong answer never receives praise, however friendly the feedback.
