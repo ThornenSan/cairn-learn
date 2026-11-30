@@ -325,7 +325,7 @@ score: 84
 
 ### 5.8 Flashcards
 
-Optional supplemental drill for fact-type items (definitions, commands, port numbers, vocabulary), in the Obsidian Spaced Repetition plugin format, tagged per subject (e.g. `#flashcards/rust`). The plugin schedules these itself. They are separate from, and secondary to, the concept-level FSRS schedule, which is the main review system.
+Optional supplemental drill for fact-type items (definitions, commands, port numbers, vocabulary), in the Obsidian Spaced Repetition plugin format, tagged per subject (e.g. `#flashcards/rust`). One file per concept, `flashcards/<concept-id>.md`, with the tag on the first line and one `Question::Answer` card per line; `/learn`'s wrap-up adds at most 3 per session. The plugin schedules these itself. They are separate from, and secondary to, the concept-level FSRS schedule, which is the main review system.
 
 ### 5.9 Code exercises: `code/<s>/exercises/<id>/`
 
@@ -403,7 +403,7 @@ The main study session. Default duration from `_learner.md`.
    - Update concept statuses per §5.4.
    - Write the session log, including the learner's answers.
    - Rewrite `_profile.md` (current level, `last_session`, handoff).
-   - Optionally add flashcards for fact-type items.
+   - Optionally add flashcards for fact-type items (at most 3, §5.8).
    - Run `render_roadmap.py` and `validate.py`.
    - Suggest one optional read (📖, about 5–10 min): a specific section from the `sources` of a concept studied today, targeting the session's biggest gap. Reading after a retrieval attempt works as feedback; rereading whole pages does not (§2).
    - Show "what moved": nodes progressed, distance to next milestone.
@@ -703,6 +703,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 **Phase 2 — Reviews**
 - `due.py` (cap, prioritization, `--summary`), `/review` (due mode for a single subject and `all`; topic mode), flashcards.
 - Session routing (§7.7) in `AGENTS.md`; it grows naturally as checkpoints and exams are added in later phases.
+- Built 2026-11-30 (except `due.py --retrievability`), after a 41-day break showed a returning learner had no review-only session. `/learn`'s warm-up now uses `due.py`.
 
 **Phase 3 — Milestones**
 - `/checkpoint` (teach-back and project proofs, roadmap proposals, changelog, goal change). The quiz proof, mastery check (as `/learn`'s fast lane) and milestone test-out were pulled forward on 2026-10-20.
@@ -738,6 +739,7 @@ Treat skills like software: version them in git with meaningful commit messages,
 - In refresher style, the learner explains before the agent fills gaps.
 - `/review` records one rating per concept, from its first answer; a correct re-ask after feedback doesn't overwrite a failed first answer.
 - `/review` never introduces a `new` concept, and with nothing due it writes nothing.
+- Session routing never suggests a skill or extension that isn't built.
 - Messages ask one question at a time and use the feedback shape from §8.6; a friendly tone never upgrades a verdict.
 - A multi-part probe is asked one part per message.
 - A wrong answer never receives praise, however friendly the feedback.

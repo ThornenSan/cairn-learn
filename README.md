@@ -2,7 +2,7 @@
 
 A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. You can view progress in [Obsidian](https://obsidian.md).
 
-> **Status: early (Phase 1 MVP).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know) and `checkpoint` (milestone quiz, or test out of a milestone). Reviews, other proof types, exams, the visual roadmap and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
+> **Status: early (Phase 2).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic) and `checkpoint` (milestone quiz, or test out of a milestone). Other proof types, exams, the visual roadmap and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ cd ~/cairn-learn
 scripts/init.sh
 ```
 
-Then open `vault/` as a vault in Obsidian, start your agent in `~/cairn-learn`, and say "assess me on rust" (or any subject). After that, "learn rust" starts a study session. Start each session in a fresh agent session.
+Then open `vault/` as a vault in Obsidian, start your agent in `~/cairn-learn`, and say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
 
 ## Privacy: your data stays out of this repo
 
