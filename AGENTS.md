@@ -13,7 +13,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
   `pass_streak_start`, `explain_back_passed`) are changed only via `scripts/record_review.py`.
   Roadmap checkboxes/status markers are changed only via `scripts/render_roadmap.py`.
 - After any change to vault files, run `scripts/render_roadmap.py <subject>`, then
-  `scripts/validate.py <subject>`.
+  `scripts/validate.py <subject>`, then `scripts/dashboard.py`.
 - "My explanation" sections contain only the learner's own words.
 - Never write exercise solutions for the learner.
 - Read only what the current task needs; never scan whole folders.
@@ -28,4 +28,5 @@ Design spec: `docs/design.md` — read only when changing the system, not during
   non-optional nodes are all known/tested-out has `Result: —` → `checkpoint`; due count over
   `review.cap_per_session` → `review`; otherwise → `learn` the next node. With several subjects, use the
   learner's preference, else the nearest deadline, then the most overdue core items, then the most
-  recently studied. Run the skill the learner picks.
+  recently studied. Also run `scripts/dashboard.py` and end the suggestion with
+  `📊 Your dashboard: <the file:// URL it printed>`. Run the skill the learner picks.

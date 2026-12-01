@@ -52,5 +52,5 @@ Then offer a choice: **learn first** (suggest `learn` and stop, writing nothing)
 3. Update "My mistakes" in the affected notes, as in `learn`'s wrap-up.
 4. Write `sessions/YYYY-MM-DD-checkpoint.md` from `templates/session-log.md`. Use `skill: checkpoint` and `agent:`, and put the questions, your answers verbatim, the verdicts and the tally under Answers.
 5. Rewrite `_profile.md`: Current level, `last_session`, and the handoff. On a pass, the handoff points to the next milestone.
-6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`.
-7. **Show the result:** on a pass, 🎉 the milestone, the score, and 💪 the best answer. On a fail, the score, the nodes to review, and when to retry.
+6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` if this session changed any concept's `status` or wrote a milestone `Result:` line.
+7. **Show the result:** on a pass, 🎉 the milestone, the score, and 💪 the best answer. On a fail, the score, the nodes to review, and when to retry. End with the dashboard line (`skills/learn/style.md`).
