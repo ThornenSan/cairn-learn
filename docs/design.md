@@ -10,7 +10,7 @@
 
 ## 1. Overview
 
-Cairn Learn is a personal, subject-agnostic learning system run by an AI coding agent (Claude Code, Codex, or any agent that supports the open Agent Skills format) over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades open answers, and keeps all state in files so any new session can continue where the last one ended. Obsidian is used to view progress (roadmap, dashboards, flashcards) and to write personal notes. VS Code is used for coding subjects.
+Cairn Learn is a personal, subject-agnostic learning system run by an AI coding agent (Claude Code, Codex, or any agent that supports the open Agent Skills format) over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades open answers, and keeps all state in files so any new session can continue where the last one ended. A generated HTML dashboard shows progress (roadmap, calendar, what's due); Obsidian is used to read and write notes and review flashcards. VS Code is used for coding subjects.
 
 Metaphor: milestones are cairns along a trail, the roadmap is the path, the final is the summit.
 
@@ -48,9 +48,9 @@ Every skill follows these. When in doubt, choose the option that makes the learn
 | Tool | Required | Role |
 |---|---|---|
 | AI agent: Claude Code, Codex, etc. (CLI or VS Code extension) | Yes (any one) | Runs sessions: teaches, asks, grades, writes files, runs scripts and tests |
-| Obsidian | Recommended | Roadmap canvas, dashboards, flashcard review, learner writes own explanations |
+| Obsidian | Recommended | Reading concept notes, flashcard review, learner writes own explanations |
 | VS Code | Coding subjects only | Coding exercises; the agent runs inside it |
-| Python scripts | Yes | Deterministic work: scheduling, validation, rendering roadmap status and canvas |
+| Python scripts | Yes | Deterministic work: scheduling, validation, rendering roadmap status and the dashboard |
 
 ### Who does what
 
@@ -108,7 +108,7 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 │   ├── requirements.txt
 │   ├── due.py                       # lists due concepts (capped, prioritized)
 │   ├── record_review.py             # applies a grade → updates FSRS schedule
-│   ├── render_roadmap.py            # status marks in roadmap.md + roadmap.canvas
+│   ├── render_roadmap.py            # status marks in roadmap.md
 │   ├── validate.py                  # schema and link checks
 │   ├── link_skills.sh               # creates per-agent skill links
 │   └── init.sh                      # creates vault/ and code/ from templates, links, venv
@@ -119,7 +119,6 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 │       ├── rust/
 │       │   ├── _profile.md          # goal, level, practice types, handoff
 │       │   ├── roadmap.md           # stages, milestones, nodes, changelog
-│       │   ├── roadmap.canvas       # generated visual map
 │       │   ├── concepts/            # one note per concept
 │       │   ├── flashcards/          # Spaced Repetition plugin format (optional drill)
 │       │   ├── practice/            # written exercises (non-code subjects)
@@ -147,7 +146,7 @@ Learner data is backed up separately (§19.2): `vault/` and `code/` can each be 
 | Roadmap structure (stages, milestones, nodes, depth, resources) | `roadmap.md` | `/assess`; `/checkpoint` (approved changes only) |
 | Node checkboxes and status suffixes in roadmap | `roadmap.md` | `render_roadmap.py` only |
 | Milestone and stage results | `roadmap.md` milestone/stage lines | `/checkpoint`, `/exam` (append-only, never removed) |
-| Visual map | `roadmap.canvas` | `render_roadmap.py` only |
+| Visual map | `vault/dashboard.html` (generated from `roadmap.md` and concept notes) | `dashboard.py` only |
 | Learner's explanation | concept note "My explanation" | learner, or saved verbatim from dictation |
 | Current level and handoff | `_profile.md` | wrap-up of every skill |
 
@@ -596,7 +595,7 @@ All scripts take the subject as an argument where relevant, print short machine-
 |---|---|
 | `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (or reduced frequency if opted in); archived subjects at reduced frequency (both reduced-frequency cases: Phase 5). One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
 | `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--date YYYY-MM-DD]` | Applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence` (stated or inferred, §2); sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
-| `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). From Phase 4 it also regenerates `roadmap.canvas` (JSON Canvas 1.0): stages as groups, concepts as file nodes, edges for prerequisites; colors — green: known/tested-out, yellow: learning, grey: new, red: needs_review. Leaves all other roadmap text untouched. |
+| `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). Leaves all other roadmap text untouched. |
 | `dashboard.py [--open] [--date YYYY-MM-DD]` | Writes `vault/dashboard.html` (self-contained, offline) from all active subjects and prints its `file://` URL; `--open` opens it in the browser. Run at every wrap-up and open-ended start. Spec: `docs/superpowers/specs/2026-12-01-dashboard-design.md`. |
 | `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, roadmap markers are current (`render_roadmap.py --check`), wikilinks resolve, script-owned fields (`fsrs`, dates incl. `pass_streak_start`, `explain_back_passed`) are well-formed, no unfilled `{{…}}` template placeholders. |
 
@@ -655,7 +654,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 - Subjects: `vault/subjects/<subject>/`; code: `code/<subject>/`.
 - Concept ids are prefixed with the subject: `rust-ownership`.
 - Script-owned fields (`fsrs`, `next_review`, `last_reviewed`, `needs_review`,
-  `pass_streak_start`, `explain_back_passed`) are changed only via `scripts/record_review.py`. Roadmap checkboxes/status markers and `roadmap.canvas`
+  `pass_streak_start`, `explain_back_passed`) are changed only via `scripts/record_review.py`. Roadmap checkboxes/status markers
   are changed only via `scripts/render_roadmap.py`.
 - After any change to vault files, run `scripts/render_roadmap.py <subject>`, then
   `scripts/validate.py <subject>`, then `scripts/dashboard.py`.
@@ -710,8 +709,9 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - `/checkpoint` (teach-back and project proofs, roadmap proposals, changelog, goal change). The quiz proof, mastery check (as `/learn`'s fast lane) and milestone test-out were pulled forward on 2026-10-20.
 
 **Phase 4 — Visuals and exams**
-- `roadmap.canvas` rendering (added to `render_roadmap.py`), dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
+- Dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
 - Dashboard v1 built 2026-12-01 as a generated HTML page, not Bases: `scripts/dashboard.py` → `vault/dashboard.html`. See `docs/superpowers/specs/2026-12-01-dashboard-design.md`. Calibration and weekly summary wait for an append-only review log.
+- `roadmap.canvas` dropped 2026-12-01: the dashboard's Roadmap page (foldable stages, a detail panel per concept, search and status filters) already shows the whole roadmap with live status, so a canvas would be a second visual of the same data to keep in sync. `roadmap.md` stays the source of truth. Prerequisite arrows, the one thing a canvas would add, can come to the dashboard if needed.
 - `/exam` (stage, final).
 
 **Phase 5 — Polish**
@@ -763,7 +763,7 @@ Whenever the system misbehaves in real use, add a failing eval case first, then 
 
 ## 16. Motivation and pacing
 
-- Visible progress: roadmap canvas, "what moved" at every wrap-up, exam history.
+- Visible progress: the dashboard (trail, Roadmap page, study calendar), "what moved" at every wrap-up, exam history.
 - Weekly summary (concepts learned, reviews done, milestones passed) instead of daily streaks.
 - Review cap of 20 per session; overflow spreads across following days so backlogs never become overwhelming.
 - Time-boxed sessions (`/learn rust 20m`) are a normal option, not a failure.
@@ -781,7 +781,6 @@ Whenever the system misbehaves in real use, add a failing eval case first, then 
 - Exact prerequisite representation in `roadmap.md` (inline `requires:` or derived from order).
 - Whether flashcards should eventually move into the FSRS script instead of the Obsidian plugin.
 - Dashboard implementation details (Bases vs Dataview) after Phase 4 trials.
-- A Mermaid roadmap map in `roadmap.md` as a lightweight visual before the canvas (Phase 4).
 - A static, read-only HTML progress page (`render_site.py`) for learners who don't use Obsidian.
 - Worksheet-style quizzes answered in Obsidian and graded afterwards (loses live follow-ups).
 - Distribution through agent plugin marketplaces in addition to the cloneable repo.

@@ -30,7 +30,7 @@ JavaScript or coding (see `docs/design.md` §1).
   (frontmatter keeps only the latest review). They come with a later append-only review log
   (`reviews.jsonl` written by `record_review.py`), not in this work.
 - Exam history (`/exam` doesn't exist yet). The page should leave room for it, nothing more.
-- `roadmap.canvas` rendering (separate Phase 4 item).
+- `roadmap.canvas` rendering (dropped 2026-12-01; the dashboard's Roadmap page covers the whole roadmap).
 - Obsidian Bases views. Obsidian stays the recommended reader/editor for notes and flashcards;
   the dashboard is a separate, read-only progress view.
 - Editing anything from the page.

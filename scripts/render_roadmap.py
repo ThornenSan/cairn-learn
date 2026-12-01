@@ -6,7 +6,6 @@ Usage: render_roadmap.py <subject> [--check]
 Node lines look like:  - [ ] [[id]] · depth · status[ · anything else]
 Only the checkbox and the status field are rewritten; every other byte is kept.
 --check writes nothing and exits 1 if any marker is out of date.
-Canvas generation is not part of Phase 1.
 """
 from __future__ import annotations
 

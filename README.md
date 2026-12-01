@@ -2,7 +2,7 @@
 
 A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. You can view progress in [Obsidian](https://obsidian.md).
 
-> **Status: early (Phase 2).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic) and `checkpoint` (milestone quiz, or test out of a milestone). A progress dashboard (`vault/dashboard.html`) is built after every session. Other proof types, exams, the roadmap canvas and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
+> **Status: early (Phase 2).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic) and `checkpoint` (milestone quiz, or test out of a milestone). A progress dashboard (`vault/dashboard.html`) is built after every session. Other proof types, exams and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
 
 ## Requirements
 
