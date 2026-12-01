@@ -81,7 +81,8 @@ vault; a malformed note is skipped with a `WARN` on stderr (same as `due.py`).
 
 It builds one JSON object and injects it into the template.
 
-Vault-wide (shown above the subject tabs), across all active subjects:
+Vault-wide (shown above the subject tabs). Sessions come from every subject folder, paused ones
+too (the habit is the learner's); the counts come from active subjects:
 
 | Field | Source |
 |---|---|

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from dashboard import (note_link, parse_mistakes, parse_roadmap, profile_fields, render,
-                       session_days, streaks, subject_data)
+                       session_days, streaks, subject_data, vault_data)
 
 D = dt.date(2026, 10, 20)
 
@@ -153,3 +153,24 @@ def test_template_has_placeholder_and_no_external_urls():
     assert tpl.count("/*CAIRN_DATA*/") == 1
     assert "http://" not in tpl and "https://" not in tpl
     assert "Microeconomics" not in tpl and "econ-" not in tpl  # no mockup data left
+
+
+def test_profile_fields_keep_hash_in_text():
+    body = ("## Goal\ntarget: Pass exam #2\n\n## Next session (handoff)\n"
+            "Start with: try exercise #3 then [[rust-ownership]]\n")
+    assert profile_fields(body) == {"goal": "Pass exam #2",
+                                    "start_with": "try exercise #3 then [[rust-ownership]]"}
+
+
+def test_paused_subject_sessions_still_count_for_effort(vault, monkeypatch):
+    monkeypatch.setenv("CAIRN_ROOT", str(vault.root))
+    prof = vault.subject / "_profile.md"
+    prof.write_text(prof.read_text().replace("status: active", "status: paused"))
+    data = vault_data(D, "obsidian")
+    assert data["subjects"] == []
+    assert data["effort"]["sessions"] == 1  # the fixture's assess session
+
+
+def test_fixed_mistakes_tile_does_not_claim_a_running_total():
+    tpl = (Path(__file__).resolve().parents[2] / "templates" / "dashboard.html").read_text()
+    assert "fixed for good" not in tpl  # notes drop fixed lines, so the count can go down

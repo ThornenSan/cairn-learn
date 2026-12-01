@@ -80,7 +80,7 @@ def parse_mistakes(body: str) -> tuple[list[str], int]:
 def _field(lines: list[str], name: str) -> str:
     for line in lines:
         if line.startswith(f"{name}:"):
-            return line.split(":", 1)[1].split(" #", 1)[0].strip()
+            return line.split(":", 1)[1].strip()  # verbatim: "#" is ordinary text here
     return ""
 
 
@@ -173,10 +173,10 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
 
 def vault_data(day: dt.date, editor: str) -> dict:
     root = subjects_dir()
-    dirs = sorted(d for d in root.iterdir() if d.is_dir() and d.name[0] not in "_."
-                  and subject_status(d) == "active") if root.is_dir() else []
-    subjects = [subject_data(d, day, editor) for d in dirs]
-    days = session_days(dirs)
+    every = sorted(d for d in root.iterdir() if d.is_dir() and d.name[0] not in "_.") \
+        if root.is_dir() else []
+    subjects = [subject_data(d, day, editor) for d in every if subject_status(d) == "active"]
+    days = session_days(every)  # the habit is the learner's: paused subjects still count
     streak, longest = streaks(days, day)
     return {"generated": day.isoformat(),
             "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},
