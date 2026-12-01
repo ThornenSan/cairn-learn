@@ -281,11 +281,11 @@
       return `<div class="ms"><div class="ms-head"><b>${esc(m.id)} · ${esc(m.title)}</b>
           <span>${known} known · ${learning} learning · ${fresh} to go</span></div>
         ${bar(m)}
-        <div class="chips">${m.nodes.map(x => `<a class="chip" href="${esc(x.link)}" title="${esc(x.status)}${x.needs_review ? ", needs review" : ""} · open note"><i class="dot" style="background:${color(x)}"></i>${esc(pretty(x.id))}</a>`).join("")}</div>
+        <div class="chips">${m.nodes.map(x => `<button class="chip" data-node="${esc(x.id)}" title="${esc(x.status)}${x.needs_review ? ", needs review" : ""} · details"><i class="dot" style="background:${color(x)}"></i>${esc(pretty(x.id))}</button>`).join("")}</div>
         <p class="proof">${proofLine(m)}</p></div>`;
     }).join("");
     const mistakes = s.mistakes_open.length
-      ? `<ul>${s.mistakes_open.map(m => `<li>${esc(m.text)}<a class="chip" href="${esc(nodesById[m.concept]?.link || "#")}">${esc(pretty(m.concept))}</a></li>`).join("")}</ul>`
+      ? `<ul>${s.mistakes_open.map(m => `<li>${esc(m.text)}<button class="chip" data-node="${esc(m.concept)}">${esc(pretty(m.concept))}</button></li>`).join("")}</ul>`
       : `<p class="empty">Nothing open. Nice.</p>`;
     const peak = Math.max(1, ...s.forecast.map(f => f.count));
     const forecast = s.forecast.map(f => `<div><i style="height:${f.count / peak * 80}px"></i>${esc(weekday(f.date))}<br><b style="color:var(--ink)">${f.count || ""}</b></div>`).join("");
@@ -306,7 +306,7 @@
         <h2>The trail · click a stage</h2>
         <div class="trail">${trail}</div>
         ${milestones}
-        <div class="legend">${LEGEND}<span>· click a concept to open its note · full detail on the Roadmap page</span></div>
+        <div class="legend">${LEGEND}<span>· click a concept for details</span></div>
       </section>
       <section class="panel watch" style="margin-top:16px">
         <h2>Watch out for</h2>

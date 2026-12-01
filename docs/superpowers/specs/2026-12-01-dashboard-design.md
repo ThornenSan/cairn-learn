@@ -107,7 +107,8 @@ Per subject (one tab each):
 Streak = consecutive days with at least one session in any subject, ending today or yesterday
 (otherwise 0).
 
-Concept links: `dashboard.editor` in config (`obsidian` default, or `vscode`).
+Concept links (used only by the side panel's "Open note" button; every concept chip on the page
+opens the side panel first): `dashboard.editor` in config (`obsidian` default, or `vscode`).
 - `obsidian` → `obsidian://open?path=<absolute path, URL-encoded>`
 - `vscode` → `vscode://file/<absolute path>`
 
