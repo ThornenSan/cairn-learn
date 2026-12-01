@@ -39,5 +39,6 @@ cat <<'EOF'
 Ready. Next:
   - Open vault/ as an Obsidian vault.
   - Start your agent here and say "assess me on <subject>".
+  - Your progress dashboard appears at vault/dashboard.html after your first session.
   - Optional backup: git init inside vault/ (and code/) and push to a PRIVATE remote.
 EOF

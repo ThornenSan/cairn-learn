@@ -89,4 +89,7 @@ Add `⚠️ You were sure about this one, so it's exactly the kind of mistake th
 💪 Best moment: you caught that `typeof` never throws, even on undeclared names
 📖 Optional read (~5 min): MDN "Primitive", the part on wrapper objects: why methods return new values
 📍 Next time: why does `typeof null` say "object"? (a 25-year-old bug)
+📊 Your dashboard: file:///…/vault/dashboard.html
 ```
+
+The 📊 line closes every wrap-up and every open-ended start. Use the exact `file://` URL that `dashboard.py` printed.
