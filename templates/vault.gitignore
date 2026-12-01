@@ -2,3 +2,5 @@
 .obsidian/workspace*.json
 .trash/
 .DS_Store
+# Regenerated after every session by scripts/dashboard.py
+dashboard.html

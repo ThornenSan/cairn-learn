@@ -47,4 +47,5 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
 8. **Finish:**
    - For each `tested-out` node, run `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <3|4> --confidence <n>` with the placement grade, so it enters the review schedule.
    - Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until it prints `OK`.
-   - Show the learner the roadmap summary and suggest starting with `learn` in a new agent session.
+   - Run `dashboard.py --open`, so the learner sees their new roadmap as a trail.
+   - Show the learner the roadmap summary and suggest starting with `learn` in a new agent session. End with the dashboard line (`skills/learn/style.md`).

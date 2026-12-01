@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cairn Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --panel: #ffffff; --ink: #2b2a27; --muted: #6f6a61; --line: #e6e0d6;
+    --known: #3f9b6b; --learning: #e0a526; --new: #cfc8bc; --review: #d2553f; --accent: #5b6cff;
+    --heat0: #ece6dc; --heat1: #b9dcc6; --heat2: #6fbf93; --heat3: #3f9b6b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1a18; --panel: #24231f; --ink: #ece8e1; --muted: #a39d93; --line: #34322d;
+      --new: #4a4740; --heat0: #2e2c28; --heat1: #2f5a43; --heat2: #3f8a62; --heat3: #5cc08a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1a18; --panel: #24231f; --ink: #ece8e1; --muted: #a39d93; --line: #34322d;
+    --new: #4a4740; --heat0: #2e2c28; --heat1: #2f5a43; --heat2: #3f8a62; --heat3: #5cc08a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 16px 60px; }
+  .tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 2px 0 4px; font-size: 30px; }
+  .goal { color: var(--muted); margin: 0 0 18px; max-width: 720px; }
+  .grid { display: grid; gap: 16px; margin-top: 16px; }
+  .g2 { grid-template-columns: 1.4fr 1fr; }
+  @media (max-width: 860px) { .g2 { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+  .panel h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .big { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+  .why { color: var(--muted); margin: 0 0 10px; }
+  .hook { border-left: 3px solid var(--accent); padding: 6px 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 0 8px 8px 0; }
+  .cmd { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: var(--bg); border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .tile b { display: block; font-size: 24px; line-height: 1.1; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 26px 0 6px; }
+  .tabs button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px 14px; border-radius: 99px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .subject-head { margin-top: 26px; }
+  /* trail */
+  .trail { position: relative; overflow-x: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 4px; padding: 22px 0 4px; margin-bottom: 14px; }
+  .trail::before { content: ""; position: absolute; left: 30px; right: 30px; bottom: 36px; border-top: 3px dashed var(--line); }
+  .stage { position: relative; z-index: 1; flex: 1; min-width: 76px; text-align: center; cursor: pointer; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+  .stones { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-height: 40px; }
+  .stone { height: 10px; border-radius: 50%; background: var(--new); }
+  .stage .num { font-weight: 700; font-size: 13px; display: block; margin-top: 6px; }
+  .stage .lbl { font-size: 12px; color: var(--muted); display: block; padding: 0 2px; }
+  .stage[aria-pressed="true"] .num, .stage[aria-pressed="true"] .lbl { color: var(--accent); }
+  .stage:focus-visible, .tabs button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .here { display: inline-block; font-size: 11px; background: var(--accent); color: #fff; padding: 1px 8px; border-radius: 99px; white-space: nowrap; margin-bottom: 4px; }
+  .ms { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+  .ms-head { display: flex; justify-content: space-between; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
+  .ms-head span { color: var(--muted); font-size: 13px; }
+  .proof { font-size: 12.5px; color: var(--muted); }
+  .ready { color: var(--known); font-weight: 600; }
+  .bar { height: 6px; border-radius: 99px; background: var(--new); overflow: hidden; display: flex; margin: 8px 0 10px; }
+  .bar i { display: block; height: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12.5px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); text-decoration: none; color: var(--ink); display: inline-flex; gap: 6px; align-items: center; }
+  .chip:hover { border-color: var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .legend { display: flex; gap: 6px 14px; color: var(--muted); font-size: 12px; margin-top: 12px; flex-wrap: wrap; }
+  /* calendar */
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+  .heat div { border-radius: 3px; background: var(--heat0); }
+  .heat .future { background: transparent; }
+  .small { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+  .watch ul { margin: 0; padding-left: 18px; }
+  .watch li { margin-bottom: 8px; overflow-wrap: anywhere; }
+  .watch .chip { margin-left: 6px; font-size: 11.5px; padding: 0 8px; }
+  .fc { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .fc div { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+  .fc i { display: block; background: var(--learning); border-radius: 5px 5px 2px 2px; margin: 0 auto 4px; width: 70%; }
+  .empty { color: var(--muted); }
+  .note { margin-top: 22px; color: var(--muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/*CAIRN_DATA*/
+</script>
+<script>
+(() => {
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const DONE = new Set(["known", "tested-out"]);
+  const WIDTH = {core: 34, working: 28, optional: 22};
+  const color = n => n.needs_review ? "var(--review)" : DONE.has(n.status) ? "var(--known)"
+    : n.status === "new" ? "var(--new)" : "var(--learning)";
+  const utc = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const isoOf = date => date.toISOString().slice(0, 10);
+  const weekday = iso => utc(iso).toLocaleDateString(undefined, {weekday: "short", timeZone: "UTC"});
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked: fine */ } },
+  };
+
+  const E = DATA.effort;
+  const effort = `
+    <span class="tag">Cairn Learn</span>
+    <div class="grid g2">
+      <section class="panel">
+        <h2>Your effort</h2>
+        <div class="tiles">
+          <div class="tile"><b>${E.streak ? "🔥 " : ""}${plural(E.streak, "day")}</b><span>study streak</span></div>
+          <div class="tile"><b>${E.sessions}</b><span>sessions so far</span></div>
+          <div class="tile"><b>${E.mistakes_fixed}</b><span>fixed mistakes in your notes</span></div>
+          <div class="tile"><b>${E.started} / ${E.total}</b><span>concepts started</span></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Study calendar</h2>
+        <div class="heat" id="heat" aria-label="Sessions per day, last 10 weeks"></div>
+        <p class="small">${plural(Object.keys(E.days).length, "study day")} · longest streak ${plural(E.longest, "day")}</p>
+      </section>
+    </div>`;
+
+  if (!DATA.subjects.length) {
+    app.innerHTML = effort + `<section class="panel" style="margin-top:16px"><p class="empty">No active subjects yet. Start one by telling your agent: <span class="cmd">assess me on &lt;subject&gt;</span></p></section>` + footer();
+    drawHeat();
+    return;
+  }
+
+  let current = store.get("cairn-subject");
+  if (!DATA.subjects.some(s => s.id === current)) current = DATA.subjects[0].id;
+  let stageBySubject = {};
+
+  function defaultStage(s) {
+    if (s.here != null) return s.here;
+    const started = s.stages.filter(st => st.milestones.some(m => m.nodes.some(n => n.status !== "new")));
+    return (started.at(-1) || s.stages[0] || {}).n;
+  }
+
+  function footer() {
+    return `<p class="note">Updated ${esc(DATA.generated)} · rebuilt after each session</p>`;
+  }
+
+  function render() {
+    const s = DATA.subjects.find(x => x.id === current);
+    const prefix = s.id + "-";
+    const pretty = id => (id.startsWith(prefix) ? id.slice(prefix.length) : id).replace(/-/g, " ");
+    // [[id]] / [[id|label]] in handoff text → plain readable name
+    const unlink = text => String(text).replace(/\[\[([^\]|#]+)(?:[|#]([^\]]*))?\]\]/g, (_, id, label) => label || pretty(id.trim()));
+    const active = stageBySubject[s.id] ?? defaultStage(s);
+    const tabs = DATA.subjects.length < 2 ? "" : `<nav class="tabs" role="tablist">${DATA.subjects.map(x =>
+      `<button role="tab" aria-selected="${x.id === s.id}" data-subject="${esc(x.id)}">${esc(x.id)}</button>`).join("")}</nav>`;
+    const trail = s.stages.map(st => {
+      const nodes = st.milestones.flatMap(m => m.nodes);
+      return `<button class="stage" aria-pressed="${st.n === active}" data-stage="${st.n}">
+        ${st.n === s.here ? '<span class="here">you are here</span>' : ""}
+        <div class="stones">${nodes.map(n => `<div class="stone" title="${esc(pretty(n.id))}: ${esc(n.status)}" style="width:${WIDTH[n.depth] || 28}px;background:${color(n)}"></div>`).join("")}</div>
+        <span class="num">Stage ${st.n}</span><span class="lbl">${esc(st.title)}</span></button>`;
+    }).join("");
+    const stage = s.stages.find(st => st.n === active);
+    const milestones = !stage ? "" : stage.milestones.map(m => {
+      const n = m.nodes.length, count = f => m.nodes.filter(f).length;
+      const known = count(x => DONE.has(x.status)), fresh = count(x => x.status === "new"), learning = n - known - fresh;
+      const pct = x => (n ? x / n * 100 : 0);
+      const proof = m.ready ? `<span class="ready">Ready for its ${esc(m.proof)} checkpoint</span>`
+        : `Proof: ${esc(m.proof)} · ${esc(m.result)}`;
+      return `<div class="ms"><div class="ms-head"><b>${esc(m.id)} · ${esc(m.title)}</b>
+          <span>${known} known · ${learning} learning · ${fresh} to go</span></div>
+        <div class="bar"><i style="width:${pct(known)}%;background:var(--known)"></i><i style="width:${pct(learning)}%;background:var(--learning)"></i></div>
+        <div class="chips">${m.nodes.map(x => `<a class="chip" href="${esc(x.link)}" title="${esc(x.status)}${x.needs_review ? ", needs review" : ""} · open note"><i class="dot" style="background:${color(x)}"></i>${esc(pretty(x.id))}</a>`).join("")}</div>
+        <p class="proof">${proof}</p></div>`;
+    }).join("");
+    const linkOf = Object.fromEntries(s.stages.flatMap(st => st.milestones.flatMap(m => m.nodes)).map(x => [x.id, x.link]));
+    const mistakes = s.mistakes_open.length
+      ? `<ul>${s.mistakes_open.map(m => `<li>${esc(m.text)}<a class="chip" href="${esc(linkOf[m.concept] || "#")}">${esc(pretty(m.concept))}</a></li>`).join("")}</ul>`
+      : `<p class="empty">Nothing open. Nice.</p>`;
+    const peak = Math.max(1, ...s.forecast.map(f => f.count));
+    const forecast = s.forecast.map(f => `<div><i style="height:${f.count / peak * 80}px"></i>${esc(weekday(f.date))}<br><b style="color:var(--ink)">${f.count || ""}</b></div>`).join("");
+
+    app.innerHTML = effort + tabs + `
+      <div class="subject-head"><span class="tag">Subject</span><h1>${esc(s.id)}</h1>
+        ${s.goal ? `<p class="goal">${esc(s.goal)}</p>` : ""}</div>
+      <div class="grid g2">
+        <section class="panel">
+          <h2>Next up</h2>
+          ${s.start_with ? `<div class="hook">${esc(unlink(s.start_with))}</div>` : ""}
+          <p class="why" style="margin-top:10px">${s.due_today ? plural(s.due_today, "concept") + " due for review" : "Nothing due for review"}</p>
+          <p style="margin:0">Start by telling your agent: <span class="cmd">what should I do today?</span></p>
+        </section>
+        <section class="panel">
+          <h2>Reviews this week</h2>
+          <div class="fc">${forecast}</div>
+        </section>
+      </div>
+      <section class="panel" style="margin-top:16px">
+        <h2>The trail · click a stage</h2>
+        <div class="trail">${trail}</div>
+        ${milestones}
+        <div class="legend">
+          <span><i class="dot" style="background:var(--known)"></i> known</span>
+          <span><i class="dot" style="background:var(--learning)"></i> learning</span>
+          <span><i class="dot" style="background:var(--new)"></i> not started</span>
+          <span><i class="dot" style="background:var(--review)"></i> needs review</span>
+          <span>· click a concept to open its note</span>
+        </div>
+      </section>
+      <section class="panel watch" style="margin-top:16px">
+        <h2>Watch out for</h2>
+        ${mistakes}
+      </section>` + footer();
+    drawHeat();
+  }
+
+  function drawHeat() {
+    const heat = document.getElementById("heat");
+    const end = utc(DATA.generated), start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 69);
+    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));  // back to Monday
+    const last = new Date(end);
+    last.setUTCDate(last.getUTCDate() + (6 - (end.getUTCDay() + 6) % 7));  // through Sunday
+    let cells = "";
+    for (let d = new Date(start); d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
+      const k = isoOf(d), v = E.days[k] || 0;
+      cells += d > end ? `<div class="future"></div>`
+        : `<div title="${k}: ${plural(v, "session")}"${v ? ` style="background:var(--heat${Math.min(v, 3)})"` : ""}></div>`;
+    }
+    heat.innerHTML = cells;
+  }
+
+  app.addEventListener("click", e => {
+    const tab = e.target.closest("[data-subject]");
+    if (tab) { current = tab.dataset.subject; store.set("cairn-subject", current); render(); return; }
+    const st = e.target.closest("[data-stage]");
+    if (st) { stageBySubject[current] = Number(st.dataset.stage); render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
