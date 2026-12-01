@@ -33,6 +33,8 @@ MAX_MISTAKES = 6
 STAGE_RE = re.compile(r"^## Stage (\d+): (.+)$")
 MILESTONE_RE = re.compile(r"^### Milestone ([\d.]+): (.+)$")
 PROOF_RE = re.compile(r"^Proof: (.+?) · Result: (.+)$")
+EXAM_RE = re.compile(r"^Exam: (.+)$")
+RESOURCE_RE = re.compile(r"resource: \[([^\]]+)\]\(([^)\s]+)\)")
 SESSION_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+\.md$")
 
 
@@ -42,18 +44,22 @@ def parse_roadmap(text: str) -> list[dict]:
     stage = milestone = None
     for line in text.splitlines():
         if m := STAGE_RE.match(line):
-            stage = {"n": int(m[1]), "title": m[2].strip(), "milestones": []}
+            stage = {"n": int(m[1]), "title": m[2].strip(), "exam": "", "milestones": []}
             stages.append(stage)
             milestone = None
         elif line.startswith("## "):  # any other level-2 heading (e.g. "## Changelog") ends a stage
             stage = milestone = None
+        elif stage and milestone is None and (m := EXAM_RE.match(line)):
+            stage["exam"] = m[1].strip()
         elif stage and (m := MILESTONE_RE.match(line)):
             milestone = {"id": m[1], "title": m[2].strip(), "proof": "", "result": "", "nodes": []}
             stage["milestones"].append(milestone)
         elif milestone and (m := PROOF_RE.match(line)):
             milestone["proof"], milestone["result"] = m[1].strip(), m[2].strip()
         elif milestone and (m := NODE_RE.match(line)):
-            milestone["nodes"].append({"id": m["id"].strip(), "depth": m["depth"].strip()})
+            r = RESOURCE_RE.search(m["rest"])
+            milestone["nodes"].append({"id": m["id"].strip(), "depth": m["depth"].strip(),
+                                       "resource": {"label": r[1], "url": r[2]} if r else None})
     return stages
 
 
@@ -75,6 +81,26 @@ def parse_mistakes(body: str) -> tuple[list[str], int]:
     open_items = [i for i in items if "· fixed" not in i]
     open_items.sort(key=lambda i: i[:10], reverse=True)  # stable: same-day lines keep file order
     return open_items, len(items) - len(open_items)
+
+
+def _iso(value) -> str | None:
+    return value.isoformat() if isinstance(value, dt.date) else None
+
+
+def concept_details(fm: dict, body: str) -> dict:
+    """What the roadmap page's detail panel shows: schedule, key ideas, the learner's words, sources."""
+    bullets = lambda name: [l[2:].strip() for l in section(body, name) if l.startswith("- ")]
+    conf = fm.get("confidence")
+    return {"last_reviewed": _iso(fm.get("last_reviewed")), "next_review": _iso(fm.get("next_review")),
+            "pass_streak_start": _iso(fm.get("pass_streak_start")),
+            "explain_back_passed": _iso(fm.get("explain_back_passed")),
+            "confidence": conf if isinstance(conf, int) and not isinstance(conf, bool) else None,
+            # "(core)" may lead (template) or trail (older notes) the idea
+            "key_ideas": [{"text": t.removeprefix("(core)").removesuffix("(core)").strip(),
+                           "core": t.startswith("(core)") or t.endswith("(core)")} for t in bullets("Key ideas")],
+            "explanation": "\n".join(section(body, "My explanation")).strip(),
+            "mistakes": bullets("My mistakes"),
+            "sources": [x for x in fm.get("sources") or [] if isinstance(x, str)]}
 
 
 def _field(lines: list[str], name: str) -> str:
@@ -151,7 +177,7 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
                 fm, body = _concept(path)
                 status = fm.get("status") if isinstance(fm.get("status"), str) else "new"
                 node.update(status=status, needs_review=fm.get("needs_review") is True,
-                            link=note_link(path, editor))
+                            link=note_link(path, editor), **concept_details(fm, body))
                 if fm.get("next_review") in forecast:
                     forecast[fm["next_review"]] += 1
                 open_items, n_fixed = parse_mistakes(body)
@@ -179,6 +205,7 @@ def vault_data(day: dt.date, editor: str) -> dict:
     days = session_days(every)  # the habit is the learner's: paused subjects still count
     streak, longest = streaks(days, day)
     return {"generated": day.isoformat(),
+            "known_gap": load_config()["mastery"]["known_min_gap_days"],
             "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},
                        "streak": streak, "longest": longest, "sessions": sum(days.values()),
                        "mistakes_fixed": sum(s["mistakes_fixed"] for s in subjects),

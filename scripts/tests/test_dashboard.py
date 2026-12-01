@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard import (note_link, parse_mistakes, parse_roadmap, profile_fields, render,
+from dashboard import (concept_details, note_link, parse_mistakes, parse_roadmap, profile_fields, render,
                        session_days, streaks, subject_data, vault_data)
 
 D = dt.date(2026, 10, 20)
@@ -16,9 +16,11 @@ def test_parse_roadmap_stages_milestones_nodes(vault):
     assert [s["n"] for s in stages] == [1]
     m1, m2 = stages[0]["milestones"]
     assert (m1["id"], m1["title"], m1["proof"], m1["result"]) == ("1.1", "Basics", "quiz", "—")
-    assert m1["nodes"] == [{"id": "rust-variables", "depth": "core"},
-                           {"id": "rust-ownership", "depth": "core"}]
-    assert m2["nodes"] == [{"id": "rust-macros", "depth": "optional"}]  # "· resource: …" ignored
+    assert stages[0]["exam"] == "—"
+    assert m1["nodes"] == [{"id": "rust-variables", "depth": "core", "resource": None},
+                           {"id": "rust-ownership", "depth": "core", "resource": None}]
+    assert m2["nodes"] == [{"id": "rust-macros", "depth": "optional", "resource": {
+        "label": "The Book ch. 19", "url": "https://doc.rust-lang.org/book/ch19-06-macros.html"}}]
 
 
 def test_parse_roadmap_keeps_passed_result():
@@ -174,3 +176,34 @@ def test_paused_subject_sessions_still_count_for_effort(vault, monkeypatch):
 def test_fixed_mistakes_tile_does_not_claim_a_running_total():
     tpl = (Path(__file__).resolve().parents[2] / "templates" / "dashboard.html").read_text()
     assert "fixed for good" not in tpl  # notes drop fixed lines, so the count can go down
+
+
+def test_concept_details_for_the_roadmap_page(vault):
+    vault.write_concept("rust-ownership", status="learning", confidence=3,
+                        last_reviewed=dt.date(2026, 10, 13), next_review=dt.date(2026, 10, 16),
+                        pass_streak_start=dt.date(2026, 10, 13), sources=["https://doc.rust-lang.org/book/"])
+    p = vault.concept("rust-ownership")
+    p.write_text(p.read_text()
+                 .replace("## My explanation\n", "## My explanation\nEach value has one owner.\n")
+                 .replace("- Idea about rust-ownership", "- (core) One owner per value\n- Moves invalidate\n- Borrows end at last use (core)")
+                 .replace("## Exercises", "## My mistakes\n- 2026-10-13: a · fixed 2026-10-14\n\n## Exercises"))
+    node = subject_data(vault.subject, D, "obsidian")["stages"][0]["milestones"][0]["nodes"][1]
+    assert (node["last_reviewed"], node["next_review"], node["pass_streak_start"]) == \
+        ("2026-10-13", "2026-10-16", "2026-10-13")
+    assert (node["explain_back_passed"], node["confidence"]) == (None, 3)
+    assert node["key_ideas"] == [{"text": "One owner per value", "core": True},
+                                 {"text": "Moves invalidate", "core": False},
+                                 {"text": "Borrows end at last use", "core": True}]
+    assert node["explanation"] == "Each value has one owner."
+    assert node["mistakes"] == ["2026-10-13: a · fixed 2026-10-14"]
+    assert node["sources"] == ["https://doc.rust-lang.org/book/"]
+
+
+def test_concept_details_of_an_empty_note():
+    d = concept_details({}, "")
+    assert d["key_ideas"] == d["mistakes"] == d["sources"] == [] and d["explanation"] == ""
+    assert d["confidence"] is None and d["next_review"] is None
+
+
+def test_page_data_carries_the_known_gap(vault):
+    assert vault_data(D, "obsidian")["known_gap"] == 3

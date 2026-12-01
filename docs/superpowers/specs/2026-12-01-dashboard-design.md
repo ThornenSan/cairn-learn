@@ -127,6 +127,21 @@ for" (open mistakes); "Reviews this week" bar chart. Subject tabs appear when th
 subjects. Changes from the mockup: stones are deterministic (sized by depth, not random), and
 milestones show their proof result or a "ready for checkpoint" marker.
 
+**Roadmap page** (added 2026-12-01; "Overview | Roadmap" switch at the top, remembered per browser):
+search (concept names and key ideas) and status filters (all, not started, learning, known, needs
+review, due within 7 days) that show only matching concepts, hiding milestones and stages left
+empty ("No concepts match" when nothing does); a status legend; every stage as a foldable section (fold/unfold all) listing
+each concept with depth and next review. Clicking a concept opens a side panel: status, depth,
+schedule (last/next review, confidence, explain-back), what's still missing before it can be marked
+known (mirrors `record_review.known_eligible`), key ideas with `(core)` marked, "My explanation",
+all "My mistakes" (fixed ones struck through), sources and the roadmap resource link, and an
+"Open note" button. Esc or a click outside closes it. `dashboard.py` adds these per-concept fields, the stage `Exam:`
+line, and `known_gap` (`mastery.known_min_gap_days`) to the page data.
+
+**Header** (added 2026-12-01): a "Cairn Learn" logo (three hand-cut sage stones, original SVG;
+clicking it returns to Overview) and a light/dark toggle that follows the system setting until the
+learner picks one, then remembers it per browser.
+
 Status colors: known/tested-out green, learning amber, new grey, `needs_review: true` red.
 
 ### Wiring
