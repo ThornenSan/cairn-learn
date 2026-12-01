@@ -146,3 +146,10 @@ def test_no_active_subjects_writes_empty_page(vault):
     r = vault.run("dashboard.py", "--date", D.isoformat())
     assert r.returncode == 0, r.stderr
     assert '"subjects": []' in (vault.root / "vault" / "dashboard.html").read_text()
+
+
+def test_template_has_placeholder_and_no_external_urls():
+    tpl = (Path(__file__).resolve().parents[2] / "templates" / "dashboard.html").read_text()
+    assert tpl.count("/*CAIRN_DATA*/") == 1
+    assert "http://" not in tpl and "https://" not in tpl
+    assert "Microeconomics" not in tpl and "econ-" not in tpl  # no mockup data left
