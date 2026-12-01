@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from dashboard import parse_mistakes, parse_roadmap, profile_fields, session_days, streaks
+from dashboard import (note_link, parse_mistakes, parse_roadmap, profile_fields, render,
+                       session_days, streaks, subject_data)
+
+D = dt.date(2026, 10, 20)
 
 
 def test_parse_roadmap_stages_milestones_nodes(vault):
@@ -61,3 +64,85 @@ def test_streaks():
     assert streaks(days, d(2026, 10, 11)) == (2, 3)  # ends yesterday
     assert streaks(days, d(2026, 10, 12)) == (0, 3)  # broken
     assert streaks({}, d(2026, 10, 12)) == (0, 0)
+
+
+def test_subject_data_statuses_ready_here_and_counts(vault):
+    vault.write_concept("rust-ownership", status="known")
+    s = subject_data(vault.subject, D, "obsidian")
+    m11 = s["stages"][0]["milestones"][0]
+    assert [n["status"] for n in m11["nodes"]] == ["tested-out", "known"]
+    assert m11["ready"] is True
+    assert s["stages"][0]["milestones"][1]["ready"] is False  # only optional nodes
+    assert s["here"] is None  # no core node is new
+    assert (s["started"], s["total"]) == (2, 3)
+    assert s["goal"] == "Build CLI tools in Rust"
+
+
+def test_ready_is_false_once_passed(vault):
+    vault.write_concept("rust-ownership", status="known")
+    vault.roadmap.write_text(vault.roadmap.read_text().replace(
+        "Proof: quiz · Result: —", "Proof: quiz · Result: passed 2026-10-19 (90%)", 1))
+    assert subject_data(vault.subject, D, "obsidian")["stages"][0]["milestones"][0]["ready"] is False
+
+
+def test_forecast_and_due_today(vault):
+    vault.write_concept("rust-ownership", status="learning", next_review=D)
+    vault.write_concept("rust-variables", status="tested-out", next_review=D + dt.timedelta(days=2))
+    s = subject_data(vault.subject, D, "obsidian")
+    assert s["due_today"] == 1
+    assert [f["count"] for f in s["forecast"]] == [0, 1, 0, 0, 0, 0, 0]
+    assert s["forecast"][0]["date"] == "2026-10-21"
+
+
+def test_mistakes_open_across_concepts_capped(vault):
+    lines = "".join(f"- 2026-10-{i:02d}: m{i}\n" for i in range(1, 9))
+    p = vault.concept("rust-ownership")
+    p.write_text(p.read_text().replace("## Exercises", "## My mistakes\n" + lines + "\n## Exercises"))
+    s = subject_data(vault.subject, D, "obsidian")
+    assert len(s["mistakes_open"]) == 6
+    assert s["mistakes_open"][0] == {"concept": "rust-ownership", "text": "2026-10-08: m8"}
+
+
+def test_subject_with_no_mistakes_and_all_new(vault):
+    for cid in ("rust-variables", "rust-ownership"):
+        vault.write_concept(cid)
+    s = subject_data(vault.subject, D, "obsidian")
+    assert (s["mistakes_open"], s["mistakes_fixed"], s["started"], s["here"]) == ([], 0, 0, 1)
+
+
+def test_missing_concept_note_warns_and_counts_as_new(vault, capsys):
+    vault.concept("rust-ownership").unlink()
+    s = subject_data(vault.subject, D, "obsidian")
+    assert s["stages"][0]["milestones"][0]["nodes"][1]["status"] == "new"
+    assert "WARN" in capsys.readouterr().err
+
+
+def test_note_link_encodes_path():
+    p = Path("/Users/a b/vault/ü.md")
+    assert note_link(p, "obsidian") == "obsidian://open?path=%2FUsers%2Fa%20b%2Fvault%2F%C3%BC.md"
+    assert note_link(p, "vscode") == "vscode://file/Users/a%20b/vault/%C3%BC.md"
+    with pytest.raises(ValueError):
+        note_link(p, "emacs")
+
+
+def test_render_escapes_script_close():
+    out = render({"x": "</script><b>"}, "<script>/*CAIRN_DATA*/</script>")
+    assert "</script><b>" not in out and out.count("</script>") == 1
+    assert "\\u003c/script>" in out
+
+
+def test_cli_writes_page_and_prints_uri(vault):
+    r = vault.run("dashboard.py", "--date", D.isoformat())
+    assert r.returncode == 0, r.stderr
+    page = vault.root / "vault" / "dashboard.html"
+    assert r.stdout.strip() == page.as_uri()
+    html = page.read_text()
+    assert "const DATA = " in html and "/*CAIRN_DATA*/" not in html
+
+
+def test_no_active_subjects_writes_empty_page(vault):
+    prof = vault.subject / "_profile.md"
+    prof.write_text(prof.read_text().replace("status: active", "status: paused"))
+    r = vault.run("dashboard.py", "--date", D.isoformat())
+    assert r.returncode == 0, r.stderr
+    assert '"subjects": []' in (vault.root / "vault" / "dashboard.html").read_text()

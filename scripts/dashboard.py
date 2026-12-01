@@ -10,11 +10,25 @@ Spec: docs/superpowers/specs/2026-12-01-dashboard-design.md
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
+import json
 import re
+import sys
+import urllib.parse
+import webbrowser
 from pathlib import Path
 
+from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, repo_root,
+                          subjects_dir, today)
+from due import due_items, subject_status
 from render_roadmap import NODE_RE
+
+TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "dashboard.html"
+PLACEHOLDER = "/*CAIRN_DATA*/"
+EDITORS = ("obsidian", "vscode")
+DONE = {"known", "tested-out"}
+MAX_MISTAKES = 6
 
 STAGE_RE = re.compile(r"^## Stage (\d+): (.+)$")
 MILESTONE_RE = re.compile(r"^### Milestone ([\d.]+): (.+)$")
@@ -101,3 +115,111 @@ def streaks(days: dict[dt.date, int], day: dt.date) -> tuple[int, int]:
         run = run + 1 if prev is not None and d - prev == one else 1
         longest, prev = max(longest, run), d
     return current, longest
+
+
+def note_link(path: Path, editor: str) -> str:
+    if editor == "obsidian":
+        return "obsidian://open?path=" + urllib.parse.quote(str(path), safe="")
+    if editor == "vscode":
+        return "vscode://file" + urllib.parse.quote(str(path))
+    raise ValueError(f"unknown editor {editor!r} (expected one of {', '.join(EDITORS)})")
+
+
+def _concept(path: Path) -> tuple[dict, str]:
+    try:
+        return read_note(path)
+    except (OSError, FrontmatterError) as e:
+        print(f"WARN {path}: {e} (shown as new; run validate.py)", file=sys.stderr)
+        return {}, ""
+
+
+def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
+    try:
+        profile_body = read_note(subject_dir / "_profile.md")[1]
+    except (OSError, FrontmatterError):
+        profile_body = ""
+    roadmap = subject_dir / "roadmap.md"
+    stages = parse_roadmap(roadmap.read_text(encoding="utf-8")) if roadmap.is_file() else []
+    week = [day + dt.timedelta(days=i) for i in range(1, 8)]
+    forecast = dict.fromkeys(week, 0)
+    mistakes, fixed, here = [], 0, None
+    nodes = []
+    for stage in stages:
+        for ms in stage["milestones"]:
+            for node in ms["nodes"]:
+                path = subject_dir / "concepts" / f"{node['id']}.md"
+                fm, body = _concept(path)
+                status = fm.get("status") if isinstance(fm.get("status"), str) else "new"
+                node.update(status=status, needs_review=fm.get("needs_review") is True,
+                            link=note_link(path, editor))
+                if fm.get("next_review") in forecast:
+                    forecast[fm["next_review"]] += 1
+                open_items, n_fixed = parse_mistakes(body)
+                mistakes += [{"concept": node["id"], "text": text} for text in open_items]
+                fixed += n_fixed
+                if here is None and node["depth"] == "core" and status == "new":
+                    here = stage["n"]
+                nodes.append(node)
+            required = [n for n in ms["nodes"] if n["depth"] != "optional"]
+            ms["ready"] = (bool(required) and all(n["status"] in DONE for n in required)
+                           and ms["result"] == "—")
+    mistakes.sort(key=lambda m: m["text"][:10], reverse=True)
+    return {"id": subject_dir.name, **profile_fields(profile_body),
+            "due_today": len(due_items(subject_dir, day)), "here": here, "stages": stages,
+            "mistakes_open": mistakes[:MAX_MISTAKES], "mistakes_fixed": fixed,
+            "started": sum(n["status"] != "new" for n in nodes), "total": len(nodes),
+            "forecast": [{"date": d.isoformat(), "count": c} for d, c in forecast.items()]}
+
+
+def vault_data(day: dt.date, editor: str) -> dict:
+    root = subjects_dir()
+    dirs = sorted(d for d in root.iterdir() if d.is_dir() and d.name[0] not in "_."
+                  and subject_status(d) == "active") if root.is_dir() else []
+    subjects = [subject_data(d, day, editor) for d in dirs]
+    days = session_days(dirs)
+    streak, longest = streaks(days, day)
+    return {"generated": day.isoformat(),
+            "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},
+                       "streak": streak, "longest": longest, "sessions": sum(days.values()),
+                       "mistakes_fixed": sum(s["mistakes_fixed"] for s in subjects),
+                       "started": sum(s["started"] for s in subjects),
+                       "total": sum(s["total"] for s in subjects)},
+            "subjects": subjects}
+
+
+def render(data: dict, template: str) -> str:
+    if PLACEHOLDER not in template:
+        raise ValueError(f"template has no {PLACEHOLDER} placeholder")
+    # "<" escaped so vault text can never close the <script> it sits in
+    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return template.replace(PLACEHOLDER, f"const DATA = {payload};", 1)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--open", action="store_true", help="also open the page in the browser")
+    ap.add_argument("--date", type=parse_date, help="treat this as today (default: today)")
+    args = ap.parse_args()
+
+    editor = load_config().get("dashboard", {}).get("editor", "obsidian")
+    if editor not in EDITORS:
+        fail(f"config dashboard.editor must be one of {', '.join(EDITORS)}, not {editor!r}")
+    out = repo_root() / "vault" / "dashboard.html"
+    if not out.parent.is_dir():
+        fail("no vault/ folder; run scripts/init.sh first")
+    html = render(vault_data(args.date or today(), editor), TEMPLATE.read_text(encoding="utf-8"))
+    out.write_text(html, encoding="utf-8")
+    uri = out.as_uri()
+    print(uri)
+    if args.open:
+        try:
+            opened = webbrowser.open(uri)
+        except Exception:  # noqa: BLE001 - any browser failure is only a warning
+            opened = False
+        if not opened:
+            print("WARN could not open a browser; open the URL above", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

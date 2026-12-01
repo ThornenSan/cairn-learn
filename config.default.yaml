@@ -13,3 +13,5 @@ checkpoint:
 exam:
   stage_soft_gate: 0.70
   earlier_stage_sample: 0.20
+dashboard:
+  editor: obsidian             # obsidian | vscode: where concept links on the dashboard open
