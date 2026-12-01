@@ -121,7 +121,8 @@ phrase *what should I do today?* as the way to start, which hands the choice to 
 `AGENTS.md` instead of computing it); "Your effort" tiles (streak, sessions, mistakes fixed, concepts
 started of total; vault-wide, above the tabs); "The trail" (one stone per concept, colored by status, stacked per stage;
 "you are here" on the stage of the first not-yet-taught core node; click a stage to list its
-milestones with progress bar, proof status and concept chips); study calendar heatmap (vault-wide, sits with the effort tiles); "Watch out
+milestones with progress bar, proof status and concept chips); study calendar heatmap (vault-wide, sits with the effort tiles; GitHub-style
+month and weekday labels and a Less–More key, ending at today); "Watch out
 for" (open mistakes); "Reviews this week" bar chart. Subject tabs appear when there are 2+
 subjects. Changes from the mockup: stones are deterministic (sized by depth, not random), and
 milestones show their proof result or a "ready for checkpoint" marker.

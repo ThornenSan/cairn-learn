@@ -67,9 +67,12 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
   .legend { display: flex; gap: 6px 14px; color: var(--muted); font-size: 12px; margin-top: 12px; flex-wrap: wrap; }
   /* calendar */
-  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
-  .heat div { border-radius: 3px; background: var(--heat0); }
-  .heat .future { background: transparent; }
+  .heat { display: grid; grid-template-rows: 14px repeat(7, 12px); grid-template-columns: 28px; grid-auto-columns: 12px; gap: 3px; overflow-x: auto; padding-bottom: 4px; font-size: 10px; line-height: 12px; color: var(--muted); }
+  .heat span { white-space: nowrap; }
+  .heat i, .heat-key i { display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--heat0); }
+  .heat-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .heat-foot .small { margin: 0; }
+  .heat-key { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
   .small { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
   .watch ul { margin: 0; padding-left: 18px; }
   .watch li { margin-bottom: 8px; overflow-wrap: anywhere; }
@@ -119,7 +122,10 @@
       <section class="panel">
         <h2>Study calendar</h2>
         <div class="heat" id="heat" aria-label="Sessions per day, last 10 weeks"></div>
-        <p class="small">${plural(Object.keys(E.days).length, "study day")} · longest streak ${plural(E.longest, "day")}</p>
+        <div class="heat-foot">
+          <p class="small">${plural(Object.keys(E.days).length, "study day")} · longest streak ${plural(E.longest, "day")}</p>
+          <span class="heat-key" aria-hidden="true">Less <i></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--heat3)"></i> More</span>
+        </div>
       </section>
     </div>`;
 
@@ -218,14 +224,17 @@
     const end = utc(DATA.generated), start = new Date(end);
     start.setUTCDate(start.getUTCDate() - 69);
     start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));  // back to Monday
-    const last = new Date(end);
-    last.setUTCDate(last.getUTCDate() + (6 - (end.getUTCDay() + 6) % 7));  // through Sunday
-    let cells = "";
-    for (let d = new Date(start); d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
-      const k = isoOf(d), v = E.days[k] || 0;
-      cells += d > end ? `<div class="future"></div>`
-        : `<div title="${k}: ${plural(v, "session")}"${v ? ` style="background:var(--heat${Math.min(v, 3)})"` : ""}></div>`;
+    // Rows: month labels, then Mon..Sun. Columns: weekday labels, then one per week, ending today.
+    let cells = ["Mon", "Wed", "Fri"].map((n, i) => `<span style="grid-area:${2 + 2 * i}/1">${n}</span>`).join("");
+    const months = [];
+    for (let d = new Date(start), i = 0; d <= end; d.setUTCDate(d.getUTCDate() + 1), i++) {
+      const k = isoOf(d), v = E.days[k] || 0, col = 2 + Math.floor(i / 7);
+      if (i % 7 === 0 && (!months.length || months[months.length - 1].m !== d.getUTCMonth()))
+        months.push({ col, m: d.getUTCMonth(), name: d.toLocaleString("en", { month: "short", timeZone: "UTC" }) });
+      cells += `<i style="grid-area:${2 + i % 7}/${col}${v ? `;background:var(--heat${Math.min(v, 3)})` : ""}" title="${k}: ${plural(v, "session")}"></i>`;
     }
+    if (months.length > 1 && months[1].col - months[0].col < 3) months.shift();  // first label would collide
+    cells += months.map(m => `<span style="grid-area:1/${m.col}/2/span 3">${m.name}</span>`).join("");
     heat.innerHTML = cells;
   }
 
