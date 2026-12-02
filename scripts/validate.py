@@ -24,7 +24,14 @@ GOAL_DEPTHS = {"fundamentals", "working", "deep", "exam-defined"}
 PROFILE_SECTIONS = ["## Goal", "## Practice types", "## Current level", "## Next session (handoff)"]
 NODE_DEPTHS = {"core", "working", "optional"}
 NODE_STATUS = {"new", "learning", "known", "tested-out"}
-SKILLS = {"assess", "learn", "review", "checkpoint", "exam"}
+SKILLS = {"assess", "learn", "review", "checkpoint", "exam", "project"}
+PROJECT_FREQ = {"milestone", "stage", "off"}
+SCAFFOLDS = {"guided", "standard", "open"}
+PROJECT_KINDS = {"milestone", "stage", "capstone", "own"}
+PROJECT_STATUS = {"active", "done", "dropped"}
+PROJECT_KEYS = ["id", "subject", "kind", "concepts", "scaffold", "status", "started", "finished",
+                "hints_max", "work"]
+PROJECT_SECTIONS = ["## Brief", "## Acceptance criteria", "## Checklist", "## Log", "## Defence", "## Result"]
 CONCEPT_KEYS = ["id", "subject", "stage", "milestone", "depth", "status", "confidence",
                 "needs_review", "last_reviewed", "next_review", "pass_streak_start",
                 "explain_back_passed", "fsrs", "sources"]
@@ -89,6 +96,11 @@ def check_profile(subject: Path, rep: Report) -> None:
         rep.err(path, "last_session must be a YYYY-MM-DD date")
     if not isinstance(fm.get("extensions"), list):
         rep.err(path, "extensions must be a list")
+    # project settings (§7.8) are optional until a profile opts in
+    if "projects" in fm and fm["projects"] not in PROJECT_FREQ:
+        rep.err(path, f"projects must be one of {sorted(PROJECT_FREQ)}")
+    if "scaffold" in fm and fm["scaffold"] not in SCAFFOLDS:
+        rep.err(path, f"scaffold must be one of {sorted(SCAFFOLDS)}")
     for heading in PROFILE_SECTIONS:
         if not re.search(rf"^{re.escape(heading)}[ \t]*$", body, re.MULTILINE):
             rep.err(path, f"missing section '{heading}'")
@@ -177,6 +189,8 @@ def check_roadmap(subject: Path, concepts: dict[str, dict], rep: Report) -> None
 
     lines = body.splitlines()
     for i, line in enumerate(lines):
+        if line.startswith("Project idea:") and not line[len("Project idea:"):].strip():
+            rep.err(path, "empty 'Project idea:' line (write the idea or remove the line)")
         if line.startswith("### Milestone"):
             proof = lines[i + 1] if i + 1 < len(lines) else ""
             if not PROOF_LINE_RE.match(proof):
@@ -209,6 +223,56 @@ def check_roadmap(subject: Path, concepts: dict[str, dict], rep: Report) -> None
 
     for node_id, old, new in sync_markers(subject).changes:
         rep.err(path, f"stale marker for {node_id}: {old} → {new} (run render_roadmap.py)")
+
+
+def check_project(path: Path, subject: Path, concepts: dict, rep: Report) -> dict | None:
+    """Project record (§5.10). Returns the frontmatter so the caller can count active projects."""
+    note = load(path, rep)
+    if not note:
+        return None
+    fm, body = note
+    for key in PROJECT_KEYS:
+        if key not in fm:
+            rep.err(path, f"missing key '{key}'")
+    if fm.get("id") != path.stem:
+        rep.err(path, f"id '{fm.get('id')}' does not match filename")
+    if fm.get("subject") != subject.name:
+        rep.err(path, f"subject '{fm.get('subject')}' does not match folder '{subject.name}'")
+    for key, allowed in (("kind", PROJECT_KINDS), ("status", PROJECT_STATUS), ("scaffold", SCAFFOLDS)):
+        if fm.get(key) not in allowed:
+            rep.err(path, f"{key} must be one of {sorted(allowed)}")
+    if fm.get("kind") == "milestone" and not fm.get("milestone"):
+        rep.err(path, "milestone project needs 'milestone' (e.g. \"1.2\")")
+    elif fm.get("milestone") is not None and not isinstance(fm["milestone"], str):
+        rep.err(path, "milestone must be quoted, e.g. \"1.10\" (unquoted it reads as the number 1.1)")
+    if fm.get("kind") == "stage" and not isinstance(fm.get("stage"), int):
+        rep.err(path, "stage project needs 'stage' (a number)")
+    ids = fm.get("concepts")
+    if not isinstance(ids, list) or not ids:
+        rep.err(path, "concepts must be a non-empty list of concept ids")
+    else:
+        for cid in ids:
+            if cid not in concepts:
+                rep.err(path, f"unknown concept '{cid}'")
+    if not is_date(fm.get("started")):
+        rep.err(path, "started must be a YYYY-MM-DD date")
+    finished = fm.get("finished")
+    if finished is not None and not is_date(finished):
+        rep.err(path, "finished must be a YYYY-MM-DD date or null")
+    if fm.get("status") == "done" and finished is None:
+        rep.err(path, "done project needs a finished date")
+    if is_date(finished) and is_date(fm.get("started")) and finished < fm["started"]:
+        rep.err(path, "finished is before started")
+    hints = fm.get("hints_max")
+    if not isinstance(hints, int) or isinstance(hints, bool) or not 0 <= hints <= 4:
+        rep.err(path, "hints_max must be 0-4 (highest hint level used)")
+    work = fm.get("work")
+    if work is not None and not (rep.root / str(work)).is_dir():
+        rep.err(path, f"work folder does not exist: {work}")
+    for heading in PROJECT_SECTIONS:
+        if not re.search(rf"^{re.escape(heading)}[ \t]*$", body, re.MULTILINE):
+            rep.err(path, f"missing section '{heading}'")
+    return fm
 
 
 def check_session_log(path: Path, subject: Path, rep: Report) -> None:
@@ -305,6 +369,10 @@ def main() -> int:
             if fm is not None:
                 concepts[path.stem] = fm
         check_roadmap(subject, concepts, rep)
+        active = [p for p in sorted((subject / "projects").glob("*.md"))
+                  if (fm := check_project(p, subject, concepts, rep)) and fm.get("status") == "active"]
+        if len(active) > 1:
+            rep.err(active[1], f"more than one active project in '{subject.name}' (also {active[0].name})")
         for path in sorted((subject / "sessions").glob("*.md")):
             check_session_log(path, subject, rep)
         for path in visible_files(subject):

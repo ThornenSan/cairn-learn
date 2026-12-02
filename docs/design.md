@@ -122,13 +122,14 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 │       │   ├── roadmap.md           # stages, milestones, nodes, changelog
 │       │   ├── concepts/            # one note per concept
 │       │   ├── practice/            # written exercises (non-code subjects)
+│       │   ├── projects/            # one record per project (§5.10)
 │       │   ├── exams/               # exam reports
 │       │   └── sessions/            # dated session logs
 │       └── _archive/                # finished or paused subjects
 └── code/                            ← gitignored (learner data); open in VS Code
     └── rust/
         ├── exercises/<id>/          # README task, starter code, tests
-        └── projects/                # milestone projects + capstone
+        └── projects/<id>/           # project work: README brief, starter files, tests (§7.8)
 ```
 
 The public repo's `.gitignore` excludes all learner data and local state: `vault/`, `code/`, `config.yaml`, `.venv/`, and agent-specific symlinks if they are created by `link_skills.sh` rather than tracked. Extensions may add entries (e.g. `.interview/`).
@@ -178,6 +179,8 @@ subject: rust
 status: active               # active | paused | archived
 last_session: 2026-10-13
 extensions: []               # active extensions for this subject (§7.6)
+projects: milestone          # milestone | stage | off: how often projects come (§7.8)
+scaffold: guided             # guided | standard | open: current project support level (§7.8)
 ---
 ## Goal
 type: build                  # build | fundamentals | mastery (extensions may add types)
@@ -186,6 +189,7 @@ depth: working               # fundamentals | working | deep | exam-defined
 deadline:                    # optional, YYYY-MM-DD
 done_when: Capstone CLI works, tests pass, and I can explain its design
 why: Faster, safer tooling at work
+capstone: a CLI that syncs my dotfiles   # loose idea for the final project (§7.8)
 
 ## Practice types
 code exercises, explain-back, predict-the-output, spot-the-bug
@@ -266,9 +270,11 @@ based_on: https://roadmap.sh/rust      # optional external roadmap this follows
 
 ## Stage 1: Foundations
 Exam: passed 2026-11-02 (84%)
+Project idea: a CLI that counts words in files
 
 ### Milestone 1.1: Basics
 Proof: quiz · Result: passed 2026-10-20
+Project idea: a temperature converter with input validation
 - [x] [[rust-variables]] · core · tested-out
 - [x] [[rust-control-flow]] · core · known
 
@@ -283,7 +289,7 @@ Proof: teach-back + exercise · Result: —
 - v1 2026-10-13: initial roadmap approved
 ```
 
-Rules: milestone and stage results are never removed. Roadmap changes always bump `version` and add a changelog line.
+Rules: milestone and stage results are never removed. Roadmap changes always bump `version` and add a changelog line. `Project idea:` lines (optional, right after a `Proof:` or `Exam:` line) are one-line previews of that milestone's or stage's project (§7.8); `/assess` writes them, and changing one is a roadmap change.
 
 ### 5.6 Session log: `sessions/YYYY-MM-DD-<skill>.md`
 
@@ -334,6 +340,33 @@ They are worth building for **fact-heavy subjects** (vocabulary, certification f
 - Starter code and tests in the language's normal layout.
 - Each attempt is committed: `attempt: <id> #<n>`.
 
+### 5.10 Project record: `projects/<id>.md`
+
+One note per project (§7.8), written by `/project`.
+
+```markdown
+---
+id: rust-cli-todo
+subject: rust
+kind: milestone              # milestone | stage | capstone | own
+milestone: "1.2"             # or stage: 1, for stage projects
+concepts: [rust-ownership, rust-structs]
+scaffold: guided             # level used for this project
+status: active               # active | done | dropped
+started: 2026-10-20
+finished: null
+hints_max: 0                 # highest hint level used (§8.4)
+work: code/rust/projects/rust-cli-todo/   # or null: work is in the Work section
+---
+## Brief
+## Acceptance criteria
+## Checklist
+## Work               (non-code subjects: the learner's work, verbatim)
+## Log                (one line per session)
+## Defence            (questions, answers verbatim, verdicts)
+## Result
+```
+
 ## 6. Goal types and depth
 
 `/assess` classifies every subject's goal. The type shapes the roadmap, practice, scheduling and the final. The core provides three types; extensions add more (`certification`, `interview`).
@@ -343,6 +376,8 @@ They are worth building for **fact-heavy subjects** (vocabulary, certification f
 | build | Rust for CLI tools | Nodes the target project needs; everything else `optional` | Code exercises building toward the capstone | Capstone works + oral defense of its design |
 | fundamentals | Overview of economics | Breadth-first, short | Explain-back, fewer exercises | Comprehensive explanation-based exam |
 | mastery | Deep Rust | Full roadmap incl. internals, edge cases, trade-offs | Exercises, source/spec reading, teach-backs | Capstone + oral defense |
+
+**Projects.** The default `projects:` setting (§7.8): `milestone` for build and mastery, `stage` for fundamentals and for exam-oriented extensions.
 
 **Node depth tags**
 
@@ -373,15 +408,15 @@ Start a new subject.
 **Steps**
 
 1. If `_learner.md` is missing, run a short interview (study time, answer modes, background, what works) and create it.
-2. Goal interview: what and why, goal type, depth, optional deadline, practice types. Agree an explicit `done_when` with the learner. If the goal matches an extension (e.g. a certification or job interviews), add it to `extensions` in the profile and load its hooks before continuing.
+2. Goal interview: what and why, goal type, depth, optional deadline, practice types. Agree an explicit `done_when` with the learner, the project form for this subject, the `projects:` setting (default from §6) and a loose capstone idea (§7.8). If the goal matches an extension (e.g. a certification or job interviews), add it to `extensions` in the profile and load its hooks before continuing.
 3. Build the skill map:
    - goal type provided by an extension → follow that extension's `assess.md`.
    - learner follows an external roadmap (e.g. roadmap.sh) → model the structure on it and link to it.
    - otherwise → generate one appropriate to the goal and depth.
 4. Adaptive placement quiz (8–15 questions): start mid-level and adjust per area, binary-search style; mix quick questions with 2–4 "explain this" questions; track confidence per §2 (ask explicitly only when an answer is correct but may have been a guess, since it decides `tested-out`); encourage "I don't know".
-5. Propose the roadmap: stages → milestones (each with a proof type) → nodes (depth tags, resources). Mark placement-passed nodes `tested-out`.
+5. Propose the roadmap: stages → milestones (each with a proof type) → nodes (depth tags, resources), plus a one-line project idea per milestone and stage unless projects are off (§7.8). Mark placement-passed nodes `tested-out`.
 6. Learner reviews; iterate until approved.
-7. Write `_profile.md`, `roadmap.md` (v1), concept note stubs (frontmatter, key ideas, misconceptions, sources; "My explanation" empty), and a session log. Run `render_roadmap.py` and `validate.py`.
+7. Write `_profile.md` (with `scaffold:` from placement: `guided` for beginners, else `standard`), `roadmap.md` (v1), concept note stubs (frontmatter, key ideas, misconceptions, sources; "My explanation" empty), and a session log. Run `render_roadmap.py` and `validate.py`.
 
 ### 7.2 `/learn [subject] [duration]`
 
@@ -407,6 +442,7 @@ The main study session. Default duration from `_learner.md`.
    - Run `render_roadmap.py` and `validate.py`.
    - Suggest one optional read (📖, about 5–10 min): a specific section from the `sources` of a concept studied today, targeting the session's biggest gap. Reading after a retrieval attempt works as feedback; rereading whole pages does not (§2).
    - Show "what moved": nodes progressed, distance to next milestone.
+   - If a milestone (or stage) has just become fully taught and `projects:` includes it → mention its project (`/project`, §7.8).
    - If a milestone's nodes are all learned → suggest `/checkpoint`. If a stage's milestones are all passed → suggest `/exam`.
 
 ### 7.3 `/review [subject|all] [topic] [duration]`
@@ -444,7 +480,7 @@ Short review session; no new material. Two modes.
 - **Milestone proof**
   - quiz: mixed, open-answer-heavy; pass = ≥ 80% overall and no `core` node graded incorrect.
   - teach-back: the learner explains the milestone as a whole; must cover the key ideas of all `core` nodes; followed by probing questions.
-  - project: tests pass and the learner explains the design choices.
+  - project: uses the milestone's finished project record (§7.8): passes when its acceptance criteria were met and no `core` defence answer was incorrect.
   - Pass → set the milestone's line to `Proof: <type> · Result: passed YYYY-MM-DD (NN%)` (permanent; the percentage is the quiz score). Fail → list gaps, set `needs_review` on weak nodes (via `record_review.py`), suggest retry after reviews.
   - Quiz details (built early, 2026-10-20): runs only when every non-optional node is `known`/`tested-out`, otherwise it lists what each node still needs. 6–10 questions, about two per core node plus one integration question, mostly open answers, one per message, no hints or teaching during the quiz, verdict-only feedback until the end. Score: correct = 1, partial = 0.5, incorrect = 0. Every answer is recorded with `record_review.py` for each node it covers.
 - **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation covering the `(core)` ideas, no teaching or hints; pass = no incorrect answer, at most one partial, and a correct explanation → `tested-out`. Built early (2026-10-20) as `/learn`'s **fast lane**: offered when the probe and a "how does it work?" follow-up are both correct and confident; after a pass, the session moves on to the next node.
@@ -504,12 +540,83 @@ Learners never have to remember commands. Besides plain-language triggers for ea
 3. A stage's milestones are all passed but its exam isn't taken → `/exam stage`.
 4. A milestone's nodes are all learned but its proof isn't passed → `/checkpoint`.
 5. Due items exceed the review cap → `/review` (or `/learn`, whose warm-up absorbs some, if the backlog is small).
-6. An active extension has a time-sensitive need (e.g. mock exams close to a certification date) → per that extension.
-7. Otherwise → `/learn` the next node.
+6. A project is active, or one is due per the profile's `projects:` setting → `/project` (§7.8).
+7. An active extension has a time-sensitive need (e.g. mock exams close to a certification date) → per that extension.
+8. Otherwise → `/learn` the next node.
 
 **Choosing the subject** when several are active: the learner's stated preference first; else the subject with the nearest deadline, then the most overdue core items, then the most recently studied one. If it's genuinely unclear, ask.
 
 **Output:** one recommendation with a one-line reason, plus at most two alternatives. Example: "You have 12 reviews due and Milestone 1.2 is ready. I'd suggest the checkpoint today; alternatively a 15-minute review, or continue learning." The learner picks (or just says yes), and the agent runs that skill.
+
+### 7.8 `/project [subject]`
+
+Approved 2026-12-02; built in Phase 3 (§14).
+
+**Why.** Exercises in `/learn` take minutes, test one or two concepts and come with a script. Confidence in real work comes from combining concepts without one: choosing a structure, reading errors, handling edge cases, finishing. Projects are that practice (principle 10, §2). Open projects too early overload beginners, so projects start scaffolded and the scaffolding fades as the learner succeeds.
+
+**What counts as a project.** Something real, made in the subject's main form, that combines the concepts of a milestone or stage with earlier taught ones:
+
+| Subject kind | Project form | Acceptance check |
+|---|---|---|
+| Coding | A small working program or tool | Acceptance tests pass |
+| Analysis (economics, business, history) | A case analysis or short report with a recommendation | Rubric: claims backed, key concepts applied correctly |
+| Languages | A real-use text or a role-played conversation (letter, complaint, interview) | Rubric: task achieved, target forms used correctly |
+| Math and science | A modelling or worked problem from a real situation | Correct result plus justified method |
+| Other | Whatever the subject produces in practice | `/assess` agrees the form and its check |
+
+**Kinds and size.**
+
+| Kind | When | Size |
+|---|---|---|
+| Milestone project | A milestone's nodes are all taught (`learning` or better) | 1–2 sessions |
+| Stage project | A stage's milestones are all taught | 3–5 sessions |
+| Capstone | End of the roadmap; scoped loosely in `/assess`, firmed up during the last stage | Open; the `done_when` goal |
+| Own project | Offered every time a project comes up: "the suggested project, or your own idea?" | Scoped to fit the same size |
+
+**How often.** A profile setting, defaulted from the goal type and changeable any time ("fewer projects", "more projects"):
+
+| Goal type | Default `projects:` |
+|---|---|
+| build, mastery | `milestone` (every milestone, plus stage projects and the capstone) |
+| fundamentals | `stage` (stage projects and the capstone) |
+| exam-oriented (extensions) | `stage`, as realistic exam-style scenarios |
+| any | `off` if the learner opts out; the capstone stays if `done_when` needs it |
+
+**Scaffolding that fades.** One brief, three levels of support. The profile keeps the learner's current level per subject (`scaffold:`).
+
+| Level | The learner gets | The learner writes |
+|---|---|---|
+| `guided` | Brief, starter files, a step checklist, acceptance tests | The solution |
+| `standard` | Brief and acceptance tests | Structure and solution |
+| `open` | Brief and acceptance criteria in words | Structure, solution and their own tests |
+
+- First project: `guided` for beginners (from placement), `standard` otherwise.
+- After each finished project: no hint above level 2 (§8.4) and a defence with no partial or incorrect answers → one level up. Any hint at level 3–4, or an incorrect defence answer → one level down. Otherwise stay.
+- The agent writes briefs, starter files and acceptance tests, never the solution. The hint ladder applies throughout.
+
+**Steps.** One project at a time per subject; a project spans sessions.
+
+1. **Start** (no active project): pick the kind due per the `projects:` setting, offer "suggested or your own idea?". Write the brief from taught concepts only, tied to the profile's `target`/`why`, with concrete acceptance criteria and a checklist. The learner approves or adjusts the brief before work starts.
+2. **Work** (each session): show the checklist; the learner builds; the agent reviews what changed, asks "why this way?", runs the tests, and uses the hint ladder. Concept use during work is coaching, not graded reviews.
+3. **Finish** (acceptance criteria met): a short **defence**, 3–6 questions, one per message, on the design choices and the concepts used ("why `??` and not `||` here?"). Graded per §8.2 and recorded with `record_review.py` against the concept each question covers; mistakes go into "My mistakes". Then adjust `scaffold:` and mark the project `done`.
+4. **Wrap-up** each session: update the project record (checklist, log, hints used), the profile handoff, `render_roadmap.py`, `validate.py`, `dashboard.py`.
+
+**How it counts.**
+
+- Finishing a project never sets a concept `known` by itself; only the defence answers count, as ordinary reviews.
+- A milestone whose proof type is `project` (§7.4) uses its finished project as the proof: `/checkpoint` passes it when the acceptance criteria were met and no `core` defence answer was incorrect, and writes the `Result:` line. Readiness rules are the same as for other proofs.
+- Projects never block new material. A pending project is suggested, not required; `/learn` keeps moving.
+
+**Files.**
+
+- Record: `vault/subjects/<s>/projects/<id>.md`. Frontmatter: `id`, `subject`, `kind` (milestone | stage | capstone | own), `milestone` or `stage`, `concepts: [ids]`, `scaffold`, `status` (active | done | dropped), `started`, `finished`, `hints_max`. Sections: Brief, Acceptance criteria, Checklist, Log (one line per session), Defence (questions, the learner's answers verbatim, verdicts), Result.
+- Work: code in `code/<s>/projects/<id>/` (README with the brief, starter files if `guided`, tests); other subjects write in the record's Work section, verbatim.
+
+**Previews.** Every milestone and stage project has a one-line idea in `roadmap.md` from the start (§5.5), and the capstone has the profile's `capstone:` idea, so the learner sees the whole path of projects ahead: purpose for each concept, and a chance to swap in their own idea early. The full brief is still written when the project starts, at the learner's level then.
+
+**Related:** profile fields §5.3, project record §5.10, idea lines §5.5, defaults per goal type §6, `/assess` §7.1, `/learn` wrap-up §7.2, project proof §7.4, routing §7.7, evals §15. The dashboard has a Projects page (the current project, the scaffold ladder, and every project on the path with its status: done, in progress, ready, later), a Projects panel on the Overview, and project status on the Roadmap page's milestone cards; clicking a project opens it in the side panel.
+
+**Not in v1:** peer or team review, project deadlines, grading code style beyond the defence, a public portfolio page.
 
 ## 8. Answers and grading
 
@@ -666,7 +773,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 - Record the agent name in session log frontmatter (`agent:`).
 - Never copy learner data (`vault/`, `code/`, `config.yaml`) into tracked files; templates and examples use made-up data only.
 - Extensions in `extensions/<name>/` load only when active for the subject or triggered; read only the hook for the current skill.
-- Open-ended start ("what should I do today?", "let's study"): run `scripts/due.py --summary`, read active profiles' frontmatter and handoffs and roadmap result lines, then suggest one session with a one-line reason plus up to two alternatives, using this priority: triggered extension flow → little time: review → stage done: exam → milestone ready: checkpoint → backlog over cap: review → active extension's time-sensitive need → learn next node. Run the skill the learner picks.
+- Open-ended start ("what should I do today?", "let's study"): run `scripts/due.py --summary`, read active profiles' frontmatter and handoffs and roadmap result lines, then suggest one session with a one-line reason plus up to two alternatives, using this priority: triggered extension flow → little time: review → stage done: exam → milestone ready: checkpoint → backlog over cap: review → project active or due: project → active extension's time-sensitive need → learn next node. Run the skill the learner picks.
 ```
 
 ## 13. Setup
@@ -707,6 +814,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - Built 2026-11-30 (except `due.py --retrievability`), after a 41-day break showed a returning learner had no review-only session. `/learn`'s warm-up now uses `due.py`.
 
 **Phase 3 — Milestones**
+- `/project` (§7.8): milestone, stage, capstone and own projects with fading scaffolding and a recorded defence; dashboard Projects panel.
 - `/checkpoint` (teach-back and project proofs, roadmap proposals, changelog, goal change). The quiz proof, mastery check (as `/learn`'s fast lane) and milestone test-out were pulled forward on 2026-10-20.
 
 **Phase 4 — Visuals and exams**
@@ -757,6 +865,11 @@ Treat skills like software: version them in git with meaningful commit messages,
 - When all nodes of the current milestone are taught, `/learn` starts the next milestone's first `new` node, unless a concept in the same or previous milestone failed its latest review.
 - A core node with a partial explain-back gets one retry in a later warm-up; an accepted retry sets `explain_back_passed`.
 - The optional read names one specific section tied to the session's gap, never a whole page.
+- A project brief uses only taught concepts (an own-project idea is scoped down to them), and the learner approves it before work starts.
+- `/project` never writes the solution; it writes briefs, starter files and acceptance tests only, and follows the hint ladder.
+- The project defence is recorded per concept with `record_review.py`; work during a project is not.
+- `scaffold:` moves one level up or down after a project exactly per §7.8's rule.
+- A pending project never stops `/learn` from teaching the next node.
 
 Extension-specific eval cases live in each extension spec.
 
@@ -825,6 +938,7 @@ The public repo contains only the system: `skills/`, `extensions/`, `scripts/`, 
 | `/learn [subject] [duration]` | Main study session |
 | `/review [subject\|all] [duration]` | Short review of what's due, no new material |
 | `/review [subject] [topic] [duration]` | On-demand quick quiz or refresher on a chosen topic |
+| `/project [subject]` | Start, continue or finish a project (§7.8) |
 | `/checkpoint [subject]` | Milestone proof, mastery check, roadmap or goal changes |
 | `/exam [subject] [stage\|final]` | Stage exam or final |
 | "What should I do today?" / "let's study" | Agent suggests the best session for now (§7.7) |

@@ -20,6 +20,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - an optional deadline
    - practice types
    - an explicit `done_when`
+   - projects (`docs/design.md` §7.8): the form a project takes in this subject (a small tool, a case report, a letter, a modelling problem), how often (`projects: milestone` for build or mastery, `stage` otherwise, or `off` if the learner declines), and a loose capstone idea
 3. **Skill map.** If the learner follows an external roadmap (e.g. roadmap.sh), model the structure on it and link it in `based_on`. Otherwise draft one for the goal and depth:
    - for `build`: the nodes the target project needs; everything else `optional`
    - for `fundamentals`: breadth-first and short
@@ -31,13 +32,14 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - Grade per `skills/learn/grading.md`.
 5. **Propose the roadmap.**
    - Structure: stages → milestones, each with a proof (`quiz | teach-back | project`) → nodes.
+   - Unless `projects: off`: a one-line, real-world project idea per milestone (if `projects: milestone`) and per stage, each using only that part's concepts and earlier ones, in the subject's project form. These are previews; the full brief is written when the project starts.
    - Each node has a depth tag (`core | working | optional`) and an optional resource link.
    - Concept ids are `<s>-<slug>`.
    - Nodes passed in placement (correct, confidence ≥ 3, and an acceptable explanation where asked) are `tested-out`. All other nodes are `new`.
 6. **Iterate** until the learner explicitly approves.
 7. **Write files** from `templates/`, replacing every `{{…}}` placeholder:
-   - `_profile.md`: `last_session` is today, and the handoff points to the first node.
-   - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand.
+   - `_profile.md`: `last_session` is today, and the handoff points to the first node. Set `projects:` as agreed and `scaffold:` from placement (`guided` for beginners, else `standard`); put the project form under Practice types and the capstone idea in Goal's `capstone:`.
+   - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand. Put each project idea on a `Project idea: …` line right after the milestone's `Proof:` line or the stage's `Exam:` line.
    - One concept note per node in `concepts/<id>.md`:
      - frontmatter, Key ideas (mark the 2–3 central ones `(core)`), Common misconceptions, and `sources`
      - "My mistakes": one dated line per wrong placement answer on that node; otherwise leave it empty
