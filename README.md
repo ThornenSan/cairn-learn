@@ -1,6 +1,6 @@
 # Cairn Learn
 
-A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. You can view progress in [Obsidian](https://obsidian.md).
+A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. A generated dashboard in your browser shows your progress, roadmap and notes.
 
 > **Status: early (Phase 2).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic) and `checkpoint` (milestone quiz, or test out of a milestone). A progress dashboard (`vault/dashboard.html`) is built after every session. Other proof types, exams and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
 
@@ -8,8 +8,8 @@ A personal, subject-agnostic learning system run by an AI coding agent over a fo
 
 - An AI coding agent that supports [Agent Skills](https://agentskills.io): Claude Code or Codex
 - Python 3.11+
-- Obsidian (recommended, for viewing the vault)
-- VS Code (only for coding subjects)
+- VS Code (recommended: coding exercises, and where the dashboard opens notes)
+- [Obsidian](https://obsidian.md) (optional: an alternative note viewer that renders math and diagrams)
 
 ## Quickstart
 
@@ -19,9 +19,9 @@ cd ~/cairn-learn
 scripts/init.sh
 ```
 
-Then open `vault/` as a vault in Obsidian, start your agent in `~/cairn-learn`, and say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
+Then start your agent in `~/cairn-learn`, and say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
 
-Your progress dashboard is `vault/dashboard.html`: a page with your roadmap as a trail, your study calendar and streak, upcoming reviews and the mistakes to watch out for. It's rebuilt at the end of every session and opens in your browser when you made progress. Concept links open in Obsidian; set `dashboard: {editor: vscode}` in `config.yaml` to open them in VS Code instead. If `vault/` is its own git repo, add `dashboard.html` to `vault/.gitignore`.
+Your progress dashboard is `vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code; set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `vault/` as an Obsidian vault first). If `vault/` is its own git repo, add `dashboard.html` to `vault/.gitignore`.
 
 ## Privacy: your data stays out of this repo
 

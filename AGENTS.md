@@ -1,6 +1,6 @@
 # Cairn Learn
 
-Personal learning system. Vault in `vault/` (Obsidian), code exercises in `code/`.
+Personal learning system. Notes in `vault/` (plain Markdown; Obsidian optional), code exercises in `code/`.
 This file is agent-neutral; `CLAUDE.md` is a symlink to it. Skills live in `skills/`.
 Design spec: `docs/design.md` — read only when changing the system, not during study.
 
@@ -17,7 +17,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 - "My explanation" sections contain only the learner's own words.
 - Never write exercise solutions for the learner.
 - Read only what the current task needs; never scan whole folders.
-- Use Obsidian Flavored Markdown (wikilinks, properties).
+- Use Obsidian Flavored Markdown (wikilinks, properties): plain Markdown that Obsidian can also read.
 - Record the agent name in session log frontmatter (`agent:`).
 - Never copy learner data (`vault/`, `code/`, `config.yaml`) into tracked files; templates and
   examples use made-up data only.
