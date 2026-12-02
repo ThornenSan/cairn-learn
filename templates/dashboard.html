@@ -73,7 +73,9 @@
   .pj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
   .pj-main span { color: var(--muted); font-size: 13px; }
   .pj-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
-  .pill { font-size: 11px; border-radius: 99px; padding: 1px 8px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); min-width: 74px; text-align: center; }
+  .pj-later .pj-main b { color: var(--muted); font-weight: 600; }
+  .pj-list { margin-top: 10px; }
+  .pill { font-size: 11px; line-height: 18px; border-radius: 99px; padding: 0 8px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); min-width: 88px; display: inline-flex; justify-content: center; align-items: center; flex: none; }
   .pill-done { border-color: var(--known); color: var(--known); }
   .pill-active { border-color: var(--learning); color: var(--learning); }
   .pill-ready { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -465,22 +467,28 @@
     const cmd = `<span class="cmd">project ${esc(s.id)}</span>`;
     const ladder = SCAFFOLD_STEPS.map(l => `<span class="step${l === P.scaffold ? " on" : ""}">${l}</span>`).join('<span class="arrow" aria-hidden="true">→</span>');
     const doneCount = entries.filter(e => e.status === "done").length;
+    const next = current && current.p && current.p.checklist.find(c => !c.done);
     const hero = !current ? `<p class="empty" style="margin:0">${P.setting === "off" ? "Projects are off for this subject. Ask your agent to turn them on." : "Nothing is ready yet: the first project unlocks when a milestone is fully taught."}</p>`
       : current.status === "active" ? `<div class="ms-head"><b>${esc(pretty(current.p.id))}</b><span>${esc(current.label)}</span></div>
           ${current.p.brief ? `<p class="pj-brief">${md(current.p.brief)}</p>` : ""}
           ${current.p.steps ? `<div class="bar"><i style="width:${current.p.steps_done / current.p.steps * 100}%;background:var(--learning)"></i></div>
-          <p class="small" style="margin:0 0 8px">${current.p.steps_done} of ${plural(current.p.steps, "step")} done${current.p.log.length ? ` · last: ${md(current.p.log.at(-1))}` : ""}</p>` : ""}
+          <p class="small" style="margin:0 0 8px">${current.p.steps_done} of ${plural(current.p.steps, "step")} done${next ? ` · <b>Next:</b> ${md(next.text)}` : " · <b>Next:</b> the defence"}</p>` : ""}
           <p style="margin:0">Continue by telling your agent: ${cmd} · <button class="chip" data-project="${esc(current.key)}">Details</button></p>`
       : `<div class="ms-head"><b>${esc(current.label)}</b><span>ready to start</span></div>
           ${current.idea ? `<p class="pj-brief">${md(current.idea)}</p>` : ""}
           <p style="margin:0">Start it by telling your agent: ${cmd}. You can also bring your own idea.</p>`;
-    const row = e => `<button class="pj-row" data-project="${esc(e.key)}">
+    const row = e => `<button class="pj-row pj-${e.status}" data-project="${esc(e.key)}">
         <span class="pill pill-${e.status}">${STATUS_LABEL[e.status]}</span>
         <span class="pj-main"><b>${esc(e.label)}</b><span>${e.p && e.p.status !== "dropped" ? esc(pretty(e.p.id)) + (e.idea ? " · " : "") : ""}${e.idea ? md(e.idea) : e.p ? "" : '<i class="muted">no idea yet</i>'}</span></span>
-        <span class="pj-meta">${e.status === "done" ? `done ${esc(e.p.finished || "")}` : e.status === "active" && e.p.steps ? `${e.p.steps_done}/${e.p.steps} steps` : e.status === "later" ? "" : ""}</span></button>`;
+        <span class="pj-meta">${e.status === "done" ? `done ${esc(e.p.finished || "")}` : e.status === "active" && e.p.steps ? `${e.p.steps_done}/${e.p.steps} steps` : ""}</span></button>`;
     const groups = s.stages.map(st => {
       const rows = entries.filter(e => e.key === `s:${st.n}` || (e.kind === "milestone" && e.key.startsWith(`m:${st.n}.`)));
-      return rows.length ? `<section class="panel" style="margin-top:16px"><h2>Stage ${st.n} · ${esc(st.title)}</h2>${rows.map(row).join("")}</section>` : "";
+      if (!rows.length) return "";
+      // fold stages with nothing to act on yet, like the roadmap's stage folds
+      const counts = ["done", "active", "ready", "later"].map(k => [k, rows.filter(e => e.status === k).length]).filter(([, n]) => n);
+      return `<details class="panel rm-stage"${rows.some(e => e.status !== "later") ? " open" : ""}>
+        <summary><b>Stage ${st.n} · ${esc(st.title)}</b><span>${counts.map(([k, n]) => `${n} ${STATUS_LABEL[k]}`).join(" · ")}</span></summary>
+        <div class="pj-list">${rows.map(row).join("")}</div></details>`;
     }).join("");
     const extra = entries.filter(e => e.kind === "capstone" || e.kind === "own");
     return `

@@ -148,10 +148,13 @@ first project that is ready to start, plus a ✓ chip per finished project. Road
 "Project: ready / in progress (n/m steps) / done ✓".
 
 **Projects page** (added 2026-12-02): a third tab, "Overview | Roadmap | Projects". Top: the current
-project (brief, step progress, last log line, "continue" command) or else the next ready one, and the
+project (brief, step progress, the first unticked checklist step as "Next:", or "the defence" once all
+steps are ticked, and the "continue" command) or else the next ready one, and the
 scaffold ladder (guided → standard → open, current level highlighted). Then the path: one row per
 milestone and stage project in roadmap order (per the `projects:` setting), then the capstone and own
 projects, each with its status (done, in progress, ready, later) and the roadmap's `Project idea:` line.
+Stages fold like the Roadmap page's: a stage is open only if it has something done, in progress or
+ready; its summary counts each status. "Later" rows have muted titles.
 Clicking a row opens the side panel: for a started project its brief, acceptance criteria, checklist,
 log, defence and result with "Open record"; for a later one the idea, what unlocks it, and the concepts
 it uses. The Overview panel links here ("See all projects").
