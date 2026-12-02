@@ -34,6 +34,7 @@ STAGE_RE = re.compile(r"^## Stage (\d+): (.+)$")
 MILESTONE_RE = re.compile(r"^### Milestone ([\d.]+): (.+)$")
 PROOF_RE = re.compile(r"^Proof: (.+?) · Result: (.+)$")
 EXAM_RE = re.compile(r"^Exam: (.+)$")
+MD_LINK_RE = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 RESOURCE_RE = re.compile(r"resource: \[([^\]]+)\]\(([^)\s]+)\)")
 SESSION_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+\.md$")
 
@@ -99,8 +100,28 @@ def concept_details(fm: dict, body: str) -> dict:
             "key_ideas": [{"text": t.removeprefix("(core)").removesuffix("(core)").strip(),
                            "core": t.startswith("(core)") or t.endswith("(core)")} for t in bullets("Key ideas")],
             "explanation": "\n".join(section(body, "My explanation")).strip(),
+            "misconceptions": bullets("Common misconceptions"),
             "mistakes": bullets("My mistakes"),
+            "corrections": bullets("Corrections"),
             "sources": [x for x in fm.get("sources") or [] if isinstance(x, str)]}
+
+
+def exercise_links(body: str, note_dir: Path, editor: str) -> list[dict]:
+    """"Exercises" bullets; a [label](path) relative to the note becomes an editor link."""
+    out = []
+    for line in section(body, "Exercises"):
+        if not line.startswith("- "):
+            continue
+        text = line[2:].strip()
+        m = MD_LINK_RE.match(text)
+        if not m:
+            out.append({"label": text, "link": None})
+        elif re.match(r"https?://", m[2]):
+            out.append({"label": m[1], "link": m[2]})
+        else:
+            target = (note_dir / urllib.parse.unquote(m[2])).resolve()
+            out.append({"label": m[1], "link": note_link(target, editor)})
+    return out
 
 
 def _field(lines: list[str], name: str) -> str:
@@ -177,7 +198,8 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
                 fm, body = _concept(path)
                 status = fm.get("status") if isinstance(fm.get("status"), str) else "new"
                 node.update(status=status, needs_review=fm.get("needs_review") is True,
-                            link=note_link(path, editor), **concept_details(fm, body))
+                            link=note_link(path, editor), **concept_details(fm, body),
+                            exercises=exercise_links(body, path.parent, editor))
                 if fm.get("next_review") in forecast:
                     forecast[fm["next_review"]] += 1
                 open_items, n_fixed = parse_mistakes(body)
@@ -228,7 +250,7 @@ def main() -> int:
     ap.add_argument("--date", type=parse_date, help="treat this as today (default: today)")
     args = ap.parse_args()
 
-    editor = load_config().get("dashboard", {}).get("editor", "obsidian")
+    editor = load_config().get("dashboard", {}).get("editor", "vscode")
     if editor not in EDITORS:
         fail(f"config dashboard.editor must be one of {', '.join(EDITORS)}, not {editor!r}")
     out = repo_root() / "vault" / "dashboard.html"

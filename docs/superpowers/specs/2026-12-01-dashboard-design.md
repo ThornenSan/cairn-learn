@@ -108,7 +108,8 @@ Streak = consecutive days with at least one session in any subject, ending today
 (otherwise 0).
 
 Concept links (used only by the side panel's "Open note" button; every concept chip on the page
-opens the side panel first): `dashboard.editor` in config (`obsidian` default, or `vscode`).
+opens the side panel first) and exercise links: `dashboard.editor` in config (`vscode` default since
+2026-12-02, or `obsidian`).
 - `obsidian` → `obsidian://open?path=<absolute path, URL-encoded>`
 - `vscode` → `vscode://file/<absolute path>`
 
@@ -134,8 +135,9 @@ review, due within 7 days) that show only matching concepts, hiding milestones a
 empty ("No concepts match" when nothing does); a status legend; every stage as a foldable section (fold/unfold all) listing
 each concept with depth and next review. Clicking a concept opens a side panel: status, depth,
 schedule (last/next review, confidence, explain-back), what's still missing before it can be marked
-known (mirrors `record_review.known_eligible`), key ideas with `(core)` marked, "My explanation",
-all "My mistakes" (fixed ones struck through), sources and the roadmap resource link, and an
+known (mirrors `record_review.known_eligible`), key ideas with `(core)` marked, common
+misconceptions, "My explanation", all "My mistakes" (fixed ones struck through), exercises (links
+resolved relative to the note), sources and the roadmap resource link, corrections, and an
 "Open note" button. Esc or a click outside closes it. `dashboard.py` adds these per-concept fields, the stage `Exam:`
 line, and `known_gap` (`mastery.known_min_gap_days`) to the page data.
 

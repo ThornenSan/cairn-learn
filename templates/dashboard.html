@@ -52,6 +52,7 @@
   .stage:first-child .pile::after { left: 50%; }
   .stage:last-child .pile::after { right: 50%; }
   .cap { display: block; padding-top: 6px; }
+  .trail-key { color: var(--muted); font-size: 12px; text-align: center; margin: -8px 0 14px; }
   .stones { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-height: 40px; }
   .stone { height: 10px; border-radius: 50%; background: var(--new); }
   .stage .num { font-weight: 700; font-size: 13px; display: block; margin-top: 6px; }
@@ -164,7 +165,7 @@
   const isoOf = date => date.toISOString().slice(0, 10);
   const weekday = iso => utc(iso).toLocaleDateString(undefined, {weekday: "short", timeZone: "UTC"});
   const md = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");  // inline code only; text is escaped first
-  const LOGO = `<svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true">
+  const LOGO = `<svg width="24" height="24" viewBox="3.3 5.7 19.4 19.4" aria-hidden="true">
     <path d="M3.5 21.5c.4-2.6 4.8-3.9 9.8-3.7 5 .2 9.1 1.6 9.2 3.6.1 2.1-4.3 3.2-9.6 3.1-5.3-.1-9.7-.8-9.4-3z" fill="#7d8a80"/>
     <path d="M6.6 14.6c.6-2 3.6-2.9 6.8-2.7 3.4.3 6 1.4 5.9 3.1-.1 1.8-3 2.6-6.5 2.4-3.4-.2-6.6-1.1-6.2-2.8z" fill="#9aa79c"/>
     <path d="M9.4 8.4c.3-1.5 2.2-2.3 4.1-2.1 2.1.2 3.7 1 3.6 2.4-.1 1.4-2 2-4.1 1.8-2.1-.1-3.9-.8-3.6-2.1z" fill="#c8d2c4"/></svg>`;  // hand-cut sage stones
@@ -305,6 +306,7 @@
       <section class="panel" style="margin-top:16px">
         <h2>The trail · click a stage</h2>
         <div class="trail">${trail}</div>
+        <p class="trail-key">Stone width: wide = core · medium = working · narrow = optional</p>
         ${milestones}
         <div class="legend">${LEGEND}<span>· click a concept for details</span></div>
       </section>
@@ -385,9 +387,12 @@
       </dl>
       <h3>To become known</h3>${list(missing(n), t => `<li>${esc(t)}</li>`)}
       <h3>Key ideas</h3>${list(n.key_ideas, k => `<li>${k.core ? '<span class="rm-tag">core</span> ' : ""}${md(k.text)}</li>`) || '<p class="empty">None listed.</p>'}
+      ${n.misconceptions.length ? `<h3>Common misconceptions</h3>${list(n.misconceptions, t => `<li>${md(t)}</li>`)}` : ""}
       <h3>My explanation</h3>${n.explanation ? `<blockquote>${md(n.explanation)}</blockquote>` : '<p class="empty">Nothing yet. Your own words land here after an accepted explain-back.</p>'}
       <h3>My mistakes</h3>${list(n.mistakes, t => `<li${t.includes("· fixed") ? ' class="fixed"' : ""}>${md(t)}</li>`) || '<p class="empty">None recorded.</p>'}
-      <h3>Sources</h3>${list(links, l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`) || '<p class="empty">None listed.</p>'}`;
+      ${n.exercises.length ? `<h3>Exercises</h3>${list(n.exercises, x => `<li>${x.link ? `<a href="${esc(x.link)}">${md(x.label)}</a>` : md(x.label)}</li>`)}` : ""}
+      <h3>Sources</h3>${list(links, l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`) || '<p class="empty">None listed.</p>'}
+      ${n.corrections.length ? `<h3>Corrections</h3>${list(n.corrections, t => `<li>${md(t)}</li>`)}` : ""}`;
     drawer.hidden = false;
     drawer.querySelector(".dr-close").focus();
   }

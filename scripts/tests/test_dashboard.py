@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard import (concept_details, note_link, parse_mistakes, parse_roadmap, profile_fields, render,
+from dashboard import (concept_details, exercise_links, note_link, parse_mistakes, parse_roadmap, profile_fields, render,
                        session_days, streaks, subject_data, vault_data)
 
 D = dt.date(2026, 10, 20)
@@ -201,9 +201,30 @@ def test_concept_details_for_the_roadmap_page(vault):
 
 def test_concept_details_of_an_empty_note():
     d = concept_details({}, "")
-    assert d["key_ideas"] == d["mistakes"] == d["sources"] == [] and d["explanation"] == ""
+    assert d["key_ideas"] == d["mistakes"] == d["sources"] == d["misconceptions"] == d["corrections"] == []
+    assert d["explanation"] == ""
     assert d["confidence"] is None and d["next_review"] is None
 
 
 def test_page_data_carries_the_known_gap(vault):
     assert vault_data(D, "obsidian")["known_gap"] == 3
+
+
+def test_concept_details_misconceptions_and_corrections():
+    body = "## Common misconceptions\n- a wrong idea\n\n## Corrections\n- 2026-10-20: fixed key idea 2\n"
+    d = concept_details({}, body)
+    assert d["misconceptions"] == ["a wrong idea"]
+    assert d["corrections"] == ["2026-10-20: fixed key idea 2"]
+
+
+def test_exercise_links_resolve_relative_paths(tmp_path):
+    note_dir = tmp_path / "vault" / "subjects" / "js" / "concepts"
+    body = ("## Exercises\n"
+            "- [isMissing](../../../../code/js/exercises/is-missing/README.md)\n"
+            "- [MDN page](https://developer.mozilla.org/)\n"
+            "- a plain line\n")
+    ex = exercise_links(body, note_dir, "vscode")
+    readme = tmp_path / "code" / "js" / "exercises" / "is-missing" / "README.md"
+    assert ex == [{"label": "isMissing", "link": note_link(readme, "vscode")},
+                  {"label": "MDN page", "link": "https://developer.mozilla.org/"},
+                  {"label": "a plain line", "link": None}]
