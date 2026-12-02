@@ -56,6 +56,23 @@ Never write the learner's solution, even when asked directly. On "hint", go one 
 3. Partial example on a *different* but analogous problem.
 4. Full walkthrough. The attempt counts as assisted (rating at most 2).
 
+## Acceptance checks (exercises and projects)
+
+Check work the way a real user would use it, with checks the learner can run themselves, kept next to the work:
+
+| Kind of work | Check |
+|---|---|
+| Functions, a library | Unit tests with the language's standard runner (JavaScript: `node --test`) |
+| A CLI tool | Run the command; compare output and exit code |
+| An API or server | Real HTTP requests against it |
+| A web UI | Browser tests (Playwright, or the framework's usual setup, e.g. Vitest with Testing Library plus Playwright): behaviour as a user clicks and types, a phone and a desktop size, an accessibility scan (axe), no console errors; screenshot comparison only when a design is given |
+| A report, essay, letter, analysis | Rubric lines |
+
+- Design judgement (is it clear, does it look good) isn't testable: put it in the rubric and the defence.
+- If you can view a page (a browser tool), you may also look at it and ask about what you see. That's coaching; the checks decide pass or fail.
+- Set up a new tool (e.g. Playwright's browser download) once, with the learner's OK.
+- At `open` scaffold level the learner writes the checks.
+
 ## Accuracy
 
 - For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.

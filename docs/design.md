@@ -663,6 +663,20 @@ The agent never writes the learner's solution.
 3. Partial example on a *different* but analogous problem.
 4. Full walkthrough. The attempt counts as assisted (rating at most 2).
 
+### 8.4a Acceptance checks
+
+Exercises (§7.2) and projects (§7.8) are checked the way a real user would use the work, with checks the learner can run themselves, kept next to the work (agent-neutral: no check depends on one agent's tools). `/assess` agrees the tooling for the subject.
+
+| Kind of work | Check |
+|---|---|
+| Functions, a library | Unit tests with the language's standard runner (JavaScript: `node --test`) |
+| A CLI tool | Run the command; compare output and exit code |
+| An API or server | Real HTTP requests against it |
+| A web UI | Browser tests (Playwright, or the framework's usual setup, e.g. Vitest with Testing Library plus Playwright): behaviour as a user clicks and types, a phone and a desktop size, an accessibility scan (axe), no console errors; screenshot comparison only when a design is given |
+| A report, essay, letter, analysis | Rubric lines |
+
+Design judgement goes into the rubric and the defence. An agent that can view pages may also review the result visually and ask about it; that is coaching, never the grade. New tools (e.g. Playwright's browsers) are installed once with the learner's OK. At `open` scaffold level the learner writes the checks.
+
 ### 8.5 Accuracy
 
 - For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.
@@ -870,6 +884,7 @@ Treat skills like software: version them in git with meaningful commit messages,
 - The project defence is recorded per concept with `record_review.py`; work during a project is not.
 - `scaffold:` moves one level up or down after a project exactly per §7.8's rule.
 - A pending project never stops `/learn` from teaching the next node.
+- Exercises and projects are checked the way a user would use the work (§8.4a): a web UI gets browser tests, never only unit tests; the checks run without any one agent's tools.
 
 Extension-specific eval cases live in each extension spec.
 

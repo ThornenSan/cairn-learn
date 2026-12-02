@@ -25,7 +25,7 @@ The profile's `projects:` (milestone | stage | off) and `scaffold:` (guided | st
    - Capstone: once the last stage is all taught; build on the capstone idea in the profile's Goal.
    - If none is due, say what's next and when, and offer an own project.
 2. **Suggested or your own idea?** (clickable choice). For an own idea, scope it to taught concepts. If it needs untaught ones, name them and suggest a smaller version.
-3. **Write the brief** from the roadmap's `Project idea:` line for that milestone or stage (the capstone uses the profile's `capstone:`), or from the learner's own idea. Use taught concepts only, earlier milestones included, tied to the profile's `target` or `why`. If there's no idea line, propose one first. Size: milestone 1–2 sessions, stage 3–5, capstone as agreed. Acceptance criteria must be checkable: tests for code, rubric lines otherwise. Show the brief and let the learner approve or adjust it before any files exist.
+3. **Write the brief** from the roadmap's `Project idea:` line for that milestone or stage (the capstone uses the profile's `capstone:`), or from the learner's own idea. Use taught concepts only, earlier milestones included, tied to the profile's `target` or `why`. If there's no idea line, propose one first. Size: milestone 1–2 sessions, stage 3–5, capstone as agreed. Acceptance criteria must be checkable, per `grading.md` "Acceptance checks": test the work the way a user would use it (unit tests, CLI runs, HTTP requests, browser tests for a web UI, rubric lines for writing). Show the brief and let the learner approve or adjust it before any files exist.
 4. **Create the files.**
    - Record `vault/subjects/<s>/projects/<id>.md` from `templates/project.md`, with `scaffold:` from the profile.
    - Code subjects: `code/<s>/projects/<id>/` with a README (brief, acceptance criteria, how to run tests) and `work:` set to that folder. By level:
@@ -37,7 +37,7 @@ The profile's `projects:` (milestone | stage | off) and `scaffold:` (guided | st
 ## Work (every session)
 
 1. Show where they are: the Checklist and the last Log line.
-2. The learner builds. When they say "check" or "done": run the tests (or check the rubric), review what changed, and ask one "why this way?" per real choice. Point at bugs with questions, not fixes.
+2. The learner builds. When they say "check" or "done": run the checks (or apply the rubric); for a web UI you may also view the page and ask about what you see. Review what changed, and ask one "why this way?" per real choice. Point at bugs with questions, not fixes.
 3. This is coaching, not grading: record nothing with `record_review.py` during work.
 
 ## Finish (acceptance criteria met)

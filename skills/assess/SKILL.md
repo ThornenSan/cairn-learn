@@ -18,7 +18,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - goal type: `build` (a target project), `fundamentals` (broad overview) or `mastery` (deep, full coverage)
    - depth: `fundamentals | working | deep | exam-defined`
    - an optional deadline
-   - practice types
+   - practice types, and for code subjects how work is checked (`skills/learn/grading.md` "Acceptance checks"; e.g. browser tests for frontend)
    - an explicit `done_when`
    - projects (`docs/design.md` §7.8): the form a project takes in this subject (a small tool, a case report, a letter, a modelling problem), how often (`projects: milestone` for build or mastery, `stage` otherwise, or `off` if the learner declines), and a loose capstone idea
 3. **Skill map.** If the learner follows an external roadmap (e.g. roadmap.sh), model the structure on it and link it in `based_on`. Otherwise draft one for the goal and depth:

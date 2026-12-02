@@ -38,7 +38,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 4. **Practice** (~30%): use the profile's practice types. Every open answer gets one probing follow-up.
    - **Produce something every session:** at least one task where the learner creates something in the subject's main form: typed code, a worked problem, a short written analysis, a translation or composition. In a short session, make it smaller; never skip it. Chat questions are what get cut.
    - **Where it lives:**
-     - Code: `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run tests), starter code, and tests runnable with the language's standard runner (JavaScript: `node --test`).
+     - Code: `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run the checks), starter code, and checks per `grading.md` "Acceptance checks" (unit tests by default, browser tests for a web UI).
      - Anything else: `vault/subjects/<s>/practice/YYYY-MM-DD-<id>.md` with the task, the learner's answer verbatim, and the feedback.
      - Either way, link it under the concept's "Exercises".
    - **Applied problems:** once enough is taught to combine (for coding: control flow and loops), make at least every other task a small problem that combines two or more taught concepts (no `new` ones):
