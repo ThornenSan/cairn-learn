@@ -65,6 +65,23 @@
   span.brand { cursor: default; }
   .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
   .top-right { display: flex; align-items: center; gap: 8px; }
+  .pj-brief { margin: 6px 0 10px; }
+  .pj-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 4px; cursor: pointer; }
+  .pj-row:first-of-type { border-top: 0; }
+  .pj-row:hover { background: var(--bg); }
+  .pj-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+  .pj-main span { color: var(--muted); font-size: 13px; }
+  .pj-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .pill { font-size: 11px; border-radius: 99px; padding: 1px 8px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); min-width: 74px; text-align: center; }
+  .pill-done { border-color: var(--known); color: var(--known); }
+  .pill-active { border-color: var(--learning); color: var(--learning); }
+  .pill-ready { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ladder { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ladder .step { border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font-size: 13px; color: var(--muted); }
+  .ladder .step.on { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+  .ladder .arrow { color: var(--muted); }
+  .muted { color: var(--muted); }
   .theme-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; padding: 0; }
   .theme-btn:hover { border-color: var(--accent); }
   .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -109,6 +126,7 @@
   .drawer dd { margin: 0; }
   .drawer ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
   .drawer li { margin-bottom: 4px; overflow-wrap: anywhere; }
+  .drawer li.ticked { color: var(--muted); }
   .drawer li.fixed { color: var(--muted); text-decoration: line-through; }
   .drawer blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 8px 8px 0; white-space: pre-wrap; font-size: 13.5px; }
   .drawer a:not(.dr-open) { color: var(--accent); }
@@ -212,7 +230,8 @@
 
   let current = store.get("cairn-subject");
   if (!DATA.subjects.some(s => s.id === current)) current = DATA.subjects[0].id;
-  let view = store.get("cairn-view") === "roadmap" ? "roadmap" : "overview";
+  let view = ["roadmap", "projects"].includes(store.get("cairn-view")) ? store.get("cairn-view") : "overview";
+  let projectsByKey = {};
   let stageBySubject = {}, filter = "all", query = "", opener = null, nodesById = {};
   let pretty = id => id;
   const drawer = document.getElementById("drawer");
@@ -236,6 +255,30 @@
     const n = m.nodes.length || 1, [k, l] = tally(m);
     return `<div class="bar"><i style="width:${k / n * 100}%;background:var(--known)"></i><i style="width:${l / n * 100}%;background:var(--learning)"></i></div>`;
   };
+  const KIND = {milestone: "Milestone", stage: "Stage", capstone: "Capstone", own: "Own project"};
+  const projectFor = (s, m) => s.projects.items.find(p => p.kind === "milestone" && p.milestone === m.id && p.status !== "dropped");
+  function projectsPanel(s) {
+    const P = s.projects, active = P.items.find(p => p.status === "active");
+    const done = P.items.filter(p => p.status === "done");
+    const cmd = `<span class="cmd">project ${esc(s.id)}</span>`;
+    let html = "";
+    if (active) {
+      const label = `${KIND[active.kind] || ""} ${esc(active.milestone ?? active.stage ?? "")}`.trim();
+      html += `<div class="pj"><div class="ms-head"><b>${esc(pretty(active.id))}</b><span>${label} · ${esc(active.scaffold)} · started ${ago(active.started)}</span></div>
+        ${active.steps ? `<div class="bar"><i style="width:${active.steps_done / active.steps * 100}%;background:var(--learning)"></i></div>
+        <p class="small" style="margin:0 0 8px">${active.steps_done} of ${plural(active.steps, "step")} done</p>` : ""}
+        <p style="margin:0">Continue by telling your agent: ${cmd}</p></div>`;
+    } else if (P.ready.length) {
+      const r = P.ready[0];
+      html += `<p style="margin:0 0 6px"><b>${KIND[r.kind]} ${esc(r.ref)} · ${esc(r.title)}</b> is ready for a project.</p>
+        <p style="margin:0">Start it by telling your agent: ${cmd}${P.ready.length > 1 ? ` <span class="small">(${P.ready.length - 1} more ready)</span>` : ""}</p>`;
+    } else {
+      html += `<p class="empty" style="margin:0">${P.setting === "off" ? "Projects are off for this subject." : "Your first project comes when a milestone is fully taught."}</p>`;
+    }
+    if (done.length) html += `<div class="chips" style="margin-top:12px">${done.map(p => `<span class="chip">✓ ${esc(pretty(p.id))}</span>`).join("")}</div>`;
+    html += `<p style="margin:12px 0 0"><button class="chip" data-view="projects">See all projects →</button></p>`;
+    return html;
+  }
   const proofLine = m => m.ready ? `<span class="ready">Ready for its ${esc(m.proof)} checkpoint</span>`
     : `Proof: ${esc(m.proof)} · ${esc(m.result)}`;
 
@@ -254,15 +297,17 @@
     const prefix = s.id + "-";
     pretty = id => (id.startsWith(prefix) ? id.slice(prefix.length) : id).replace(/-/g, " ");
     nodesById = Object.fromEntries(s.stages.flatMap(st => st.milestones.flatMap(m => m.nodes)).map(n => [n.id, n]));
-    const pages = `<nav class="pages" role="tablist" aria-label="Page">${[["overview", "Overview"], ["roadmap", "Roadmap"]].map(([v, label]) =>
+    const pages = `<nav class="pages" role="tablist" aria-label="Page">${[["overview", "Overview"], ["roadmap", "Roadmap"], ["projects", "Projects"]].map(([v, label]) =>
       `<button role="tab" aria-selected="${v === view}" data-view="${v}">${label}</button>`).join("")}</nav>`;
     const tabs = DATA.subjects.length < 2 ? "" : `<nav class="tabs" role="tablist">${DATA.subjects.map(x =>
       `<button role="tab" aria-selected="${x.id === s.id}" data-subject="${esc(x.id)}">${esc(x.id)}</button>`).join("")}</nav>`;
     const head = `<div class="subject-head"><span class="tag">Subject</span><h1>${esc(s.id)}</h1>
         ${s.goal ? `<p class="goal">${esc(s.goal)}</p>` : ""}</div>`;
     app.innerHTML = `<div class="top"><button class="brand" data-view="overview" title="Back to overview">${LOGO}Cairn Learn</button><div class="top-right">${pages}${themeButton()}</div></div>`
-      + (view === "roadmap" ? tabs + head + roadmapPage(s) : effort + tabs + head + overviewPage(s)) + footer();
-    if (view === "roadmap") applyFilter(); else drawHeat();
+      + (view === "roadmap" ? tabs + head + roadmapPage(s)
+        : view === "projects" ? tabs + head + projectsPage(s)
+        : effort + tabs + head + overviewPage(s)) + footer();
+    if (view === "roadmap") applyFilter(); else if (view === "overview") drawHeat();
   }
 
   function overviewPage(s) {
@@ -310,10 +355,21 @@
         ${milestones}
         <div class="legend">${LEGEND}<span>· click a concept for details</span></div>
       </section>
+      <section class="panel" style="margin-top:16px">
+        <h2>Projects</h2>
+        ${projectsPanel(s)}
+      </section>
       <section class="panel watch" style="margin-top:16px">
         <h2>Watch out for</h2>
         ${mistakes}
       </section>`;
+  }
+
+  function projectLine(s, m) {
+    const p = projectFor(s, m);
+    if (p) return p.status === "done" ? " · Project: done ✓"
+      : ` · Project: in progress${p.steps ? ` (${p.steps_done}/${p.steps} steps)` : ""}`;
+    return s.projects.ready.some(r => r.kind === "milestone" && r.ref === m.id) ? " · Project: ready" : "";
   }
 
   function roadmapPage(s) {
@@ -326,7 +382,7 @@
         <summary><b>Stage ${st.n} · ${esc(st.title)}</b><span>${k} of ${all.length} known${st.exam ? ` · Exam: ${esc(st.exam)}` : ""}</span></summary>
         <div class="rm-grid">${st.milestones.map(m => `<div class="rm-ms">
           <b>${esc(m.id)} · ${esc(m.title)}</b>${bar(m)}${m.nodes.map(row).join("")}
-          <p class="proof">${proofLine(m)}</p></div>`).join("")}</div></details>`;
+          <p class="proof">${proofLine(m)}${projectLine(s, m)}</p></div>`).join("")}</div></details>`;
     }).join("");
     return `
       <section class="panel rm-tools">
@@ -365,6 +421,102 @@
     }
     if (n.depth === "core" && !n.explain_back_passed) out.push("An accepted explain-back.");
     return out.length ? out : ["Nothing left: the next session marks it known."];
+  }
+
+  // --- Projects page (spec §7.8): the whole path of projects, from roadmap ideas and project records ---
+  const SCAFFOLD_STEPS = ["guided", "standard", "open"];
+  const STATUS_LABEL = {done: "done", active: "in progress", ready: "ready", later: "later"};
+  const isTaught = n => n.depth === "optional" || n.status !== "new";
+
+  function projectEntries(s) {
+    const P = s.projects, out = [];
+    const live = P.items.filter(p => p.status !== "dropped");
+    const readyFor = (kind, ref) => P.ready.some(r => r.kind === kind && r.ref === String(ref));
+    const entry = (key, kind, label, idea, p, ref, concepts, unlock) => out.push({
+      key, kind, label, idea, p, concepts, unlock,
+      status: p ? (p.status === "done" ? "done" : "active") : readyFor(kind, ref) ? "ready" : "later"});
+    for (const st of s.stages) {
+      const stageNodes = st.milestones.flatMap(m => m.nodes);
+      if (P.setting === "milestone") for (const m of st.milestones) {
+        const left = m.nodes.filter(n => !isTaught(n)).length;
+        entry(`m:${m.id}`, "milestone", `Milestone ${m.id} · ${m.title}`, m.idea,
+          live.find(p => p.kind === "milestone" && p.milestone === m.id), m.id, m.nodes.map(n => n.id),
+          left ? `Unlocks when ${plural(left, "more concept")} in ${m.id} ${left === 1 ? "is" : "are"} taught.` : "");
+      }
+      if (P.setting !== "off") {
+        const left = stageNodes.filter(n => !isTaught(n)).length;
+        entry(`s:${st.n}`, "stage", `Stage ${st.n} project · ${st.title}`, st.idea,
+          live.find(p => p.kind === "stage" && p.stage === st.n), st.n, stageNodes.map(n => n.id),
+          left ? `Unlocks when Stage ${st.n} is fully taught (${plural(left, "concept")} to go).` : "");
+      }
+    }
+    if (P.setting !== "off" || P.capstone) entry("capstone", "capstone", "Capstone", P.capstone,
+      live.find(p => p.kind === "capstone"), "capstone", [], "Unlocks when the whole roadmap is taught.");
+    for (const p of live.filter(p => p.kind === "own"))
+      out.push({key: `own:${p.id}`, kind: "own", label: `Own project · ${pretty(p.id)}`, idea: "", p, concepts: p.concepts,
+        unlock: "", status: p.status === "done" ? "done" : "active"});
+    return out;
+  }
+
+  function projectsPage(s) {
+    const P = s.projects, entries = projectEntries(s);
+    projectsByKey = Object.fromEntries(entries.map(e => [e.key, e]));
+    const current = entries.find(e => e.status === "active") || entries.find(e => e.status === "ready");
+    const cmd = `<span class="cmd">project ${esc(s.id)}</span>`;
+    const ladder = SCAFFOLD_STEPS.map(l => `<span class="step${l === P.scaffold ? " on" : ""}">${l}</span>`).join('<span class="arrow" aria-hidden="true">→</span>');
+    const doneCount = entries.filter(e => e.status === "done").length;
+    const hero = !current ? `<p class="empty" style="margin:0">${P.setting === "off" ? "Projects are off for this subject. Ask your agent to turn them on." : "Nothing is ready yet: the first project unlocks when a milestone is fully taught."}</p>`
+      : current.status === "active" ? `<div class="ms-head"><b>${esc(pretty(current.p.id))}</b><span>${esc(current.label)}</span></div>
+          ${current.p.brief ? `<p class="pj-brief">${md(current.p.brief)}</p>` : ""}
+          ${current.p.steps ? `<div class="bar"><i style="width:${current.p.steps_done / current.p.steps * 100}%;background:var(--learning)"></i></div>
+          <p class="small" style="margin:0 0 8px">${current.p.steps_done} of ${plural(current.p.steps, "step")} done${current.p.log.length ? ` · last: ${md(current.p.log.at(-1))}` : ""}</p>` : ""}
+          <p style="margin:0">Continue by telling your agent: ${cmd} · <button class="chip" data-project="${esc(current.key)}">Details</button></p>`
+      : `<div class="ms-head"><b>${esc(current.label)}</b><span>ready to start</span></div>
+          ${current.idea ? `<p class="pj-brief">${md(current.idea)}</p>` : ""}
+          <p style="margin:0">Start it by telling your agent: ${cmd}. You can also bring your own idea.</p>`;
+    const row = e => `<button class="pj-row" data-project="${esc(e.key)}">
+        <span class="pill pill-${e.status}">${STATUS_LABEL[e.status]}</span>
+        <span class="pj-main"><b>${esc(e.label)}</b><span>${e.p && e.p.status !== "dropped" ? esc(pretty(e.p.id)) + (e.idea ? " · " : "") : ""}${e.idea ? md(e.idea) : e.p ? "" : '<i class="muted">no idea yet</i>'}</span></span>
+        <span class="pj-meta">${e.status === "done" ? `done ${esc(e.p.finished || "")}` : e.status === "active" && e.p.steps ? `${e.p.steps_done}/${e.p.steps} steps` : e.status === "later" ? "" : ""}</span></button>`;
+    const groups = s.stages.map(st => {
+      const rows = entries.filter(e => e.key === `s:${st.n}` || (e.kind === "milestone" && e.key.startsWith(`m:${st.n}.`)));
+      return rows.length ? `<section class="panel" style="margin-top:16px"><h2>Stage ${st.n} · ${esc(st.title)}</h2>${rows.map(row).join("")}</section>` : "";
+    }).join("");
+    const extra = entries.filter(e => e.kind === "capstone" || e.kind === "own");
+    return `
+      <div class="grid g2">
+        <section class="panel"><h2>${current && current.status === "active" ? "Current project" : "Next project"}</h2>${hero}</section>
+        <section class="panel"><h2>Your independence</h2>
+          <div class="ladder">${ladder}</div>
+          <p class="small">${P.scaffold ? `Now: <b>${esc(P.scaffold)}</b>. ` : "Set at your first project. "}Support fades as projects go well: guided gives starter files and steps, standard gives tests, open gives only the goal.</p>
+          <p class="small">${plural(doneCount, "project")} done of ${entries.length} on your path.</p></section>
+      </div>
+      ${groups}
+      ${extra.length ? `<section class="panel" style="margin-top:16px"><h2>Capstone and your own projects</h2>${extra.map(row).join("")}</section>` : ""}`;
+  }
+
+  function showProject(key, from) {
+    const e = projectsByKey[key];
+    if (!e) return;
+    opener = from;
+    const p = e.p, cmd = `<span class="cmd">project ${esc(current)}</span>`;
+    const block = (title, text) => text ? `<h3>${title}</h3><blockquote>${md(text)}</blockquote>` : "";
+    const list = (title, items, f) => items.length ? `<h3>${title}</h3><ul>${items.map(f).join("")}</ul>` : "";
+    drawer.innerHTML = `
+      <div class="dr-head"><h2 id="dr-title">${esc(p ? pretty(p.id) : e.label)}</h2><button class="dr-close" aria-label="Close">✕</button></div>
+      <p class="dr-badges"><span class="pill pill-${e.status}">${STATUS_LABEL[e.status]}</span><span>${esc(e.label)}</span>${p ? `<span>${esc(p.scaffold)}</span>` : ""}</p>
+      ${p ? `<a class="dr-open" href="${esc(p.link)}">Open record</a>` : ""}
+      ${e.idea ? block("Idea", e.idea) : ""}
+      ${p ? block("Brief", p.brief)
+          + list("Acceptance criteria", p.criteria, t => `<li>${md(t)}</li>`)
+          + list("Checklist", p.checklist, c => `<li class="${c.done ? "ticked" : ""}">${c.done ? "✓ " : ""}${md(c.text)}</li>`)
+          + list("Log", p.log, t => `<li>${md(t)}</li>`)
+          + block("Defence", p.defence) + block("Result", p.result)
+        : `<h3>When</h3><p>${e.status === "ready" ? `Ready now. Start it by telling your agent: ${cmd}` : esc(e.unlock || "Later on your path.")}</p>
+           <p class="small">The full brief is written when the project starts, at your support level then. You can swap in your own idea.</p>`}
+      ${list("Concepts it uses", e.concepts.filter(id => nodesById[id]), id => `<li><i class="dot" style="background:${color(nodesById[id])}"></i> ${esc(pretty(id))}</li>`)}`;
+    drawer.hidden = false;
+    drawer.querySelector(".dr-close").focus();
   }
 
   function showNode(id, from) {
@@ -439,6 +591,8 @@
     if (tab) { current = tab.dataset.subject; store.set("cairn-subject", current); closeDrawer(); render(); return; }
     const st = t.closest("[data-stage]");
     if (st) { stageBySubject[current] = Number(st.dataset.stage); render(); return; }
+    const proj = t.closest("[data-project]");
+    if (proj) { showProject(proj.dataset.project, proj); return; }
     const node = t.closest("[data-node]");
     if (node) { showNode(node.dataset.node, node); return; }
     const f = t.closest("[data-filter]");
@@ -451,7 +605,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
   // click outside closes; a click on another concept switches the panel instead (handled above)
   document.addEventListener("click", e => {
-    if (!drawer.contains(e.target) && !e.target.closest("[data-node]")) closeDrawer(false);
+    if (!drawer.contains(e.target) && !e.target.closest("[data-node], [data-project]")) closeDrawer(false);
   });
   render();
 })();

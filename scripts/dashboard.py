@@ -34,6 +34,8 @@ STAGE_RE = re.compile(r"^## Stage (\d+): (.+)$")
 MILESTONE_RE = re.compile(r"^### Milestone ([\d.]+): (.+)$")
 PROOF_RE = re.compile(r"^Proof: (.+?) · Result: (.+)$")
 EXAM_RE = re.compile(r"^Exam: (.+)$")
+IDEA_RE = re.compile(r"^Project idea: (.+)$")
+CHECKBOX_RE = re.compile(r"^\s*- \[([ xX])\] ")
 MD_LINK_RE = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 RESOURCE_RE = re.compile(r"resource: \[([^\]]+)\]\(([^)\s]+)\)")
 SESSION_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+\.md$")
@@ -45,15 +47,17 @@ def parse_roadmap(text: str) -> list[dict]:
     stage = milestone = None
     for line in text.splitlines():
         if m := STAGE_RE.match(line):
-            stage = {"n": int(m[1]), "title": m[2].strip(), "exam": "", "milestones": []}
+            stage = {"n": int(m[1]), "title": m[2].strip(), "exam": "", "idea": "", "milestones": []}
             stages.append(stage)
             milestone = None
         elif line.startswith("## "):  # any other level-2 heading (e.g. "## Changelog") ends a stage
             stage = milestone = None
         elif stage and milestone is None and (m := EXAM_RE.match(line)):
             stage["exam"] = m[1].strip()
+        elif stage and (m := IDEA_RE.match(line)):
+            (milestone or stage)["idea"] = m[1].strip()
         elif stage and (m := MILESTONE_RE.match(line)):
-            milestone = {"id": m[1], "title": m[2].strip(), "proof": "", "result": "", "nodes": []}
+            milestone = {"id": m[1], "title": m[2].strip(), "proof": "", "result": "", "idea": "", "nodes": []}
             stage["milestones"].append(milestone)
         elif milestone and (m := PROOF_RE.match(line)):
             milestone["proof"], milestone["result"] = m[1].strip(), m[2].strip()
@@ -180,11 +184,53 @@ def _concept(path: Path) -> tuple[dict, str]:
         return {}, ""
 
 
+def project_data(subject_dir: Path, stages: list[dict], profile_fm: dict, goal_type: str,
+                 editor: str, capstone: str = "") -> dict:
+    """Project records (§5.10) plus the projects that are ready to start (§7.8)."""
+    setting = profile_fm.get("projects") or ("milestone" if goal_type in ("build", "mastery") else "stage")
+    items = []
+    for path in sorted((subject_dir / "projects").glob("*.md")):
+        fm, body = _concept(path)  # same tolerant read: a broken record warns, never crashes
+        if not fm:
+            continue
+        steps = [(m[1] != " ", line[m.end():].strip()) for line in section(body, "Checklist")
+                 if (m := CHECKBOX_RE.match(line))]
+        text = lambda name: "\n".join(section(body, name)).strip()
+        bullets = lambda name: [l[2:].strip() for l in section(body, name) if l.startswith("- ")]
+        items.append({"id": fm.get("id", path.stem), "kind": fm.get("kind"),
+                      "milestone": None if fm.get("milestone") is None else str(fm["milestone"]),
+                      "stage": fm.get("stage"), "status": fm.get("status"), "scaffold": fm.get("scaffold"),
+                      "started": _iso(fm.get("started")), "finished": _iso(fm.get("finished")),
+                      "steps": len(steps), "steps_done": sum(done for done, _ in steps),
+                      "link": note_link(path, editor), "concepts": fm.get("concepts") or [],
+                      "hints_max": fm.get("hints_max"), "brief": text("Brief"),
+                      "criteria": bullets("Acceptance criteria"),
+                      "checklist": [{"done": done, "text": t} for done, t in steps],
+                      "log": bullets("Log"), "defence": text("Defence"), "result": text("Result")})
+    done = {(i["kind"], i["milestone"] if i["kind"] == "milestone" else i["stage"])
+            for i in items if i["status"] == "done"}
+
+    def taught(ms: dict) -> bool:
+        required = [n for n in ms["nodes"] if n["depth"] != "optional"]
+        return bool(required) and all(n["status"] != "new" for n in required)
+
+    ready = []
+    if setting != "off":
+        for st in stages:
+            if setting == "milestone":
+                ready += [{"kind": "milestone", "ref": ms["id"], "title": ms["title"]}
+                          for ms in st["milestones"] if taught(ms) and ("milestone", ms["id"]) not in done]
+            if st["milestones"] and all(taught(ms) for ms in st["milestones"]) and ("stage", st["n"]) not in done:
+                ready.append({"kind": "stage", "ref": str(st["n"]), "title": st["title"]})
+    return {"setting": setting, "scaffold": profile_fm.get("scaffold"), "capstone": capstone,
+            "items": items, "ready": ready}
+
+
 def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
     try:
-        profile_body = read_note(subject_dir / "_profile.md")[1]
+        profile_fm, profile_body = read_note(subject_dir / "_profile.md")
     except (OSError, FrontmatterError):
-        profile_body = ""
+        profile_fm, profile_body = {}, ""
     roadmap = subject_dir / "roadmap.md"
     stages = parse_roadmap(roadmap.read_text(encoding="utf-8")) if roadmap.is_file() else []
     week = [day + dt.timedelta(days=i) for i in range(1, 8)]
@@ -212,7 +258,11 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
             ms["ready"] = (bool(required) and all(n["status"] in DONE for n in required)
                            and ms["result"] == "—")
     mistakes.sort(key=lambda m: m["text"][:10], reverse=True)
+    goal = section(profile_body, "Goal")
+    goal_type = _field(goal, "type").split(" #")[0].strip()
+    capstone = _field(goal, "capstone").split(" #")[0].strip()
     return {"id": subject_dir.name, **profile_fields(profile_body),
+            "projects": project_data(subject_dir, stages, profile_fm, goal_type, editor, capstone),
             "due_today": len(due_items(subject_dir, day)), "here": here, "stages": stages,
             "mistakes_open": mistakes[:MAX_MISTAKES], "mistakes_fixed": fixed,
             "started": sum(n["status"] != "new" for n in nodes), "total": len(nodes),

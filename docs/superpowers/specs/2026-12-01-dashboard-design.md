@@ -141,6 +141,21 @@ resolved relative to the note), sources and the roadmap resource link, correctio
 "Open note" button. Esc or a click outside closes it. `dashboard.py` adds these per-concept fields, the stage `Exam:`
 line, and `known_gap` (`mastery.known_min_gap_days`) to the page data.
 
+**Projects** (added 2026-12-02, spec §7.8): `dashboard.py` reads `projects/*.md` and the profile's
+`projects:`/`scaffold:` (a missing `projects:` defaults from the goal type). The Overview gets a Projects
+panel: the active project (kind, scaffold level, checklist progress, "continue" command), otherwise the
+first project that is ready to start, plus a ✓ chip per finished project. Roadmap milestone cards add
+"Project: ready / in progress (n/m steps) / done ✓".
+
+**Projects page** (added 2026-12-02): a third tab, "Overview | Roadmap | Projects". Top: the current
+project (brief, step progress, last log line, "continue" command) or else the next ready one, and the
+scaffold ladder (guided → standard → open, current level highlighted). Then the path: one row per
+milestone and stage project in roadmap order (per the `projects:` setting), then the capstone and own
+projects, each with its status (done, in progress, ready, later) and the roadmap's `Project idea:` line.
+Clicking a row opens the side panel: for a started project its brief, acceptance criteria, checklist,
+log, defence and result with "Open record"; for a later one the idea, what unlocks it, and the concepts
+it uses. The Overview panel links here ("See all projects").
+
 **Header** (added 2026-12-01): a "Cairn Learn" logo (three hand-cut sage stones, original SVG;
 clicking it returns to Overview) and a light/dark toggle that follows the system setting until the
 learner picks one, then remembers it per browser.

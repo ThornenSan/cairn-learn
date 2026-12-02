@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dashboard import (concept_details, exercise_links, note_link, parse_mistakes, parse_roadmap, profile_fields, render,
+from dashboard import (concept_details, exercise_links, note_link, project_data, parse_mistakes, parse_roadmap, profile_fields, render,
                        session_days, streaks, subject_data, vault_data)
 
 D = dt.date(2026, 10, 20)
@@ -228,3 +228,67 @@ def test_exercise_links_resolve_relative_paths(tmp_path):
     assert ex == [{"label": "isMissing", "link": note_link(readme, "vscode")},
                   {"label": "MDN page", "link": "https://developer.mozilla.org/"},
                   {"label": "a plain line", "link": None}]
+
+
+def write_project(vault, pid, **fields):
+    import yaml
+    base = {"id": pid, "subject": "rust", "kind": "milestone", "milestone": "1.1",
+            "concepts": ["rust-ownership"], "scaffold": "guided", "status": "active",
+            "started": dt.date(2026, 10, 20), "finished": None, "hints_max": 0, "work": None}
+    base.update(fields)
+    folder = vault.subject / "projects"
+    folder.mkdir(exist_ok=True)
+    body = "## Brief\n\n## Checklist\n- [x] parse\n- [ ] print\n- [X] test\n\n## Log\n"
+    (folder / f"{pid}.md").write_text(f"---\n{yaml.safe_dump(base, sort_keys=False)}---\n{body}")
+
+
+def test_project_items_and_checklist_progress(vault):
+    write_project(vault, "rust-cli")
+    p = subject_data(vault.subject, D, "obsidian")["projects"]
+    (item,) = p["items"]
+    assert (item["id"], item["status"], item["milestone"], item["steps"], item["steps_done"]) == \
+        ("rust-cli", "active", "1.1", 3, 2)
+    assert item["link"].startswith("obsidian://")
+
+
+def test_ready_projects_follow_the_setting(vault):
+    # fixture: 1.1 has core nodes tested-out + learning (taught); 1.2 has only an optional node
+    stages = subject_data(vault.subject, D, "obsidian")["stages"]
+    ms = project_data(vault.subject, stages, {"projects": "milestone"}, "build", "obsidian")
+    assert [(r["kind"], r["ref"]) for r in ms["ready"]] == [("milestone", "1.1")]
+    st = project_data(vault.subject, stages, {"projects": "stage"}, "build", "obsidian")
+    assert st["ready"] == []  # milestone 1.2 has no required nodes, so stage 1 is not all taught
+    assert project_data(vault.subject, stages, {"projects": "off"}, "build", "obsidian")["ready"] == []
+
+
+def test_done_project_is_no_longer_ready_and_default_setting_comes_from_goal_type(vault):
+    write_project(vault, "rust-cli", status="done", finished=dt.date(2026, 10, 22))
+    stages = subject_data(vault.subject, D, "obsidian")["stages"]
+    p = project_data(vault.subject, stages, {}, "build", "obsidian")
+    assert p["setting"] == "milestone" and p["ready"] == []
+    assert project_data(vault.subject, stages, {}, "fundamentals", "obsidian")["setting"] == "stage"
+
+
+def test_parse_roadmap_reads_project_ideas():
+    text = ("## Stage 1: A\nExam: —\nProject idea: a small CLI\n"
+            "### Milestone 1.1: B\nProof: quiz · Result: —\nProject idea: a value printer\n"
+            "- [ ] [[x-a]] · core · new\n### Milestone 1.2: C\nProof: quiz · Result: —\n")
+    st = parse_roadmap(text)[0]
+    assert st["idea"] == "a small CLI"
+    assert [m["idea"] for m in st["milestones"]] == ["a value printer", ""]
+
+
+def test_project_details_and_capstone(vault):
+    write_project(vault, "rust-cli")
+    p = vault.subject / "projects" / "rust-cli.md"
+    p.write_text(p.read_text().replace("## Brief\n", "## Brief\nBuild a todo CLI.\n\n## Acceptance criteria\n- tests pass\n")
+                 .replace("## Log\n", "## Log\n- 2026-10-20: started\n\n## Defence\nQ1 why?\n\n## Result\n"))
+    prof = vault.subject / "_profile.md"
+    prof.write_text(prof.read_text().replace("why: Faster tooling at work", "why: Faster tooling at work\ncapstone: a dotfiles syncer"))
+    P = subject_data(vault.subject, D, "obsidian")["projects"]
+    (item,) = P["items"]
+    assert item["brief"] == "Build a todo CLI." and item["criteria"] == ["tests pass"]
+    assert item["checklist"] == [{"done": True, "text": "parse"}, {"done": False, "text": "print"},
+                                 {"done": True, "text": "test"}]
+    assert item["log"] == ["2026-10-20: started"] and item["defence"] == "Q1 why?"
+    assert P["capstone"] == "a dotfiles syncer"
