@@ -20,7 +20,16 @@ A personal, subject-agnostic learning system run by an AI coding agent over a fo
 /plugin install cairn@cairn-learn
 ```
 
-The plugin brings the skills (`/cairn:learn`, …) and the `cairn` MCP server, which saves your progress. Your data goes to `~/CairnLearn` (set `CAIRN_HOME` to use another folder). Start Claude Code in any folder.
+The plugin brings the skills (`/cairn:learn`, …) and the `cairn` MCP server, which saves your progress. Your data goes to `~/CairnLearn` (set `CAIRN_HOME` to use another folder).
+
+Installed like this, Cairn works in every Claude Code session, and adds about 900 tokens to each one. If you also use Claude Code for other work, install it only in your data folder instead, and start Claude Code there to study:
+
+```sh
+mkdir -p ~/CairnLearn && cd ~/CairnLearn
+claude plugin install cairn@cairn-learn --scope project   # after the marketplace add above
+```
+
+Either way, starting Claude Code in `~/CairnLearn` is smoothest: your notes and exercises are in the session's folder.
 
 **Any agent (clone).**
 
