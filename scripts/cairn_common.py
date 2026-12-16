@@ -11,14 +11,26 @@ import yaml
 FM_DELIM = "---\n"
 
 
-def repo_root() -> Path:
-    """Repo root; CAIRN_ROOT overrides it (used by tests)."""
-    env = os.environ.get("CAIRN_ROOT")
-    return Path(env).resolve() if env else Path(__file__).resolve().parent.parent
+CODE_ROOT = Path(__file__).resolve().parent.parent  # the system: scripts, skills, templates
+DEFAULT_HOME = Path.home() / "CairnLearn"
+
+
+def data_home() -> Path:
+    """The learner's data folder (vault/, code/, config.yaml; spec §21.4).
+
+    CAIRN_HOME if set; else ~/CairnLearn once it exists; else the repo itself while it still
+    holds a vault/ from before the move (`cairn.py migrate`).
+    """
+    env = os.environ.get("CAIRN_HOME")
+    if env:
+        return Path(env).expanduser().resolve()
+    if DEFAULT_HOME.is_dir() or not (CODE_ROOT / "vault").is_dir():
+        return DEFAULT_HOME
+    return CODE_ROOT
 
 
 def subjects_dir() -> Path:
-    return repo_root() / "vault" / "subjects"
+    return data_home() / "vault" / "subjects"
 
 
 def deep_merge(base: dict, override: dict) -> dict:
@@ -32,17 +44,15 @@ def deep_merge(base: dict, override: dict) -> dict:
 
 
 def load_config() -> dict:
-    """config.default.yaml (tracked) deep-merged with the learner's optional config.yaml."""
-    root = repo_root()
+    """config.default.yaml (system) deep-merged with the learner's optional config.yaml (data)."""
     config = {}
-    for name in ("config.default.yaml", "config.yaml"):
-        path = root / name
+    for path in (CODE_ROOT / "config.default.yaml", data_home() / "config.yaml"):
         if not path.is_file():
             continue
         with path.open(encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         if not isinstance(data, dict):
-            raise ValueError(f"{name} must be a YAML mapping")
+            raise ValueError(f"{path.name} must be a YAML mapping")
         config = deep_merge(config, data)
     return config
 

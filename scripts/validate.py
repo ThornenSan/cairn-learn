@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fsrs import Card
 
-from cairn_common import FrontmatterError, read_note, repo_root, subjects_dir
+from cairn_common import FrontmatterError, read_note, data_home, subjects_dir
 from render_roadmap import NODE_RE, sync_markers
 
 PROFILE_STATUS = {"active", "paused", "archived"}
@@ -328,7 +328,7 @@ def main() -> int:
     ap.add_argument("subject", nargs="?")
     args = ap.parse_args()
 
-    root = repo_root()
+    root = data_home()
     rep = Report(root)
     vault = root / "vault"
     all_subjects = sorted(p for p in subjects_dir().iterdir()

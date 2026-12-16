@@ -17,7 +17,7 @@ import datetime as dt
 import sys
 from pathlib import Path
 
-from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, repo_root,
+from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, data_home,
                           subjects_dir, today)
 
 DEPTH_WEIGHT = {"core": 3, "working": 2, "optional": 1}
@@ -60,7 +60,7 @@ def main() -> None:
     args = ap.parse_args()
 
     day = args.date or today()
-    root = repo_root()
+    root = data_home()
     if args.subject:
         subject_dir = subjects_dir() / args.subject
         if not subject_dir.is_dir():

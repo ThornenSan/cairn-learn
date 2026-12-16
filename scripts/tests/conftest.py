@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
 import textwrap
@@ -11,7 +10,6 @@ from pathlib import Path
 import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent
-REPO = SCRIPTS.parent
 
 LEARNER = """\
 ## Study time
@@ -137,7 +135,7 @@ class Vault:
         return self.subject / "roadmap.md"
 
     def run(self, script: str, *args: str) -> subprocess.CompletedProcess:
-        env = {**os.environ, "CAIRN_ROOT": str(self.root)}
+        env = {**os.environ, "CAIRN_HOME": str(self.root)}
         return subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)],
                               capture_output=True, text=True, env=env)
 
@@ -145,7 +143,6 @@ class Vault:
 @pytest.fixture
 def vault(tmp_path: Path) -> Vault:
     v = Vault(tmp_path)
-    shutil.copy(REPO / "config.default.yaml", tmp_path / "config.default.yaml")
     (tmp_path / "vault").mkdir()
     (tmp_path / "vault" / "_learner.md").write_text(LEARNER, encoding="utf-8")
     for sub in ("concepts", "sessions"):

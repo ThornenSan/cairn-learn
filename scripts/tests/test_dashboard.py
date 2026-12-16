@@ -165,7 +165,7 @@ def test_profile_fields_keep_hash_in_text():
 
 
 def test_paused_subject_sessions_still_count_for_effort(vault, monkeypatch):
-    monkeypatch.setenv("CAIRN_ROOT", str(vault.root))
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
     prof = vault.subject / "_profile.md"
     prof.write_text(prof.read_text().replace("status: active", "status: paused"))
     data = vault_data(D, "obsidian")

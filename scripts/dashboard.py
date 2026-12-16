@@ -19,7 +19,7 @@ import urllib.parse
 import webbrowser
 from pathlib import Path
 
-from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, repo_root,
+from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, data_home,
                           subjects_dir, today)
 from due import due_items, subject_status
 from render_roadmap import NODE_RE
@@ -303,7 +303,7 @@ def main() -> int:
     editor = load_config().get("dashboard", {}).get("editor", "vscode")
     if editor not in EDITORS:
         fail(f"config dashboard.editor must be one of {', '.join(EDITORS)}, not {editor!r}")
-    out = repo_root() / "vault" / "dashboard.html"
+    out = data_home() / "vault" / "dashboard.html"
     if not out.parent.is_dir():
         fail("no vault/ folder; run scripts/init.sh first")
     html = render(vault_data(args.date or today(), editor), TEMPLATE.read_text(encoding="utf-8"))

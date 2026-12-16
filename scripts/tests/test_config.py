@@ -7,14 +7,12 @@ from cairn_common import load_config
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
-    monkeypatch.setenv("CAIRN_ROOT", str(tmp_path))
-    (tmp_path / "config.default.yaml").write_text(
-        "session:\n  default_minutes: 30\nmastery:\n  known_min_gap_days: 3\n"
-        "difficulty:\n  target_success: [0.70, 0.85]\n")
+    monkeypatch.setenv("CAIRN_HOME", str(tmp_path))
     return tmp_path
 
 
-def test_defaults_only(root):
+def test_defaults_come_from_the_system_not_the_data_folder(root):
+    (root / "config.default.yaml").write_text("session:\n  default_minutes: 99\n")  # ignored
     cfg = load_config()
     assert cfg["session"]["default_minutes"] == 30
     assert cfg["mastery"]["known_min_gap_days"] == 3
