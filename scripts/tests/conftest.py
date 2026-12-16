@@ -134,10 +134,10 @@ class Vault:
     def roadmap(self) -> Path:
         return self.subject / "roadmap.md"
 
-    def run(self, script: str, *args: str) -> subprocess.CompletedProcess:
+    def run(self, script: str, *args: str, input: str | None = None) -> subprocess.CompletedProcess:
         env = {**os.environ, "CAIRN_HOME": str(self.root)}
         return subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)],
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True, env=env, input=input)
 
 
 @pytest.fixture

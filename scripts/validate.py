@@ -16,6 +16,7 @@ from pathlib import Path
 from fsrs import Card
 
 from cairn_common import FrontmatterError, read_note, data_home, subjects_dir
+from record_review import LOG_NAME, rebuild
 from render_roadmap import NODE_RE, sync_markers
 
 PROFILE_STATUS = {"active", "paused", "archived"}
@@ -375,6 +376,13 @@ def main() -> int:
             rep.err(active[1], f"more than one active project in '{subject.name}' (also {active[0].name})")
         for path in sorted((subject / "sessions").glob("*.md")):
             check_session_log(path, subject, rep)
+        if (subject / LOG_NAME).is_file():
+            try:
+                for cid in rebuild(subject, write=False):
+                    rep.err(subject / "concepts" / f"{cid}.md",
+                            f"review fields differ from {LOG_NAME}; run cairn.py rebuild {subject.name}")
+            except (ValueError, KeyError, FrontmatterError) as e:
+                rep.err(subject / LOG_NAME, str(e))
         for path in visible_files(subject):
             if path.suffix == ".md":
                 check_text(path, link_targets, rep)

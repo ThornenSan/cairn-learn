@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """Apply a graded review to a concept note and update its FSRS schedule (design spec §5.4, §9).
 
-Usage: record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--date YYYY-MM-DD]
+Usage: record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back]
+                        [--skill NAME] [--date YYYY-MM-DD]
 
-Writes only script-owned fields: fsrs, last_reviewed, next_review, needs_review,
-pass_streak_start, explain_back_passed (and confidence when given). Never changes status.
+Appends the review to the subject's append-only log (reviews.jsonl, spec §21.4), then writes
+the script-owned fields, which are a cache of that log: fsrs, last_reviewed, next_review,
+needs_review, pass_streak_start, explain_back_passed (and confidence when given).
+Never changes status. `rebuild` recomputes the cache from the log.
 Prints: id=<id> rating=<r> next_review=<date> needs_review=<bool> known_eligible=<bool>
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
+import json
+import uuid
 from pathlib import Path
 
 from fsrs import Card, Rating, Scheduler
@@ -37,13 +43,18 @@ def known_eligible(fm: dict, day: dt.date, min_gap_days: int) -> bool:
     return fm.get("depth") != "core" or fm.get("explain_back_passed") is not None
 
 
+def _card_id(concept_id: str | None) -> int | None:
+    return int(hashlib.sha1(concept_id.encode()).hexdigest()[:12], 16) if concept_id else None
+
+
 def apply_review(fm: dict, rating: int, day: dt.date, confidence: int | None,
                  explain_back: bool) -> None:
     last = fm.get("last_reviewed")
     if isinstance(last, dt.date) and day < last:
         raise ValueError(f"review date {day} is before last_reviewed {last}")
 
-    card = Card.from_dict(fm["fsrs"]) if fm.get("fsrs") else Card()
+    # a new card's id comes from the concept id, so replaying the log (rebuild) gives the same card
+    card = Card.from_dict(fm["fsrs"]) if fm.get("fsrs") else Card(card_id=_card_id(fm.get("id")))
     card, _ = SCHEDULER.review_card(card, Rating(rating), review_moment(day))
 
     passed = rating >= PASS_MIN_RATING
@@ -64,31 +75,115 @@ def apply_review(fm: dict, rating: int, day: dt.date, confidence: int | None,
         fm["explain_back_passed"] = day
 
 
+LOG_NAME = "reviews.jsonl"
+CACHE_FIELDS = ("fsrs", "last_reviewed", "next_review", "needs_review", "pass_streak_start",
+                "explain_back_passed", "confidence")
+DATE_FIELDS = ("last_reviewed", "next_review", "pass_streak_start", "explain_back_passed")
+
+
+def log_path(concept_path: Path) -> Path:
+    """subjects/<s>/concepts/<id>.md -> subjects/<s>/reviews.jsonl"""
+    return concept_path.parent.parent / LOG_NAME
+
+
+def read_log(path: Path) -> list[dict]:
+    """Events deduplicated by id (merged logs may repeat lines), in (date, at) order."""
+    if not path.is_file():
+        return []
+    events = {}
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.strip():
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError as err:
+                raise ValueError(f"{path}:{n}: not a JSON line ({err})") from err
+            events[e["id"]] = e
+    return sorted(events.values(), key=lambda e: (e["date"], e["at"], e["id"]))
+
+
+def append_event(path: Path, event: dict) -> None:
+    event = {"id": uuid.uuid4().hex, "at": dt.datetime.now(dt.timezone.utc).isoformat(), **event}
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(event, default=str, ensure_ascii=False) + "\n")
+
+
+def replay(events: list[dict]) -> dict:
+    """One concept's cache fields from its events: the first snapshot, then every review."""
+    fm: dict = {"id": events[0]["concept"], "fsrs": {}, "needs_review": False, "confidence": None,
+                **{k: None for k in DATE_FIELDS}}
+    snapshot = next((e for e in events if e["type"] == "snapshot"), None)
+    if snapshot:  # later snapshots (two devices' first reviews, merged) are ignored
+        fm.update(snapshot["state"])
+    for k in DATE_FIELDS:
+        if isinstance(fm.get(k), str):
+            fm[k] = parse_date(fm[k])
+    for e in events:
+        if e["type"] == "review":
+            fm["status"] = e["status"]  # the status at review time decides needs_review
+            apply_review(fm, e["rating"], parse_date(e["date"]), e["confidence"],
+                         e["explain_back"])
+    return {k: fm[k] for k in CACHE_FIELDS}
+
+
+def record(path: Path, rating: int, day: dt.date, confidence: int | None = None,
+           explain_back: bool = False, skill: str | None = None) -> dict:
+    """Log one review and update the note's cache fields. Returns the new frontmatter."""
+    fm, body = read_note(path)
+    for key in ("id", "depth", "status"):
+        if key not in fm:
+            raise ValueError(f"frontmatter is missing '{key}'")
+    before = {k: fm.get(k) for k in CACHE_FIELDS}
+    apply_review(fm, rating, day, confidence, explain_back)  # raises before anything is written
+    log = log_path(path)
+    if not any(e["concept"] == fm["id"] for e in read_log(log)):
+        # first logged review: keep the state the note already had, so history starts there
+        append_event(log, {"type": "snapshot", "date": day, "concept": fm["id"],
+                           "state": {**before, "status": fm["status"]}})
+    append_event(log, {"type": "review", "date": day, "concept": fm["id"], "rating": rating,
+                       "confidence": confidence, "explain_back": explain_back,
+                       "status": fm["status"], "skill": skill})
+    write_note(path, fm, body)
+    return fm
+
+
+def rebuild(subject_dir: Path, write: bool = True) -> list[str]:
+    """Recompute logged concepts' cache fields from reviews.jsonl. Returns the ids that differed.
+    Concepts with no log lines are left alone."""
+    by_concept: dict[str, list[dict]] = {}
+    for e in read_log(subject_dir / LOG_NAME):
+        by_concept.setdefault(e["concept"], []).append(e)
+    changed = []
+    for cid, events in by_concept.items():
+        path = subject_dir / "concepts" / f"{cid}.md"
+        if not path.is_file():
+            raise ValueError(f"{LOG_NAME} has reviews of {cid}, but {path} does not exist")
+        fm, body = read_note(path)
+        cache = replay(events)
+        if any(fm.get(k) != v for k, v in cache.items()):
+            changed.append(cid)
+            if write:
+                fm.update(cache)
+                write_note(path, fm, body)
+    return changed
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("path", type=Path, help="concept note path")
     ap.add_argument("--rating", type=int, required=True, choices=range(1, 5), metavar="1-4")
     ap.add_argument("--confidence", type=int, choices=range(1, 5), metavar="1-4")
     ap.add_argument("--explain-back", action="store_true", help="this rating grades an explain-back")
+    ap.add_argument("--skill", help="the skill recording this review (logged)")
     ap.add_argument("--date", type=parse_date, help="review date (default: today)")
     args = ap.parse_args()
 
     if not args.path.is_file():
         fail(f"{args.path}: no such concept note")
-    try:
-        fm, body = read_note(args.path)
-    except FrontmatterError as e:
-        fail(f"{args.path}: {e}")
-    for key in ("id", "depth", "status"):
-        if key not in fm:
-            fail(f"{args.path}: frontmatter is missing '{key}'")
-
     day = args.date or today()
     try:
-        apply_review(fm, args.rating, day, args.confidence, args.explain_back)
-    except (ValueError, KeyError, TypeError) as e:
+        fm = record(args.path, args.rating, day, args.confidence, args.explain_back, args.skill)
+    except (FrontmatterError, ValueError, KeyError, TypeError) as e:
         fail(f"{args.path}: {e}")
-    write_note(args.path, fm, body)
 
     gap = load_config()["mastery"]["known_min_gap_days"]
     eligible = known_eligible(fm, day, gap)

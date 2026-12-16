@@ -3,7 +3,8 @@
 
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
-Data folder: init, migrate
+Data folder: init, migrate, rebuild
+Concepts:    record-review
 Each command prints one line saying what it wrote, or ERROR and exits 1.
 """
 from __future__ import annotations
@@ -12,11 +13,30 @@ import argparse
 import shutil
 from pathlib import Path
 
-from cairn_common import CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, fail, parse_date, today
+from cairn_common import (CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, fail, load_config,
+                          parse_date, subjects_dir, today)
+from record_review import known_eligible, record, rebuild
+from validate import SKILLS
 
 
 class CairnError(ValueError):
     pass
+
+
+# ---------- helpers ----------
+
+def subject_dir(subject: str) -> Path:
+    path = subjects_dir() / subject
+    if not path.is_dir():
+        raise CairnError(f"no subject '{subject}' in {subjects_dir()}")
+    return path
+
+
+def concept_path(subject: str, cid: str) -> Path:
+    path = subject_dir(subject) / "concepts" / f"{cid}.md"
+    if not path.is_file():
+        raise CairnError(f"no concept note {path}")
+    return path
 
 
 # ---------- data folder ----------
@@ -74,6 +94,14 @@ def main(argv: list[str] | None = None) -> int:
     cmd("init", "create the data folder", subject=False, date=False)
     p = cmd("migrate", "copy vault/, code/, config.yaml out of the repo", subject=False, date=False)
     p.add_argument("--to", type=Path, default=DEFAULT_HOME, help=f"default: {DEFAULT_HOME}")
+    p = cmd("rebuild", "recompute review fields from reviews.jsonl", date=False)
+    p.add_argument("--check", action="store_true", help="report differences; write nothing")
+
+    p = cmd("record-review", "log a graded review", concept=True)
+    p.add_argument("--rating", type=int, required=True, choices=range(1, 5), metavar="1-4")
+    p.add_argument("--confidence", type=int, choices=range(1, 5), metavar="1-4")
+    p.add_argument("--explain-back", action="store_true")
+    p.add_argument("--skill", choices=sorted(SKILLS))
 
     a = ap.parse_args(argv)
     day = getattr(a, "date", None) or today()
@@ -85,6 +113,20 @@ def main(argv: list[str] | None = None) -> int:
             out = f"copied {', '.join(copied)} to {a.to}; the originals in {CODE_ROOT} are untouched"
             if a.to.expanduser().resolve() != DEFAULT_HOME:
                 out += f"\nset CAIRN_HOME={a.to.expanduser().resolve()} so the scripts use it"
+        elif a.cmd == "rebuild":
+            changed = rebuild(subject_dir(a.subject), write=not a.check)
+            verb = "differ from the log" if a.check else "rebuilt"
+            out = f"{len(changed)} concept(s) {verb}" + (f": {', '.join(changed)}" if changed else "")
+            if a.check and changed:
+                print(out)
+                return 1
+        elif a.cmd == "record-review":
+            fm = record(concept_path(a.subject, a.concept), a.rating, day, a.confidence,
+                        a.explain_back, a.skill)
+            gap = load_config()["mastery"]["known_min_gap_days"]
+            out = (f"id={fm['id']} rating={a.rating} next_review={fm['next_review']} "
+                   f"needs_review={str(bool(fm.get('needs_review'))).lower()} "
+                   f"known_eligible={str(known_eligible(fm, day, gap)).lower()}")
     except (CairnError, FrontmatterError, ValueError, KeyError) as e:
         fail(str(e))
     print(out)
