@@ -3,7 +3,7 @@
 
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
-Data folder: home, init, migrate, rebuild, backup, set-subject-status
+Data folder: home, init, migrate, rebuild, backup, attempt, set-subject-status
 Find:        concepts, projects   (read-only; print absolute paths)
 Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
 Sessions:    write-session-log, update-profile
@@ -143,15 +143,13 @@ def init() -> Path:
     return home
 
 
-def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
-    """Commit the data folder, and push it if it has a remote. Opt-in: only when the learner made
-    the data folder a git repo. Never creates repos, never pulls, never raises: a failed push stays
-    committed locally and goes out with the next backup."""
+def _data_git():
+    """(a git runner for the data folder's own repo, None), or (None, why there is none)."""
     home = data_home()
     if home == CODE_ROOT:
-        return "backup: off (the data is still inside the system repo; run migrate first)"
+        return None, "the data is still inside the system repo; run migrate first"
     if not shutil.which("git"):
-        return "backup: off (git is not installed)"
+        return None, "git is not installed"
     # no password prompts and a time limit, so an agent is never left waiting
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
@@ -165,7 +163,17 @@ def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
 
     top = git("rev-parse", "--show-toplevel")
     if top.returncode or Path(top.stdout.strip()).resolve() != home:
-        return f"backup: off ({home} is not a git repo; `git init` there to turn backups on)"
+        return None, f"{home} is not a git repo; `git init` there to turn backups on"
+    return git, None
+
+
+def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
+    """Commit the data folder, and push it if it has a remote. Opt-in: only when the learner made
+    the data folder a git repo. Never creates repos, never pulls, never raises: a failed push stays
+    committed locally and goes out with the next backup."""
+    git, why = _data_git()
+    if git is None:
+        return f"backup: off ({why})"
     git("add", "-A")
     if git("diff", "--cached", "--quiet").returncode == 0:
         return "backup: nothing new"
@@ -182,6 +190,39 @@ def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
         return (f"backup: committed '{msg}' locally; WARN push failed ({push.stderr.strip()}); "
                 "it goes out with the next backup")
     return f"backup: committed and pushed '{msg}'"
+
+
+def attempt(subject: str, exercise: str) -> str:
+    """Commit one exercise folder as 'attempt: <id> #<n>' and show what changed since the previous
+    attempt (§10). Only when the data folder is a git repo; otherwise says so and does nothing."""
+    folder = data_home() / "code" / subject / "exercises" / exercise
+    if not folder.is_dir():
+        raise CairnError(f"no exercise folder {folder}")
+    git, why = _data_git()
+    if git is None:
+        return f"attempt: not kept ({why})"
+    rel = folder.relative_to(data_home()).as_posix()
+    tag = f"attempt: {exercise} #"
+    previous = [line.split(" ", 1)[0] for line in git("log", "--format=%H %s", "--", rel).stdout.splitlines()
+                if line.split(" ", 1)[-1].startswith(tag)]
+    git("add", "-A", "--", rel)
+    if git("diff", "--cached", "--quiet", "--", rel).returncode == 0:
+        return f"attempt: nothing changed in {rel} since its last commit"
+    msg = f"{tag}{len(previous) + 1}"
+    commit = git("commit", "-q", "-m", msg, "--", rel)
+    if commit.returncode:
+        return f"attempt: WARN commit failed: {(commit.stderr or commit.stdout).strip()}"
+    if previous:
+        base, label = previous[0], f"since attempt #{len(previous)}"
+    elif git("rev-parse", "-q", "--verify", "HEAD~1").returncode == 0:
+        base, label = "HEAD~1", "since the folder's last commit"
+    else:
+        base, label = None, "first commit"
+    diff = git("diff", base, "HEAD", "--", rel).stdout if base else git("show", "--stat", "--format=", "HEAD").stdout
+    lines = diff.splitlines()
+    if len(lines) > 300:  # keep the agent's context small; the full diff stays in git
+        lines = lines[:300] + [f"… {len(lines) - 300} more lines (git diff {base} HEAD -- {rel})"]
+    return f"attempt: committed '{msg}' ({label})\n" + "\n".join(lines)
 
 
 def set_subject_status(subject: str, status: str) -> str:
@@ -640,6 +681,8 @@ def main(argv: list[str] | None = None) -> int:
     p = cmd("backup", "commit (and push) the data folder if it is a git repo", subject=False)
     p.add_argument("subject", nargs="?")
     p.add_argument("--skill", choices=sorted(SKILLS))
+    p = cmd("attempt", "commit an exercise folder as the next attempt and show the diff", date=False)
+    p.add_argument("exercise", help="exercise folder name under code/<subject>/exercises/")
     p = cmd("set-subject-status", "active, paused or archived", date=False)
     p.add_argument("status", choices=sorted(PROFILE_STATUS))
     p = cmd("rebuild", "recompute review fields from reviews.jsonl", date=False)
@@ -726,6 +769,8 @@ def main(argv: list[str] | None = None) -> int:
                 out += f"\nset CAIRN_HOME={a.to.expanduser().resolve()} so the scripts use it"
         elif a.cmd == "backup":
             out = backup(a.subject, a.skill, day)
+        elif a.cmd == "attempt":
+            out = attempt(a.subject, a.exercise)
         elif a.cmd == "set-subject-status":
             out = set_subject_status(a.subject, a.status)
         elif a.cmd == "rebuild":

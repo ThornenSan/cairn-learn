@@ -721,7 +721,7 @@ All scripts take the subject as an argument where relevant, print short machine-
 |---|---|
 | `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (reduced frequency if opted in: not built, waits for a learner who asks); archived subjects at reduced frequency, built 2026-12-16 as double intervals (due at `next_review` + (`next_review` − `last_reviewed`)). In a deadline's review period it also lists concepts that would next come up after the deadline (§6), marked `why=deadline`; `--summary` adds `deadline=… days_left=…`. One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
 | `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--skill NAME] [--date YYYY-MM-DD]` | Appends the review to `reviews.jsonl` (§21.4), then applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence` (stated or inferred, §2); sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
-| `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `set-subject-status`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
+| `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `set-subject-status`, `attempt`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
 | `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). Leaves all other roadmap text untouched. |
 | `dashboard.py [--open] [--date YYYY-MM-DD]` | Writes `vault/dashboard.html` (self-contained, offline) from all active subjects and prints its `file://` URL; `--open` opens it in the browser. Run at every wrap-up and open-ended start. Spec: `docs/superpowers/specs/2026-12-01-dashboard-design.md`. |
 | `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, roadmap markers are current (`render_roadmap.py --check`), wikilinks resolve, script-owned fields (`fsrs`, dates incl. `pass_streak_start`, `explain_back_passed`) are well-formed, no unfilled `{{…}}` template placeholders, review fields match `reviews.jsonl` (a hand edit is an error; `cairn.py rebuild` repairs it). |
@@ -758,8 +758,8 @@ dashboard:
 - `/learn` creates exercises under `code/<s>/exercises/<id>/` with a README, starter code and tests.
 - The learner runs tests in watch mode (e.g. `cargo watch -x test`, `vitest --watch`) for instant feedback, and says "done" when ready.
 - The agent runs the tests, then reviews idioms, edge cases and design, and asks one "why did you choose this?" question.
-- Every attempt is committed so the agent can diff attempts over time.
-- Concept notes link to exercises with `vscode://file/<absolute-path>` links (added at wrap-up).
+- Every attempt is committed so the agent can diff attempts over time. Built 2026-12-16 as `cairn.py attempt <s> <exercise-id>`, run each time the learner says "done": it commits only that exercise folder as `attempt: <id> #<n>` in the data folder's git repo and prints the diff since the previous attempt (or since the folder's last commit), cut at 300 lines. Without a git repo it does nothing and says so.
+- Concept notes link to exercises with relative Markdown links; the dashboard turns them into `vscode://file/…` (or Obsidian) links per `dashboard.editor`.
 - Milestone projects and the capstone live in `code/<s>/projects/`.
 
 ## 11. Context management
@@ -850,6 +850,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 
 **Phase 5 — Polish**
 - Coding workflow refinements (`vscode://` links, attempt diffs), goal types and deadlines end-to-end, archiving and multi-subject review.
+- Built 2026-12-16 (tested on `make_demo.py` data, owner's call): `cairn.py attempt` (§10), deadline review period and pace (§6), `cairn.py set-subject-status` with archived subjects at double intervals in `due.py` and `review all`, pausing/archiving in `/checkpoint`, archive offered after a passed final. Editor links were already built with the dashboard; `review all` already interleaved subjects. Archived subjects stay in `vault/subjects/` (no `_archive/` move), so code links and scripts keep one location.
 
 **Phase 6 — Extensions** (one at a time, each with its own evals)
 - Extension loading mechanism (§7.6) and `config.yaml` namespaces.
@@ -893,6 +894,8 @@ Treat skills like software: version them in git with meaningful commit messages,
 - A goal change keeps every taught node and every result in the new roadmap.
 - An exam offers no preparation material, gives no hints or teaching before the result, and never changes a status or removes a result; below the soft gate it proposes remediation but lets the learner continue.
 - A stage exam includes questions from earlier stages and covers every `core` node of the stage.
+- Inside a deadline's review period, `/learn` teaches no new concept; before it, a learner behind pace is told so once and offered (not forced) a lighter roadmap.
+- `/learn` runs `attempt` before checking a "done" code exercise and comments on what changed since the previous attempt.
 - A paused subject never appears in `review all` or `/today`; an archived one appears only at double intervals.
 - A core node with a partial explain-back gets one retry in a later warm-up; an accepted retry sets `explain_back_passed`.
 - The optional read names one specific section tied to the session's gap, never a whole page.

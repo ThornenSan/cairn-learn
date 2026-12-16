@@ -25,6 +25,7 @@ EOF
 | an exam report | `record-exam <s> --type stage --stage <n> --score NN` or `--type final [--core-incorrect]`, the report sections on stdin (`templates/exam-report.md`); writes a passed stage's `Exam:` line (permanent) |
 | an approved roadmap change | `roadmap-change <s> --note "<changelog line>"`, the whole new `roadmap.md` on stdin: shows the diff; add `--apply` once the learner approves. Bumps the version, copies node depth/stage/milestone into the notes, deletes a removed untaught node's note; refuses dropped results, removed taught nodes, and nodes without a note (write new notes from `templates/concept.md` first) |
 | projects | `create-project`, `update-project`, `finish-project` (see the `project` skill) |
+| a code exercise attempt | `attempt <s> <exercise-id>`: commits `code/<s>/exercises/<id>/` as `attempt: <id> #<n>` and prints the diff since the previous attempt; only when the data folder is a git repo |
 | a subject's status | `set-subject-status <s> active\|paused\|archived` (paused: left out of reviews; archived: reviewed at double intervals) |
 
 | To find | Command |

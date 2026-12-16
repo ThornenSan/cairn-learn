@@ -193,6 +193,13 @@ def record_result(subject: str, milestone: str, score: int | None = None, date: 
 
 
 @tool
+def attempt(subject: str, exercise: str) -> str:
+    """Commit code/<subject>/exercises/<exercise>/ as the next attempt and return the diff since the
+    previous one. Does nothing (and says so) unless the data folder is a git repo."""
+    return cairn.attempt(subject, exercise)
+
+
+@tool
 def set_subject_status(subject: str, status: str) -> str:
     """Set a subject active, paused (left out of reviews) or archived (reviewed at double intervals)."""
     return cairn.set_subject_status(subject, status)

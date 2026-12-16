@@ -409,6 +409,27 @@ def test_backup_pushes_and_sets_upstream(home, tmp_path):
     assert git(remote, "log", "--format=%s", "main").splitlines() == ["2026-10-13 review (rust)"] * 2
 
 
+def test_attempt_commits_the_folder_and_diffs_attempts(home):
+    ex = home.root / "code" / "rust" / "exercises" / "own-01"
+    ex.mkdir(parents=True)
+    (ex / "main.rs").write_text("fn main() {}\n")
+    assert cairn.attempt("rust", "own-01").startswith("attempt: not kept (")
+    make_repo(home.root)
+    cairn.backup("rust", "learn", D)  # the starter code, committed at a wrap-up
+    (ex / "main.rs").write_text("fn main() { let s = 1; }\n")
+    (home.root / "vault" / "note.md").write_text("not part of the attempt")
+    first = cairn.attempt("rust", "own-01")
+    assert first.startswith("attempt: committed 'attempt: own-01 #1' (since the folder's last commit)")
+    assert "+fn main() { let s = 1; }" in first
+    assert "vault/note.md" in git(home.root, "status", "--porcelain")  # only the exercise went in
+    (ex / "main.rs").write_text("fn main() { let s = 2; }\n")
+    second = cairn.attempt("rust", "own-01")
+    assert "'attempt: own-01 #2' (since attempt #1)" in second and "-fn main() { let s = 1; }" in second
+    assert cairn.attempt("rust", "own-01").startswith("attempt: nothing changed")
+    with pytest.raises(CairnError, match="no exercise folder"):
+        cairn.attempt("rust", "missing")
+
+
 def test_set_subject_status(home):
     assert ok(home, "set-subject-status", "rust", "archived").strip() == "rust: active -> archived"
     assert read_note(home.subject / "_profile.md")[0]["status"] == "archived"
