@@ -46,4 +46,4 @@ Save with `cairn.py` (`saving.md`):
 4. `write-session-log <s> --skill exam …`: the questions, the answers verbatim, the verdicts and the tally under Answers; roadmap changes under Changes.
 5. `update-profile <s>` with `--current-level` and the handoff: after a pass, the next stage (or, after the final, what's next for the learner); below the gate, the reviews and remedial nodes agreed.
 6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py --open`. Then `backup <s> --skill exam` (`saving.md`).
-7. **Show the result:** on a pass, 🎉 the stage (or the subject), the score, and 💪 the best answer. Below the bar, the score, the weak areas, and the plan agreed. End with the dashboard line (`skills/learn/style.md`).
+7. **Show the result:** on a pass, 🎉 the stage (or the subject), the score, and 💪 the best answer. After a passed final, offer to archive the subject (`checkpoint` **Subject status**): it keeps coming back in `review all` at double intervals. Below the bar, the score, the weak areas, and the plan agreed. End with the dashboard line (`skills/learn/style.md`).

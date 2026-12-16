@@ -317,7 +317,9 @@
   }
 
   function footer() {
-    return `<p class="note">Updated ${esc(DATA.generated)} · rebuilt after each session</p>`;
+    const rest = ["paused", "archived"].map(st => [st, DATA.resting.filter(r => r.status === st).map(r => esc(r.id))])
+      .filter(([, ids]) => ids.length).map(([st, ids]) => `${st[0].toUpperCase() + st.slice(1)}: ${ids.join(", ")}`).join(" · ");
+    return `<p class="note">${rest ? rest + " · " : ""}Updated ${esc(DATA.generated)} · rebuilt after each session</p>`;
   }
 
   function render() {

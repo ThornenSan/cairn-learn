@@ -67,3 +67,26 @@ def test_unknown_subject_fails(vault):
     r = vault.run("due.py", "--subject", "nope")
     assert r.returncode != 0
     assert "no such subject" in r.stderr
+
+
+def set_profile(vault, status=None, deadline=None):
+    p = vault.subject / "_profile.md"
+    text = p.read_text()
+    if status:
+        text = text.replace("status: active", f"status: {status}")
+    if deadline:
+        text = text.replace("deadline:\n", f"deadline: {deadline}\n")
+    p.write_text(text)
+
+
+def test_archived_doubles_the_interval_and_paused_is_skipped(vault):
+    # last 2026-10-10, next 2026-10-15: archived it's due on 2026-10-20
+    vault.write_concept("rust-ownership", status="learning", last_reviewed=dt.date(2026, 10, 10),
+                        next_review=dt.date(2026, 10, 15))
+    set_profile(vault, status="archived")
+    assert due(vault, "--all", day=dt.date(2026, 10, 19)) == []
+    assert [i["overdue"] for i in due(vault, "--all")] == ["0"]
+    (vault.subject / "_profile.md").write_text((vault.subject / "_profile.md").read_text()
+                                               .replace("status: archived", "status: paused"))
+    assert due(vault, "--all", day=dt.date(2026, 12, 1)) == []
+

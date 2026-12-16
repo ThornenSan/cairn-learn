@@ -1,13 +1,13 @@
 ---
 name: checkpoint
-description: Run a Cairn Learn milestone proof (quiz, teach-back or project) that records a finished milestone as passed, let a learner test out of a milestone, or change the roadmap or the goal with the learner's approval. Use when the learner says things like "checkpoint js", "take the milestone quiz", "prove milestone 1.1", "am I ready for the milestone test?", "I already know this, let me test out of milestone 1.2", "change my roadmap", "add a topic to my roadmap", or "my goal changed".
+description: Run a Cairn Learn milestone proof (quiz, teach-back or project) that records a finished milestone as passed, let a learner test out of a milestone, change the roadmap or the goal with the learner's approval, or pause, archive or resume a subject. Use when the learner says things like "checkpoint js", "take the milestone quiz", "prove milestone 1.1", "am I ready for the milestone test?", "I already know this, let me test out of milestone 1.2", "change my roadmap", "add a topic to my roadmap", "my goal changed", "pause rust", or "archive econ".
 ---
 
 # Checkpoint: milestone proofs and roadmap changes
 
 Arguments: subject `<s>` and an optional milestone (default: the earliest milestone whose `Result:` is `—`). Find the folders, run tools and scripts, and save everything per `skills/learn/saving.md`. Grade and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
-**Modes:** a milestone proof (its `Proof:` line says `quiz`, `teach-back` or `project`; steps 1–3), a test-out (step 1), **Roadmap proposals** and **Goal change** (below). When the learner asks only for a roadmap or goal change, skip steps 1–3. To skip a single node, use `learn`'s fast lane, not a roadmap change.
+**Modes:** a milestone proof (its `Proof:` line says `quiz`, `teach-back` or `project`; steps 1–3), a test-out (step 1), **Roadmap proposals**, **Goal change** and **Subject status** (below). When the learner asks only for a roadmap, goal or status change, skip steps 1–3. To skip a single node, use `learn`'s fast lane, not a roadmap change.
 
 **Read only:** `vault/subjects/<s>/_profile.md`, `roadmap.md`, the concept notes of the milestone's nodes, for a `project` proof that milestone's project record, and for a roadmap or goal change the notes of the nodes it touches and `templates/concept.md`.
 
@@ -93,3 +93,12 @@ Save with `cairn.py` (`saving.md`). After only a roadmap or goal change, do step
 When the learner says their goal changed (new target, depth, deadline, or goal type):
 1. Ask what changed and why, one question at a time, as `assess` step 2 does. Rewrite the profile's `## Goal` section by hand with the new values (the only profile part written by hand). If the type changed, offer the matching `projects:` default (`build`/`mastery` → `milestone`, `fundamentals` → `stage`) and save it with `update-profile <s> --projects …`.
 2. Propose the new roadmap as a whole: keep every taught node and every result; drop or make `optional` untaught nodes the new goal doesn't need; add stages, milestones and nodes it does. Summarize it in a short table (kept, changed, added, dropped), then follow **Roadmap proposals** steps 2–3 with the note `goal change: <old> → <new>`.
+
+## Subject status
+
+When the learner wants to pause, archive or resume a subject ("pause rust", "I'm done with econ", "back to rust"):
+- **Paused:** left out of reviews and of `today` until resumed. Say due reviews will pile up and come back as a backlog.
+- **Archived:** for a finished subject. It stays in `review all` at double intervals, so it stays fresh cheaply; no new material.
+- **Active:** back to normal; suggest `review` first if it was paused for a while.
+
+Confirm, then `set-subject-status <s> <status>` (`saving.md`), and do steps 4–7 of the wrap-up.

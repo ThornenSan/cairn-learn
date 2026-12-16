@@ -5,10 +5,12 @@ Usage: due.py (--subject S | --all) [--limit N] [--summary] [--date YYYY-MM-DD]
 
 A concept is due when next_review <= today. Priority = (days overdue + 1) x depth weight
 (core 3, working 2, optional 1); ties go to the older next_review, then the id.
+Archived subjects are reviewed less often: a concept is due once its last interval has passed
+twice (next_review + (next_review - last_reviewed)). Paused subjects are never due with --all.
 Default output, one line per item, capped at --limit (default review.cap_per_session):
   id=<id> path=<path from repo root> next_review=<date> overdue=<days>
 --summary prints one line per subject instead: subject=<s> due=<n> overdue_core=<n>
---all covers active subjects only; --subject lists the named subject whatever its status.
+--all covers active and archived subjects; --subject lists the named subject whatever its status.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ DEPTH_WEIGHT = {"core": 3, "working": 2, "optional": 1}
 
 
 def due_items(subject_dir: Path, day: dt.date) -> list[dict]:
+    archived = subject_status(subject_dir) == "archived"
     items = []
     for path in sorted((subject_dir / "concepts").glob("*.md")):
         try:
@@ -31,11 +34,14 @@ def due_items(subject_dir: Path, day: dt.date) -> list[dict]:
         except FrontmatterError as e:
             print(f"WARN {path}: {e} (skipped; run validate.py)", file=sys.stderr)
             continue
-        nr = fm.get("next_review")
+        nr, last = fm.get("next_review"), fm.get("last_reviewed")
         # Empty or null next_review means never reviewed: not due.
-        if not isinstance(nr, dt.date) or nr > day:
+        if not isinstance(nr, dt.date):
             continue
-        overdue = (day - nr).days
+        at = nr + (nr - last) if archived and isinstance(last, dt.date) else nr
+        if at > day:
+            continue
+        overdue = (day - at).days
         items.append({"id": fm.get("id", path.stem), "path": path, "next_review": nr,
                       "overdue": overdue, "depth": fm.get("depth"),
                       "priority": (overdue + 1) * DEPTH_WEIGHT.get(fm.get("depth"), 1)})
@@ -67,10 +73,10 @@ def main() -> None:
             fail(f"no such subject: {args.subject}")
         subjects = [subject_dir]
     else:
-        # shortcut: paused and archived subjects are skipped entirely; the spec's reduced
-        # frequency for them comes with archiving (Phase 5).
+        # shortcut: paused subjects are skipped entirely; the spec's opt-in reduced frequency
+        # for them waits for a learner who asks.
         subjects = [d for d in sorted(subjects_dir().iterdir())
-                    if d.is_dir() and d.name[0] not in "_." and subject_status(d) == "active"]
+                    if d.is_dir() and d.name[0] not in "_." and subject_status(d) in ("active", "archived")]
 
     per_subject = {d.name: due_items(d, day) for d in subjects}
 

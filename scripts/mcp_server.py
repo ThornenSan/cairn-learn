@@ -193,6 +193,12 @@ def record_result(subject: str, milestone: str, score: int | None = None, date: 
 
 
 @tool
+def set_subject_status(subject: str, status: str) -> str:
+    """Set a subject active, paused (left out of reviews) or archived (reviewed at double intervals)."""
+    return cairn.set_subject_status(subject, status)
+
+
+@tool
 def record_exam(subject: str, type: str, score: int, report: str, stage: int | None = None,
                 core_incorrect: bool = False, date: str | None = None) -> str:
     """Write an exam report (type stage or final; sections per templates/exam-report.md). A stage

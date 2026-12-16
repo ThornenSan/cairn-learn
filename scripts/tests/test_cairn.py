@@ -409,6 +409,13 @@ def test_backup_pushes_and_sets_upstream(home, tmp_path):
     assert git(remote, "log", "--format=%s", "main").splitlines() == ["2026-10-13 review (rust)"] * 2
 
 
+def test_set_subject_status(home):
+    assert ok(home, "set-subject-status", "rust", "archived").strip() == "rust: active -> archived"
+    assert read_note(home.subject / "_profile.md")[0]["status"] == "archived"
+    validate_ok(home)
+    assert home.run("cairn.py", "set-subject-status", "rust", "done").returncode == 2
+
+
 def test_failed_push_keeps_the_commit_and_warns(home, tmp_path):
     make_repo(home.root)
     git(home.root, "remote", "add", "origin", str(tmp_path / "missing.git"))

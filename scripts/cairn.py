@@ -3,7 +3,7 @@
 
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
-Data folder: home, init, migrate, rebuild, backup
+Data folder: home, init, migrate, rebuild, backup, set-subject-status
 Find:        concepts, projects   (read-only; print absolute paths)
 Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
 Sessions:    write-session-log, update-profile
@@ -30,7 +30,7 @@ from cairn_common import (CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, 
                           load_config, parse_date, read_note, split_frontmatter, subjects_dir, today, write_note)
 from record_review import known_eligible, record, rebuild
 from render_roadmap import NODE_RE, sync_markers
-from validate import PROJECT_KINDS, PROJECT_FREQ, SCAFFOLDS, SKILLS
+from validate import PROFILE_STATUS, PROJECT_KINDS, PROJECT_FREQ, SCAFFOLDS, SKILLS
 
 MAX_MISTAKES = 5
 # §5.4: known and tested-out never revert; new -> known skips teaching.
@@ -182,6 +182,17 @@ def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
         return (f"backup: committed '{msg}' locally; WARN push failed ({push.stderr.strip()}); "
                 "it goes out with the next backup")
     return f"backup: committed and pushed '{msg}'"
+
+
+def set_subject_status(subject: str, status: str) -> str:
+    """active, paused (left out of reviews) or archived (reviewed at double intervals)."""
+    if status not in PROFILE_STATUS:
+        raise CairnError(f"status must be one of {sorted(PROFILE_STATUS)}")
+    path = subject_dir(subject) / "_profile.md"
+    fm, body = read_note(path)
+    old, fm["status"] = fm.get("status"), status
+    write_note(path, fm, body)
+    return f"{subject}: {old} -> {status}"
 
 
 def migrate(dest: Path) -> list[str]:
@@ -629,6 +640,8 @@ def main(argv: list[str] | None = None) -> int:
     p = cmd("backup", "commit (and push) the data folder if it is a git repo", subject=False)
     p.add_argument("subject", nargs="?")
     p.add_argument("--skill", choices=sorted(SKILLS))
+    p = cmd("set-subject-status", "active, paused or archived", date=False)
+    p.add_argument("status", choices=sorted(PROFILE_STATUS))
     p = cmd("rebuild", "recompute review fields from reviews.jsonl", date=False)
     p.add_argument("--check", action="store_true", help="report differences; write nothing")
 
@@ -713,6 +726,8 @@ def main(argv: list[str] | None = None) -> int:
                 out += f"\nset CAIRN_HOME={a.to.expanduser().resolve()} so the scripts use it"
         elif a.cmd == "backup":
             out = backup(a.subject, a.skill, day)
+        elif a.cmd == "set-subject-status":
+            out = set_subject_status(a.subject, a.status)
         elif a.cmd == "rebuild":
             changed = rebuild(subject_dir(a.subject), write=not a.check)
             verb = "differ from the log" if a.check else "rebuilt"

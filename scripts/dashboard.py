@@ -315,10 +315,11 @@ def vault_data(day: dt.date, editor: str) -> dict:
     every = sorted(d for d in root.iterdir() if d.is_dir() and d.name[0] not in "_.") \
         if root.is_dir() else []
     subjects = [subject_data(d, day, editor) for d in every if subject_status(d) == "active"]
+    resting = [{"id": d.name, "status": st} for d in every if (st := subject_status(d)) in ("paused", "archived")]
     days = session_days(every)  # the habit is the learner's: paused subjects still count
     streak, longest = streaks(days, day)
     return {"generated": day.isoformat(),
-            "known_gap": load_config()["mastery"]["known_min_gap_days"],
+            "known_gap": load_config()["mastery"]["known_min_gap_days"], "resting": resting,
             "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},
                        "streak": streak, "longest": longest, "sessions": sum(days.values()),
                        "mistakes_fixed": sum(s["mistakes_fixed"] for s in subjects),

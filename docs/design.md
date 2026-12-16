@@ -124,7 +124,7 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 │       │   ├── projects/            # one record per project (§5.10)
 │       │   ├── exams/               # exam reports
 │       │   └── sessions/            # dated session logs
-│       └── _archive/                # finished or paused subjects
+│       └── …                        # paused and archived subjects stay here too (status in the profile)
 └── code/                            ← gitignored (learner data); open in VS Code
     └── rust/
         ├── exercises/<id>/          # README task, starter code, tests
@@ -175,7 +175,7 @@ Rewritten at every wrap-up so it stays roughly the same size. It is a summary, n
 ```markdown
 ---
 subject: rust
-status: active               # active | paused | archived
+status: active               # active | paused (left out of reviews) | archived (reviewed at double intervals); set by `cairn.py set-subject-status`
 last_session: 2026-10-13
 extensions: []               # active extensions for this subject (§7.6)
 projects: milestone          # milestone | stage | off: how often projects come (§7.8)
@@ -719,9 +719,9 @@ All scripts take the subject as an argument where relevant, print short machine-
 
 | Script | Purpose |
 |---|---|
-| `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (or reduced frequency if opted in); archived subjects at reduced frequency (both reduced-frequency cases: Phase 5). One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
+| `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (reduced frequency if opted in: not built, waits for a learner who asks); archived subjects at reduced frequency, built 2026-12-16 as double intervals (due at `next_review` + (`next_review` − `last_reviewed`)). One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
 | `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--skill NAME] [--date YYYY-MM-DD]` | Appends the review to `reviews.jsonl` (§21.4), then applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence` (stated or inferred, §2); sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
-| `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
+| `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `set-subject-status`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
 | `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). Leaves all other roadmap text untouched. |
 | `dashboard.py [--open] [--date YYYY-MM-DD]` | Writes `vault/dashboard.html` (self-contained, offline) from all active subjects and prints its `file://` URL; `--open` opens it in the browser. Run at every wrap-up and open-ended start. Spec: `docs/superpowers/specs/2026-12-01-dashboard-design.md`. |
 | `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, roadmap markers are current (`render_roadmap.py --check`), wikilinks resolve, script-owned fields (`fsrs`, dates incl. `pass_streak_start`, `explain_back_passed`) are well-formed, no unfilled `{{…}}` template placeholders, review fields match `reviews.jsonl` (a hand edit is an error; `cairn.py rebuild` repairs it). |
@@ -888,6 +888,7 @@ Treat skills like software: version them in git with meaningful commit messages,
 - A goal change keeps every taught node and every result in the new roadmap.
 - An exam offers no preparation material, gives no hints or teaching before the result, and never changes a status or removes a result; below the soft gate it proposes remediation but lets the learner continue.
 - A stage exam includes questions from earlier stages and covers every `core` node of the stage.
+- A paused subject never appears in `review all` or `/today`; an archived one appears only at double intervals.
 - A core node with a partial explain-back gets one retry in a later warm-up; an accepted retry sets `explain_back_passed`.
 - The optional read names one specific section tied to the session's gap, never a whole page.
 - A project brief uses only taught concepts (an own-project idea is scoped down to them), and the learner approves it before work starts.
