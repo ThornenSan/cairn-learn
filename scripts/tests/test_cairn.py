@@ -278,3 +278,54 @@ def test_find_commands(home):
     out = ok(home, "projects", "rust", "--status", "active", "--milestone", "1.1")
     assert out.startswith("id=rust-p status=active") and str(home.subject / "projects" / "rust-p.md") in out
     assert ok(home, "projects", "rust", "--status", "done").strip() == "none"
+
+
+# ---------- backup ----------
+
+def git(cwd, *args):
+    import subprocess
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True).stdout
+
+
+def make_repo(root):
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.name", "Test")
+    git(root, "config", "user.email", "test@example.com")
+
+
+def test_backup_is_off_without_a_repo(home):
+    assert cairn.backup("rust", "learn", D).startswith("backup: off (")
+
+
+def test_backup_is_off_while_data_is_in_the_system_repo(home, monkeypatch):
+    monkeypatch.setattr(cairn, "CODE_ROOT", home.root)
+    assert "inside the system repo" in cairn.backup(None, None, D)
+
+
+def test_backup_commits_locally_then_has_nothing_new(home):
+    make_repo(home.root)
+    (home.root / "vault" / "dashboard.html").write_text("generated")
+    (home.root / "vault" / ".gitignore").write_text("dashboard.html\n")
+    assert "no remote" in cairn.backup("rust", "learn", D)
+    assert git(home.root, "log", "--format=%s").strip() == "2026-10-13 learn (rust)"
+    assert "vault/dashboard.html" not in git(home.root, "ls-files")
+    assert cairn.backup("rust", "learn", D) == "backup: nothing new"
+
+
+def test_backup_pushes_and_sets_upstream(home, tmp_path):
+    remote = tmp_path / "remote.git"
+    git(tmp_path, "init", "-q", "--bare", str(remote))
+    make_repo(home.root)
+    git(home.root, "remote", "add", "origin", str(remote))
+    assert "committed and pushed" in ok(home, "backup", "rust", "--skill", "review", "--date", "2026-10-13")
+    home.write_concept("rust-new")
+    assert "committed and pushed" in cairn.backup("rust", "review", D)  # second push uses the upstream
+    assert git(remote, "log", "--format=%s", "main").splitlines() == ["2026-10-13 review (rust)"] * 2
+
+
+def test_failed_push_keeps_the_commit_and_warns(home, tmp_path):
+    make_repo(home.root)
+    git(home.root, "remote", "add", "origin", str(tmp_path / "missing.git"))
+    out = cairn.backup(None, None, D)
+    assert "WARN push failed" in out and "next backup" in out
+    assert git(home.root, "log", "--format=%s").strip() == "2026-10-13 session"

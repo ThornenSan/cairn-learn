@@ -59,5 +59,5 @@ Save with `cairn.py` (`saving.md`):
 2. `update-project <s> <id> --log "what was done, hints up to level N" --hints <highest level used today>`, plus one `--tick "<step>"` call per finished checklist step.
 3. `write-session-log <s> --skill project …`: Reviews (defence only), New concept "none", Exercises (the project link, progress, hints used).
 4. `update-profile <s>`: `--scaffold` if it changed; the handoff (`--stopped-at` the project step, `--start-with` the next checklist item); `--current-level` only if it changed.
-5. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` on finish.
+5. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` on finish. Then `backup <s> --skill project` (`saving.md`).
 6. **Show what moved:** checklist progress; on finish 🎉 the project, the defence result and the new scaffold level. 💪 one specific thing the learner did well. End with the dashboard line (`skills/learn/style.md`).

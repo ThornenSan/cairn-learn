@@ -30,4 +30,4 @@ EOF
 | concepts whose latest review failed | `concepts <s> --last-failed` |
 | project records | `projects <s> [--status active\|done\|dropped] [--milestone n.m]` |
 
-**Then, always:** `render_roadmap.py <s>`, then `validate.py <s>`; fix every error and re-run until `OK`. Then `dashboard.py`.
+**Then, always:** `render_roadmap.py <s>`, then `validate.py <s>`; fix every error and re-run until `OK`. Then `dashboard.py`. Last, `backup <s> --skill <skill>`: it commits (and pushes) the data folder if the learner made it a git repo, and otherwise does nothing. It never fails the session; if it prints a WARN, tell the learner in one line.

@@ -69,6 +69,13 @@ def init() -> str:
 
 
 @tool
+def backup(subject: str | None = None, skill: str | None = None, date: str | None = None) -> str:
+    """Commit (and push, if it has a remote) the data folder when the learner made it a git repo;
+    otherwise does nothing. Never fails the session: read any WARN to the learner."""
+    return cairn.backup(subject, skill, _day(date))
+
+
+@tool
 def due(subject: str | None = None, summary: bool = False, limit: int | None = None,
         date: str | None = None) -> str:
     """Due concepts, most urgent first (one subject, or all active ones when subject is omitted).

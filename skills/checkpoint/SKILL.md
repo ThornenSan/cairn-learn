@@ -59,5 +59,5 @@ Save with `cairn.py` (`saving.md`):
 3. `add-mistake` / `fix-mistake` in the affected notes, as in `learn`'s wrap-up.
 4. `write-session-log <s> --skill checkpoint …`: the questions, the answers verbatim, the verdicts and the tally under Answers.
 5. `update-profile <s>` with `--current-level` and the handoff. On a pass, the handoff points to the next milestone.
-6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` if this session changed any concept's `status` or wrote a milestone `Result:` line.
+6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` if this session changed any concept's `status` or wrote a milestone `Result:` line. Then `backup <s> --skill checkpoint` (`saving.md`).
 7. **Show the result:** on a pass, 🎉 the milestone, the score, and 💪 the best answer. On a fail, the score, the nodes to review, and when to retry. End with the dashboard line (`skills/learn/style.md`).

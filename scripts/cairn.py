@@ -3,7 +3,7 @@
 
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
-Data folder: home, init, migrate, rebuild
+Data folder: home, init, migrate, rebuild, backup
 Find:        concepts, projects   (read-only; print absolute paths)
 Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
 Sessions:    write-session-log, update-profile
@@ -18,8 +18,10 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import difflib
+import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -113,6 +115,47 @@ def init() -> Path:
         if not target.exists():
             shutil.copy(CODE_ROOT / "templates" / f"{name}.gitignore", target)
     return home
+
+
+def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
+    """Commit the data folder, and push it if it has a remote. Opt-in: only when the learner made
+    the data folder a git repo. Never creates repos, never pulls, never raises: a failed push stays
+    committed locally and goes out with the next backup."""
+    home = data_home()
+    if home == CODE_ROOT:
+        return "backup: off (the data is still inside the system repo; run migrate first)"
+    if not shutil.which("git"):
+        return "backup: off (git is not installed)"
+    # no password prompts and a time limit, so an agent is never left waiting
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
+
+    def git(*args: str) -> subprocess.CompletedProcess:
+        try:
+            return subprocess.run(["git", "-C", str(home), *args], capture_output=True, text=True,
+                                  env=env, timeout=60)
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(args, 1, "", "timed out after 60 s")
+
+    top = git("rev-parse", "--show-toplevel")
+    if top.returncode or Path(top.stdout.strip()).resolve() != home:
+        return f"backup: off ({home} is not a git repo; `git init` there to turn backups on)"
+    git("add", "-A")
+    if git("diff", "--cached", "--quiet").returncode == 0:
+        return "backup: nothing new"
+    msg = f"{day} {skill or 'session'}" + (f" ({subject})" if subject else "")
+    commit = git("commit", "-q", "-m", msg)
+    if commit.returncode:
+        return f"backup: WARN commit failed: {(commit.stderr or commit.stdout).strip()}"
+    remotes = git("remote").stdout.split()
+    if not remotes:
+        return f"backup: committed '{msg}' (no remote, so local only)"
+    upstream = git("rev-parse", "--abbrev-ref", "@{u}").returncode == 0
+    push = git("push", "-q") if upstream else git("push", "-q", "-u", remotes[0], "HEAD")
+    if push.returncode:
+        return (f"backup: committed '{msg}' locally; WARN push failed ({push.stderr.strip()}); "
+                "it goes out with the next backup")
+    return f"backup: committed and pushed '{msg}'"
 
 
 def migrate(dest: Path) -> list[str]:
@@ -453,6 +496,9 @@ def main(argv: list[str] | None = None) -> int:
     cmd("init", "create the data folder", subject=False, date=False)
     p = cmd("migrate", "copy vault/, code/, config.yaml out of the repo", subject=False, date=False)
     p.add_argument("--to", type=Path, default=DEFAULT_HOME, help=f"default: {DEFAULT_HOME}")
+    p = cmd("backup", "commit (and push) the data folder if it is a git repo", subject=False)
+    p.add_argument("subject", nargs="?")
+    p.add_argument("--skill", choices=sorted(SKILLS))
     p = cmd("rebuild", "recompute review fields from reviews.jsonl", date=False)
     p.add_argument("--check", action="store_true", help="report differences; write nothing")
 
@@ -530,6 +576,8 @@ def main(argv: list[str] | None = None) -> int:
             out = f"copied {', '.join(copied)} to {a.to}; the originals in {CODE_ROOT} are untouched"
             if a.to.expanduser().resolve() != DEFAULT_HOME:
                 out += f"\nset CAIRN_HOME={a.to.expanduser().resolve()} so the scripts use it"
+        elif a.cmd == "backup":
+            out = backup(a.subject, a.skill, day)
         elif a.cmd == "rebuild":
             changed = rebuild(subject_dir(a.subject), write=not a.check)
             verb = "differ from the log" if a.check else "rebuilt"

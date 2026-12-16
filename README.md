@@ -39,7 +39,7 @@ Your progress dashboard is `~/CairnLearn/vault/dashboard.html`. The Overview sho
 ## Privacy: your data stays out of this repo
 
 - Your learning data lives in your data folder, `~/CairnLearn` (`vault/`, `code/`, and personal settings in `config.yaml`), never in this repo, so updating Cairn never touches it. Coming from an older clone with `vault/` inside the repo? `scripts/cairn.py migrate` copies it out.
-- For backup and history, run `git init` inside `~/CairnLearn` and push it to your own **private** remote (add `vault/dashboard.html` to its `.gitignore`).
+- **Backup (optional).** Run `git init` inside `~/CairnLearn` (and add your own **private** remote if you want an off-site copy). From then on every session ends with a commit, and a push when there's a remote. Without a repo, nothing happens. Cairn never creates repos or remotes for you, and a failed push only warns: the commit goes out with the next one.
 - **Don't fork this repo to store your data.** Forks of public GitHub repos are public.
 
 ## Configuration

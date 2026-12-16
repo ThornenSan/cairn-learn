@@ -31,7 +31,7 @@ async def test_tools_cover_every_cli_write(home):
     assert {"home", "due", "validate", "dashboard", "render_roadmap", "concepts", "projects",
             "rebuild", "record_review", "set_status", "add_mistake", "fix_mistake", "save_explanation",
             "write_session_log", "update_profile", "record_result", "roadmap_change",
-            "create_project", "update_project", "finish_project", "init"} <= names
+            "create_project", "update_project", "finish_project", "init", "backup"} <= names
 
 
 async def test_a_wrap_up_through_mcp(home):
