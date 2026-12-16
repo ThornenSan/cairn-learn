@@ -839,7 +839,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 
 **Phase 4 — Visuals and exams**
 - Dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
-- Dashboard v1 built 2026-12-01 as a generated HTML page, not Bases: `scripts/dashboard.py` → `vault/dashboard.html`. See `docs/superpowers/specs/2026-12-01-dashboard-design.md`. Calibration and weekly summary wait for an append-only review log.
+- Dashboard v1 built 2026-12-01 as a generated HTML page, not Bases: `scripts/dashboard.py` → `vault/dashboard.html`. See `docs/superpowers/specs/2026-12-01-dashboard-design.md`. Built 2026-12-16 from `reviews.jsonl`: a "Your week" panel (sessions, reviews, pass rate, new concepts, each against last week), "How sure vs how right" (share of reviews passed at each confidence level, and how often the learner felt sure and was wrong), an exam history panel, and the stage's exam line under the trail ("Ready for its stage exam" when all its milestones are passed).
 - `roadmap.canvas` dropped 2026-12-01: the dashboard's Roadmap page (foldable stages, a detail panel per concept, search and status filters) already shows the whole roadmap with live status, so a canvas would be a second visual of the same data to keep in sync. `roadmap.md` stays the source of truth. Prerequisite arrows, the one thing a canvas would add, can come to the dashboard if needed.
 - `/exam` (stage, final). Built 2026-12-16 with `cairn.py record-exam` and the report template, tested on `make_demo.py` data rather than two weeks of real use (owner's call).
 

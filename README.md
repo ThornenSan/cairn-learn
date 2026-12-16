@@ -2,7 +2,7 @@
 
 A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. A generated dashboard in your browser shows your progress, roadmap and notes.
 
-> **Status: early (Phase 3).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic), `project` (build something real with what you learned) and `checkpoint` (prove a milestone by quiz, teach-back or project; test out of a milestone; change the roadmap or your goal). A progress dashboard is built after every session. Exams and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
+> **Status: early (Phase 4).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic), `project` (build something real with what you learned), `checkpoint` (prove a milestone by quiz, teach-back or project; test out of a milestone; change the roadmap or your goal) and `exam` (stage and final exams). A progress dashboard is built after every session, with a weekly summary and how well your confidence matches your results. Extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
 
 ## Requirements
 

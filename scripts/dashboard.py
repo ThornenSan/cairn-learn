@@ -22,6 +22,7 @@ from pathlib import Path
 from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, data_home,
                           subjects_dir, today)
 from due import due_items, subject_status
+from record_review import LOG_NAME, read_log
 from render_roadmap import NODE_RE
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "dashboard.html"
@@ -226,6 +227,45 @@ def project_data(subject_dir: Path, stages: list[dict], profile_fm: dict, goal_t
             "items": items, "ready": ready}
 
 
+def review_stats(subject_dir: Path, day: dt.date) -> dict:
+    """From reviews.jsonl: this week vs last week, and how often each confidence level was right."""
+    try:
+        events = [e for e in read_log(subject_dir / LOG_NAME) if e.get("type") == "review"]
+    except (ValueError, KeyError):  # a broken log is validate's job to report
+        events = []
+    first = {}
+    for e in events:
+        first.setdefault(e["concept"], e["date"])
+
+    def week(end: dt.date) -> dict:
+        lo, hi = (end - dt.timedelta(days=6)).isoformat(), end.isoformat()
+        here = [e for e in events if lo <= e["date"] <= hi]
+        sessions = sum(lo <= m[1] <= hi for p in (subject_dir / "sessions").glob("*.md")
+                       if (m := SESSION_RE.match(p.name)))
+        return {"reviews": len(here), "passed": sum(e["rating"] >= 2 for e in here), "sessions": sessions,
+                "started": sum(lo <= d <= hi for d in first.values())}
+
+    calibration = []
+    for level in (1, 2, 3, 4):
+        rated = [e for e in events if e.get("confidence") == level]
+        calibration.append({"confidence": level, "n": len(rated), "right": sum(e["rating"] >= 2 for e in rated)})
+    return {"week": week(day), "last_week": week(day - dt.timedelta(days=7)), "calibration": calibration,
+            "confident_wrong": sum((e.get("confidence") or 0) >= 3 and e["rating"] == 1 for e in events)}
+
+
+def exam_history(subject_dir: Path) -> list[dict]:
+    """Exam reports (§5.7), newest first."""
+    out = []
+    for path in sorted((subject_dir / "exams").glob("*.md"), reverse=True):
+        try:
+            fm = read_note(path)[0]
+        except (OSError, FrontmatterError):
+            continue
+        out.append({"date": _iso(fm.get("date")), "type": fm.get("type"), "stage": fm.get("stage"),
+                    "score": fm.get("score"), "passed": fm.get("passed") is True})
+    return out
+
+
 def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
     try:
         profile_fm, profile_body = read_note(subject_dir / "_profile.md")
@@ -266,6 +306,7 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
             "due_today": len(due_items(subject_dir, day)), "here": here, "stages": stages,
             "mistakes_open": mistakes[:MAX_MISTAKES], "mistakes_fixed": fixed,
             "started": sum(n["status"] != "new" for n in nodes), "total": len(nodes),
+            "stats": review_stats(subject_dir, day), "exams": exam_history(subject_dir),
             "forecast": [{"date": d.isoformat(), "count": c} for d, c in forecast.items()]}
 
 

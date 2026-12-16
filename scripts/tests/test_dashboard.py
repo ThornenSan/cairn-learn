@@ -292,3 +292,26 @@ def test_project_details_and_capstone(vault):
                                  {"done": True, "text": "test"}]
     assert item["log"] == ["2026-10-20: started"] and item["defence"] == "Q1 why?"
     assert P["capstone"] == "a dotfiles syncer"
+
+
+def test_review_stats_week_and_calibration(vault, monkeypatch):
+    import cairn
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
+    day = dt.date(2026, 10, 20)
+    cairn.record_review("rust", "rust-ownership", 3, day - dt.timedelta(days=9), 2)   # last week
+    cairn.record_review("rust", "rust-ownership", 1, day - dt.timedelta(days=2), 4)   # sure and wrong
+    cairn.record_review("rust", "rust-variables", 4, day, 4)
+    st = subject_data(vault.subject, day, "obsidian")["stats"]
+    assert (st["week"]["reviews"], st["week"]["passed"], st["last_week"]["reviews"]) == (2, 1, 1)
+    assert st["week"]["started"] == 1 and st["last_week"]["started"] == 1
+    assert st["calibration"][3] == {"confidence": 4, "n": 2, "right": 1} and st["confident_wrong"] == 1
+
+
+def test_exam_history_newest_first(vault, monkeypatch):
+    import cairn
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
+    text = "".join(f"## {h}\nx\n\n" for h in cairn.EXAM_SECTIONS)
+    cairn.record_exam("rust", "stage", 65, text, dt.date(2026, 11, 1), stage=1)
+    cairn.record_exam("rust", "stage", 84, text, dt.date(2026, 11, 8), stage=1)
+    exams = subject_data(vault.subject, dt.date(2026, 11, 9), "obsidian")["exams"]
+    assert [(e["date"], e["score"], e["passed"]) for e in exams] == [("2026-11-08", 84, True), ("2026-11-01", 65, False)]

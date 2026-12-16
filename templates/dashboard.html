@@ -281,6 +281,32 @@
     html += `<p style="margin:12px 0 0"><button class="chip" data-view="projects">See all projects →</button></p>`;
     return html;
   }
+  const examLine = st => !st.exam ? "" : st.exam === "—" && st.milestones.length && st.milestones.every(m => m.result.startsWith("passed"))
+    ? `<p class="proof"><span class="ready">Ready for its stage exam</span></p>` : `<p class="proof">Stage exam: ${esc(st.exam)}</p>`;
+  const pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : "—";
+  function weekPanel(s) {
+    const w = s.stats.week, lw = s.stats.last_week;
+    const vs = (a, b) => a === b ? "same as last week" : `${a > b ? "▲" : "▼"} ${Math.abs(a - b)} vs last week`;
+    return `<section class="panel"><h2>Your week</h2><div class="tiles">
+      <div class="tile"><b>${w.sessions}</b><span>sessions · ${vs(w.sessions, lw.sessions)}</span></div>
+      <div class="tile"><b>${w.reviews}</b><span>reviews · ${vs(w.reviews, lw.reviews)}</span></div>
+      <div class="tile"><b>${pct(w.passed, w.reviews)}</b><span>reviews passed · last week ${pct(lw.passed, lw.reviews)}</span></div>
+      <div class="tile"><b>${w.started}</b><span>new concepts · last week ${lw.started}</span></div></div></section>`;
+  }
+  function calibrationPanel(s) {
+    const rows = s.stats.calibration.filter(c => c.n);
+    if (!rows.length) return `<section class="panel"><h2>How sure vs how right</h2><p class="empty">No rated confidence yet.</p></section>`;
+    return `<section class="panel"><h2>How sure vs how right</h2>
+      ${rows.map(c => `<div class="ms-head"><b>Felt ${c.confidence}/4 sure</b><span>right ${pct(c.right, c.n)} of ${plural(c.n, "time")}</span></div>
+        <div class="bar" role="img" aria-label="right ${pct(c.right, c.n)}"><i style="width:${c.right / c.n * 100}%;background:var(--known)"></i></div>`).join("")}
+      <p class="small">${s.stats.confident_wrong ? `${plural(s.stats.confident_wrong, "time")} you felt sure (3–4) and were wrong: those answers are worth a second look.` : "When you felt sure, you were right."}</p></section>`;
+  }
+  function examsPanel(s) {
+    if (!s.exams.length) return "";
+    const label = e => e.type === "stage" ? `Stage ${e.stage} exam` : e.type === "final" ? "Final exam" : esc(e.type);
+    return `<section class="panel" style="margin-top:16px"><h2>Exams</h2>
+      ${s.exams.map(e => `<div class="ms-head"><b>${label(e)}</b><span>${esc(e.date)} · ${e.score}% · ${e.passed ? "passed" : "below the bar"}</span></div>`).join("")}</section>`;
+  }
   const proofLine = m => m.ready ? `<span class="ready">Ready for its ${esc(m.proof)} checkpoint</span>`
     : `Proof: ${esc(m.proof)} · ${esc(m.result)}`;
 
@@ -355,12 +381,15 @@
         <div class="trail">${trail}</div>
         <p class="trail-key">Stone width: wide = core · medium = working · narrow = optional</p>
         ${milestones}
+        ${stage ? examLine(stage) : ""}
         <div class="legend">${LEGEND}<span>· click a concept for details</span></div>
       </section>
       <section class="panel" style="margin-top:16px">
         <h2>Projects</h2>
         ${projectsPanel(s)}
       </section>
+      <div class="grid g2" style="margin-top:16px">${weekPanel(s)}${calibrationPanel(s)}</div>
+      ${examsPanel(s)}
       <section class="panel watch" style="margin-top:16px">
         <h2>Watch out for</h2>
         ${mistakes}
