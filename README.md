@@ -29,7 +29,7 @@ mkdir -p ~/CairnLearn && cd ~/CairnLearn
 claude plugin install cairn@cairn-learn --scope project   # after the marketplace add above
 ```
 
-Either way, starting Claude Code in `~/CairnLearn` is smoothest: your notes and exercises are in the session's folder.
+Either way, starting Claude Code in `~/CairnLearn` is smoothest: your notes and exercises are in the session's folder. It also hides Claude Code's prompt suggestions (the gray text that predicts your next message, and so gives away quiz answers): the data folder's `.claude/settings.json` and `.vscode/settings.json` turn them off. If you study from another folder, turn them off yourself: **Prompt suggestions** in `/config`, or `claudeCode.promptSuggestions` in VS Code's settings.
 
 **Any agent (clone).**
 

@@ -72,6 +72,21 @@ def test_init_creates_the_data_folder(tmp_path, monkeypatch):
     monkeypatch.setenv("CAIRN_HOME", str(tmp_path / "h"))
     home = cairn.init()
     assert (home / "vault" / "subjects").is_dir() and (home / "code" / ".gitignore").is_file()
+    assert json.loads((home / ".claude/settings.json").read_text()) == {"promptSuggestionEnabled": False}
+    assert json.loads((home / ".vscode/settings.json").read_text()) == {"claudeCode.promptSuggestions": False}
+
+
+def test_init_keeps_the_learners_own_settings(tmp_path, monkeypatch):
+    home = tmp_path / "h"
+    monkeypatch.setenv("CAIRN_HOME", str(home))
+    (home / ".claude").mkdir(parents=True)
+    (home / ".claude/settings.json").write_text('{"enabledPlugins": {"cairn@x": true}, "promptSuggestionEnabled": true}')
+    (home / ".vscode").mkdir()
+    (home / ".vscode/settings.json").write_text("{ // a comment makes this unparseable JSON\n}")
+    cairn.init()
+    assert json.loads((home / ".claude/settings.json").read_text()) == {
+        "enabledPlugins": {"cairn@x": True}, "promptSuggestionEnabled": True}
+    assert "a comment" in (home / ".vscode/settings.json").read_text()  # left alone
 
 
 # ---------- review log ----------

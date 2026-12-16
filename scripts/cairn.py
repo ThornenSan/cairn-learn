@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import difflib
+import json
 import os
 import re
 import shutil
@@ -106,6 +107,25 @@ def home() -> str:
     return f"data={data_home()}\nsystem={CODE_ROOT}"
 
 
+# Claude Code's prompt suggestions predict the learner's next message, which gives away quiz
+# answers. Off in sessions started in the data folder (terminal and VS Code panel).
+NO_SUGGESTIONS = {".claude/settings.json": ("promptSuggestionEnabled", False),
+                  ".vscode/settings.json": ("claudeCode.promptSuggestions", False)}
+
+
+def _default_setting(path: Path, key: str, value) -> None:
+    """Add key to a JSON settings file unless it is already set; never rewrite a file we can't parse."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return
+    if not isinstance(data, dict) or key in data:
+        return
+    data[key] = value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def init() -> Path:
     home = data_home()
     (home / "vault" / "subjects").mkdir(parents=True, exist_ok=True)
@@ -114,6 +134,9 @@ def init() -> Path:
         target = home / name / ".gitignore"
         if not target.exists():
             shutil.copy(CODE_ROOT / "templates" / f"{name}.gitignore", target)
+    if home != CODE_ROOT:  # never add these to the system repo (data not migrated yet)
+        for rel, (key, value) in NO_SUGGESTIONS.items():
+            _default_setting(home / rel, key, value)
     return home
 
 
