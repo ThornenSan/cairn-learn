@@ -5,7 +5,7 @@ description: Run a Cairn Learn review session - no new material, just retrieval 
 
 # Review: retrieval practice, no new material
 
-Arguments: subject `<s>` or `all`, an optional topic, an optional duration. Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save everything per `skills/learn/saving.md`. Grade, hint and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
+Arguments: subject `<s>` or `all`, an optional topic, an optional duration. Find the folders, run tools and scripts, and save everything per `skills/learn/saving.md`. Grade, hint and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
 **Never teach a new concept here.** If the learner wants to move on, suggest `learn`.
 

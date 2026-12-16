@@ -1,0 +1,14 @@
+{
+  "name": "cairn-learn",
+  "description": "Cairn Learn, a subject-agnostic learning system for coding agents.",
+  "owner": {
+    "name": "Cairn Learn"
+  },
+  "plugins": [
+    {
+      "name": "cairn",
+      "source": "./",
+      "description": "Learn any subject with an AI coach; progress saved as plain Markdown you own."
+    }
+  ]
+}

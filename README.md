@@ -2,36 +2,49 @@
 
 A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. A generated dashboard in your browser shows your progress, roadmap and notes.
 
-> **Status: early (Phase 2).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic) and `checkpoint` (milestone quiz, or test out of a milestone). A progress dashboard (`vault/dashboard.html`) is built after every session. Other proof types, exams and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
+> **Status: early (Phase 2).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic) and `checkpoint` (milestone quiz, or test out of a milestone). `project` (build something real with what you learned) works too. A progress dashboard is built after every session. Other proof types, exams and extensions are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
 
 ## Requirements
 
 - An AI coding agent that supports [Agent Skills](https://agentskills.io): Claude Code or Codex
-- Python 3.11+
+- [uv](https://docs.astral.sh/uv/) (runs the MCP server; it installs Python and the dependencies itself), or Python 3.11+ for the CLI only
 - VS Code (recommended: coding exercises, and where the dashboard opens notes)
 - [Obsidian](https://obsidian.md) (optional: an alternative note viewer that renders math and diagrams)
 
 ## Quickstart
 
+**Claude Code (plugin).** In any Claude Code session:
+
+```
+/plugin marketplace add <owner>/cairn-learn
+/plugin install cairn@cairn-learn
+```
+
+The plugin brings the skills (`/cairn:learn`, …) and the `cairn` MCP server, which saves your progress. Your data goes to `~/CairnLearn` (set `CAIRN_HOME` to use another folder). Start Claude Code in any folder.
+
+**Any agent (clone).**
+
 ```sh
 git clone <this repo URL> ~/cairn-learn   # clone, don't fork (see Privacy)
 cd ~/cairn-learn
-scripts/init.sh
+scripts/init.sh                           # creates ~/CairnLearn, your data folder
 ```
 
-Then start your agent in `~/cairn-learn`, and say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
+Then start your agent in `~/cairn-learn`. To give an agent the MCP tools too, add this server to its MCP config: command `uv`, arguments `run --quiet /path/to/cairn-learn/scripts/mcp_server.py`. Without them, the skills use the CLI (`scripts/cairn.py`).
 
-Your progress dashboard is `vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code; set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `vault/` as an Obsidian vault first). If `vault/` is its own git repo, add `dashboard.html` to `vault/.gitignore`.
+Then say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
+
+Your progress dashboard is `~/CairnLearn/vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code; set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `~/CairnLearn/vault/` as an Obsidian vault first).
 
 ## Privacy: your data stays out of this repo
 
-- Your learning data lives in `vault/` and `code/`, and personal settings in `config.yaml`. All three are gitignored here, so `git pull` updates the system without touching your data.
-- For backup and history, run `git init` inside `vault/` (and optionally `code/`) and push each to your own **private** remote.
+- Your learning data lives in your data folder, `~/CairnLearn` (`vault/`, `code/`, and personal settings in `config.yaml`), never in this repo, so updating Cairn never touches it. Coming from an older clone with `vault/` inside the repo? `scripts/cairn.py migrate` copies it out.
+- For backup and history, run `git init` inside `~/CairnLearn` and push it to your own **private** remote (add `vault/dashboard.html` to its `.gitignore`).
 - **Don't fork this repo to store your data.** Forks of public GitHub repos are public.
 
 ## Configuration
 
-Defaults are in `config.default.yaml`. To change a setting, create `config.yaml` with only the keys you want to change, e.g.:
+Defaults are in `config.default.yaml`. To change a setting, create `~/CairnLearn/config.yaml` with only the keys you want to change, e.g.:
 
 ```yaml
 mastery:
@@ -42,7 +55,8 @@ mastery:
 
 | Agent | Instructions | Skills | Status |
 |---|---|---|---|
-| Claude Code | `AGENTS.md` (2.1.277 or later) | `.claude/skills` → `skills/` | in use |
+| Claude Code, plugin | none needed | from the plugin | MCP server connects; skills not yet run for real |
+| Claude Code, clone | `AGENTS.md` (2.1.277 or later) | `.claude/skills` → `skills/` | in use |
 | Codex | `AGENTS.md` | `.agents/skills` → `skills/` | linked, not yet tested |
 
 ## Development

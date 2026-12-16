@@ -5,7 +5,7 @@ description: Run a Cairn Learn milestone proof - a quiz that checks a finished m
 
 # Checkpoint: milestone proof
 
-Arguments: subject `<s>` and an optional milestone (default: the earliest milestone whose `Result:` is `—`). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save everything per `skills/learn/saving.md`. Grade and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
+Arguments: subject `<s>` and an optional milestone (default: the earliest milestone whose `Result:` is `—`). Find the folders, run tools and scripts, and save everything per `skills/learn/saving.md`. Grade and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
 **Built so far: the `quiz` and `project` proofs and the test-out.** For `teach-back` proofs, roadmap changes or goal changes, say they're not built yet and stop. To skip a single node, use `learn`'s fast lane.
 

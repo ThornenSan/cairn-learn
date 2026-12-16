@@ -5,7 +5,7 @@ description: Start a new subject in Cairn Learn - interview the learner about th
 
 # Assess: start a new subject
 
-Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`), both inside the data folder. Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save per `skills/learn/saving.md`; if the folder `cairn.py home` prints doesn't exist yet, run `cairn.py init`.
+Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`), both inside the data folder. Find the folders, run tools and scripts, and save per `skills/learn/saving.md`; if the `data=` folder that `home` prints doesn't exist yet, run `init`.
 
 **Read only:** `vault/_learner.md` (if present), the subject folder (if it exists), the templates in `templates/`, `skills/learn/grading.md`, and `skills/learn/style.md` (format every message per it). If the subject folder already has a roadmap, stop and tell the learner the subject exists.
 

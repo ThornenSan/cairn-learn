@@ -5,7 +5,7 @@ description: Run a Cairn Learn study session for a subject - warm-up reviews, on
 
 # Learn: main study session
 
-Arguments: subject `<s>` and an optional duration. The default duration comes from `vault/_learner.md`, or else `session.default_minutes` from `config.default.yaml` (overridden by `config.yaml` if it exists). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save everything per `skills/learn/saving.md`. Grade, hint and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
+Arguments: subject `<s>` and an optional duration. The default duration comes from `vault/_learner.md`, or else `session.default_minutes` from `config.default.yaml` (overridden by `config.yaml` if it exists). Find the folders, run tools and scripts, and save everything per `skills/learn/saving.md`. Grade, hint and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
 **Read only:**
 - `vault/_learner.md`

@@ -1027,6 +1027,8 @@ Skills shrink to teaching: what to ask, how to grade, when to move on. This repl
 
 **A. Local (default).** One-line install of the package (e.g. `uvx cairn-learn` or `pipx install cairn-learn`); `cairn init` creates `~/CairnLearn`. For Claude Code a plugin bundles the skills and the MCP configuration; other agents get an MCP config snippet plus the skills folder. Works from any folder, offline, no account.
 
+  *Built (2026-12-16):* the repo is the Claude Code plugin and its own marketplace (`.claude-plugin/plugin.json` with the MCP server inline, so a root `.mcp.json` doesn't double as project config; `.claude-plugin/marketplace.json` with `source: "./"`). Install: `/plugin marketplace add <owner>/cairn-learn`, then `/plugin install cairn@cairn-learn`. The server is `scripts/mcp_server.py` (MCP Python SDK v2, `MCPServer`, stdio), launched as `uv run --quiet ${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py`; its dependencies are declared inline (PEP 723), so `uv` installs them and Python itself. No PyPI package yet: `uv` is the one requirement. Other agents: the same command in their MCP config (README). Tools: every `cairn.py` command (underscored), plus `due`, `render_roadmap`, `validate`, `dashboard` and `init`; expected failures come back as tool errors the model can read. `home` prints both folders, `data=` and `system=` (skills, templates), because an installed plugin has no repo root. Skills name each step once in `skills/learn/saving.md`, which maps the commands to tools and falls back to the CLI.
+
 **B. Remote through GitHub storage (recommended for phone access).** The data folder is the learner's **private GitHub repository**.
 - On each computer: a normal clone, used by the local server, Obsidian and the code workspace.
 - For the phone: the same package in HTTP mode, deployed once from a template to a small serverless or free-tier host. It has no disk of its own: it reads and writes the repository through the GitHub API, one commit per session wrap-up. "Log in with GitHub" is both the connector login and the permission to the repository (scoped to that one repository).
@@ -1055,7 +1057,7 @@ Reviews (`/review`, due and topic mode), quizzes, explain-backs, checkpoint quiz
 ### 21.10 Build order
 
 1. **Distribution foundations** (before the public release, because they change where data lives): the separate data folder with a migration command; the review log with `rebuild`; core-library functions for every write in §21.5, with a CLI; skills switched to them and trimmed.
-2. **Local MCP server and packaging:** stdio server over the core library; the Claude Code plugin; setup notes for other agents. Then the public release (§19.5).
+2. **Local MCP server and packaging:** stdio server over the core library; the Claude Code plugin; setup notes for other agents. Then the public release (§19.5). *Built 2026-12-16 (§21.6 A); first real session through the plugin still to come.*
 3. **Later, if wanted:** remote HTTP mode with GitHub storage and a deploy template (B); self-hosting notes (C).
 
 ### 21.11 Open questions

@@ -1,10 +1,10 @@
-# Saving progress with cairn.py
+# Saving progress
 
-Run every command from the repo root as `.venv/bin/python scripts/cairn.py <command>`; `-h` shows the options.
+**Tools or CLI.** If you have the Cairn MCP tools (the `cairn` plugin), use them: each command below is a tool of the same name with `_` for `-` (`record_review`, `set_status`, …), its options are arguments, and stdin text is the `text` argument (`new_roadmap` for `roadmap_change`). The scripts are tools too: `due.py` → `due`, `render_roadmap.py` → `render_roadmap`, `validate.py` → `validate`, `dashboard.py` → `dashboard`. Without the tools, run them from the system folder: `.venv/bin/python scripts/cairn.py <command>` (`-h` shows the options) and `.venv/bin/python scripts/<name>.py`.
 
-**Data folder.** The learner's files live outside the repo. Run `cairn.py home` once at the start: every `vault/…` and `code/…` path in the skills is inside the folder it prints. Lookups (`due.py`, `concepts`, `projects`) print full paths.
+**Folders.** Run `home` once at the start. It prints `data=`, the learner's files (every `vault/…` and `code/…` path in the skills), and `system=`, Cairn itself (`skills/…`, `templates/…`, `config.default.yaml`, `docs/…`). Lookups (`due`, `concepts`, `projects`) print full paths.
 
-**Save state only through these commands.** Never hand-edit concept frontmatter, "My explanation", "My mistakes", session logs, the profile's frontmatter, Current level or handoff, milestone results, or a project record's frontmatter, Checklist, Log, Defence or Result. If a command refuses, its message says why: fix the input; don't edit around it. Long text goes on stdin, verbatim:
+**Save state only through these commands.** Never hand-edit concept frontmatter, "My explanation", "My mistakes", session logs, the profile's frontmatter, Current level or handoff, milestone results, or a project record's frontmatter, Checklist, Log, Defence or Result. If a command refuses, its message says why: fix the input; don't edit around it. Long text is passed verbatim (with the CLI, on stdin):
 
 ```sh
 .venv/bin/python scripts/cairn.py save-explanation rust rust-ownership <<'EOF'
