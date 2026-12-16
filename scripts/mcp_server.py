@@ -196,7 +196,8 @@ def record_result(subject: str, milestone: str, score: int | None = None, date: 
 def roadmap_change(subject: str, new_roadmap: str, note: str, apply: bool = False,
                    date: str | None = None) -> str:
     """Show the diff for a new roadmap.md; apply=True (after the learner approves) writes it with
-    the version bumped and the changelog line `note`."""
+    the version bumped and the changelog line `note`, and copies node depth, stage and milestone
+    into the concept notes. Refuses dropped results, removed taught nodes, and nodes without a note."""
     return cairn.roadmap_change(subject, new_roadmap, note, _day(date), apply)
 
 

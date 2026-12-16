@@ -230,6 +230,32 @@ def test_roadmap_change_preview_apply_and_result_guard(home):
     assert r.returncode == 1 and "results are permanent" in r.stderr
 
 
+def test_roadmap_change_syncs_notes_and_keeps_progress(home):
+    old = home.roadmap.read_text()
+    # move rust-ownership to 1.2 as working, add a prerequisite, remove untaught rust-macros
+    new = (old.replace("- [ ] [[rust-ownership]] · core · learning\n", "")
+              .replace("- [ ] [[rust-macros]] · optional · new · resource: [The Book ch. 19]"
+                       "(https://doc.rust-lang.org/book/ch19-06-macros.html)",
+                       "- [ ] [[rust-ownership]] · working · learning\n- [ ] [[rust-stack]] · core · new"))
+    r = home.run("cairn.py", "roadmap-change", "rust", "--note", "x", "--apply", input=new)
+    assert r.returncode == 1 and "rust-stack" in r.stderr and home.roadmap.read_text() == old
+
+    home.write_concept("rust-stack", milestone="1.2-extras")
+    preview = ok(home, "roadmap-change", "rust", "--note", "x", input=new)
+    assert "concept note rust-ownership: depth → working, milestone → 1.2-extras" in preview
+    assert "concept note rust-macros: note deleted" in preview and home.concept("rust-macros").exists()
+
+    ok(home, "roadmap-change", "rust", "--note", "reshape 1.2", "--apply", input=new)
+    assert (fm(home, "rust-ownership")["depth"], fm(home, "rust-ownership")["milestone"]) == ("working", "1.2-extras")
+    assert fm(home, "rust-ownership")["stage"] == "1-foundations"  # same number: assess's slug kept
+    assert not home.concept("rust-macros").exists()
+    validate_ok(home)
+
+    gone = home.roadmap.read_text().replace("- [ ] [[rust-ownership]] · working · learning\n", "")
+    r = home.run("cairn.py", "roadmap-change", "rust", "--note", "x", "--apply", input=gone)
+    assert r.returncode == 1 and "rust-ownership (learning)" in r.stderr
+
+
 # ---------- projects ----------
 
 BRIEF = """## Brief

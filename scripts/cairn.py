@@ -38,6 +38,8 @@ STATUS_MOVES = {("new", "learning"), ("learning", "known"), ("new", "tested-out"
                 ("learning", "tested-out"), ("known", "tested-out")}
 PROJECT_ORDER = ["Brief", "Acceptance criteria", "Checklist", "Work", "Log", "Defence", "Result"]
 RESULT_LINE_RE = re.compile(r"^(Proof: .* · Result: (?!—).+|Exam: (?!—).+)$", re.MULTILINE)
+STAGE_RE = re.compile(r"^## Stage (\d+): (.+)$")
+MILESTONE_RE = re.compile(r"^### Milestone (\d+\.\d+): (.+)$")
 
 
 class CairnError(ValueError):
@@ -374,9 +376,44 @@ def record_result(subject: str, milestone: str, day: dt.date, score: int | None)
     return f"{subject}: milestone {milestone} {result}"
 
 
+def roadmap_nodes(text: str) -> dict[str, dict]:
+    """id -> depth, stage and milestone ('<n>-<slug>') of every node line in a roadmap."""
+    def slug(n: str, title: str) -> str:
+        return f"{n}-" + re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    nodes, stage, milestone = {}, None, None
+    for line in text.splitlines():
+        if m := STAGE_RE.match(line):
+            stage, milestone = slug(m[1], m[2]), None
+        elif m := MILESTONE_RE.match(line):
+            milestone = slug(m[1], m[2])
+        elif m := NODE_RE.match(line):
+            nodes[m["id"].strip()] = {"depth": m["depth"].strip(), "stage": stage, "milestone": milestone}
+    return nodes
+
+
+def _note_updates(sdir: Path, nodes: dict[str, dict]) -> dict[Path, dict]:
+    """Notes whose depth, stage or milestone the roadmap changed. A stage or milestone counts as
+    changed only when its number does, so slugs written by assess are kept."""
+    updates = {}
+    for cid, node in nodes.items():
+        path = sdir / "concepts" / f"{cid}.md"
+        fm = read_note(path)[0]
+        new = {}
+        if fm.get("depth") != node["depth"]:
+            new["depth"] = node["depth"]
+        for key in ("stage", "milestone"):
+            if node[key] and str(fm.get(key) or "").split("-")[0] != node[key].split("-")[0]:
+                new[key] = node[key]
+        if new:
+            updates[path] = new
+    return updates
+
+
 def roadmap_change(subject: str, new_text: str, note: str, day: dt.date, apply: bool) -> str:
     """A roadmap change the learner approves: shows the diff, or with apply writes it with the
-    version bumped and a changelog line. Milestone and stage results must all survive."""
+    version bumped and a changelog line, and copies each node's depth, stage and milestone into
+    its concept note. Results must all survive, a taught node can't be removed, and every node
+    needs a concept note first. A removed untaught node's note is deleted."""
     sdir = subject_dir(subject)
     path = sdir / "roadmap.md"
     old_text = path.read_text(encoding="utf-8")
@@ -388,6 +425,19 @@ def roadmap_change(subject: str, new_text: str, note: str, day: dt.date, apply: 
     lost = [l for l in RESULT_LINE_RE.findall(old_text) if l not in new_text.splitlines()]
     if lost:
         raise CairnError("results are permanent; the new roadmap drops: " + "; ".join(lost))
+    nodes = roadmap_nodes(body)
+    missing = [c for c in nodes if not (sdir / "concepts" / f"{c}.md").is_file()]
+    if missing:
+        raise CairnError("write these concept notes from templates/concept.md first: " + ", ".join(missing))
+    removed = [sdir / "concepts" / f"{c}.md" for c in roadmap_nodes(old_text) if c not in nodes]
+    removed = [p for p in removed if p.is_file()]
+    taught = [f"{p.stem} ({s})" for p in removed if (s := read_note(p)[0].get("status")) != "new"]
+    if taught:
+        raise CairnError("progress is kept: a taught node can't be removed (make it optional instead): "
+                         + ", ".join(taught))
+    updates = _note_updates(sdir, nodes)
+    notes = [f"{p.stem}: " + ", ".join(f"{k} → {v}" for k, v in u.items()) for p, u in updates.items()]
+    notes += [f"{p.stem}: note deleted (untaught, removed)" for p in removed]
     fm["version"] = int(old_fm.get("version") or 0) + 1
     entry = f"- v{fm['version']} {day}: {note}"
     body = set_section(body, "Changelog", "\n".join([entry, *bullets(get_section(body, "Changelog"))]))
@@ -395,13 +445,20 @@ def roadmap_change(subject: str, new_text: str, note: str, day: dt.date, apply: 
         preview = format_note(fm, body)
         diff = difflib.unified_diff(old_text.splitlines(keepends=True),
                                     preview.splitlines(keepends=True), "roadmap.md", "proposed")
-        return "".join(diff) + f"\n(not applied: re-run with --apply once the learner approves)"
+        return ("".join(diff) + "".join(f"\nconcept note {n}" for n in notes)
+                + "\n(not applied: re-run with --apply once the learner approves)")
     write_note(path, fm, body)
+    for note_path, changes in updates.items():
+        nfm, nbody = read_note(note_path)
+        write_note(note_path, {**nfm, **changes}, nbody)
+    for p in removed:
+        p.unlink()
     synced = sync_markers(sdir)
     path.write_text(synced.text, encoding="utf-8")
+    done = f"{subject}: roadmap v{fm['version']} written" + "".join(f"\nconcept note {n}" for n in notes)
     if synced.errors:
-        return f"{subject}: roadmap v{fm['version']} written, but: " + "; ".join(synced.errors)
-    return f"{subject}: roadmap v{fm['version']} written"
+        return done + "\nbut: " + "; ".join(synced.errors)
+    return done
 
 
 # ---------- projects ----------
