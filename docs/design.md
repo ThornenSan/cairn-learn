@@ -959,3 +959,102 @@ The public repo contains only the system: `skills/`, `extensions/`, `scripts/`, 
 | "hint" / "wrap up" | Next hint level / save everything and end now |
 
 Extensions add modes and commands; see their specs. Commands are shown in slash form; with agents that invoke skills differently, a plain request works too ("start a learn session for rust, 20 minutes").
+
+## 21. Architecture and deployment (approved 2026-12-16)
+
+> Drafted 2026-12-04, approved 2026-12-16. The planned two weeks of real use first (§14) was dropped to build sooner; real-use friction is logged as it comes. Built before the public release.
+
+### 21.1 Why
+
+Today a learner clones the repo, sets up Python, runs `init.sh`, starts the agent inside that folder, and keeps their data out of the repo by hand. That works for developers on one computer. It does not give non-developers an easy start, it does not work across devices (a phone), and correctness depends on the agent obeying long file rules (script-owned fields, null-not-empty), which breaks with weaker or different agents.
+
+**Goals:** a one-line install; learning from any agent, any folder, and later from a phone; data the learner owns as plain files; no service run by the maintainer.
+
+### 21.2 Principles
+
+- **Local-first.** With no setup beyond the install, everything runs on the learner's computer. Remote access is opt-in.
+- **The learner owns the data:** plain Markdown plus an append-only review log, readable without Cairn, portable, backed up by git.
+- **Teaching lives in skills; state lives behind tools.** The agent teaches and grades; every change to learning state goes through a Cairn tool that validates it. Skills keep no file-format rules.
+- **One codebase, several ways to run it** (§21.6). No maintainer-run service; the design must not rule one out.
+- **Agent-neutral.** Tools are exposed over MCP and as a CLI, so any agent (or a terminal) can use them.
+- **The server never runs learner code.** Code exercises and projects run on the learner's computer.
+
+### 21.3 Components and where they run
+
+| Component | What it is | Local mode | Remote mode (§21.6 B) |
+|---|---|---|---|
+| The AI | Teaches, asks, grades | The learner's agent app | The Claude app (phone or computer) |
+| Skills | Teaching instructions (§7) | Installed in the agent (plugin) or served as MCP prompts | A skill in the app, or MCP prompts |
+| Core library | Today's scripts as Python functions (`cairn` package), with a CLI | Learner's computer | Inside the remote server |
+| MCP server | The core's functions as tools | Started by the agent app over stdio | The same server over HTTPS with a login |
+| Data folder | Notes, roadmaps, review log, projects, sessions (§21.4) | `CAIRN_HOME`, default `~/CairnLearn` | A private GitHub repository, with a clone on each computer |
+| Dashboard | Generated HTML (§7, dashboard spec) | A file opened in the browser | Also served by the server, behind the login |
+| Code workspace | Exercises and project work | `CAIRN_HOME/code` | Stays on the computer; the server stores only results |
+
+### 21.4 Data folder
+
+- **Separate from the code.** `CAIRN_HOME` holds `vault/`, `code/` and `config.yaml`; the package holds code, templates and skills. Updating Cairn never touches learner data, and the "clone, don't fork" rule (§19.2) disappears. Scripts already honour a custom root (`CAIRN_ROOT`); it becomes the documented `CAIRN_HOME`.
+- **Same files as today:** profiles, roadmaps, concept notes, project records, session logs, the dashboard. Still Obsidian-compatible.
+- **New: an append-only review log** per subject, `vault/subjects/<s>/reviews.jsonl`, one JSON line per graded item: `id` (unique), `date`, `concept`, `rating`, `confidence`, `explain_back`, `skill`. `record_review` appends to it.
+  - The review fields in concept frontmatter (`fsrs`, `next_review`, `last_reviewed`, `needs_review`, `pass_streak_start`, `explain_back_passed`) become a **cache** recomputed from the log (`cairn rebuild`). Merging two devices' logs is a union of lines (deduplicated by `id`), so reviews made on two devices before a sync are never lost.
+  - The log also unlocks what frontmatter cannot hold: confidence calibration, weekly summaries, review history on the dashboard.
+  - Migration: existing notes get one `snapshot` line holding their current state; history starts from there.
+
+### 21.5 State changes go through tools
+
+Every write the skills now make by hand becomes a function in the core library, exposed as an MCP tool and a CLI command, each validating its input and keeping the files valid (§9's rules move inside them):
+
+| Read | Write |
+|---|---|
+| `due`, `summary` (for routing, §7.7) | `record_review` (appends to the log, updates the cache) |
+| `read_profile`, `read_roadmap`, `read_concept` | `set_status` (enforces §5.4: never reverts `known`) |
+| `read_project`, `list_projects` | `add_mistake`, `mark_mistake_fixed` (keeps at most 5) |
+| `dashboard` (build, return its URL) | `save_explanation` (learner's words verbatim) |
+| `validate` | `write_session_log`, `update_handoff` |
+| | `create_project`, `update_project`, `finish_project` |
+| | `propose_roadmap_change`, `apply_roadmap_change` (learner approval required) |
+| | `sync` (remote mode, §21.7) |
+
+Skills shrink to teaching: what to ask, how to grade, when to move on. This replaces the planned "trim skill text" pass. Free-form writing stays with the agent where it belongs (a brief, feedback, a concept note's key ideas at `assess`), saved through the tools.
+
+### 21.6 Ways to run it
+
+**A. Local (default).** One-line install of the package (e.g. `uvx cairn-learn` or `pipx install cairn-learn`); `cairn init` creates `~/CairnLearn`. For Claude Code a plugin bundles the skills and the MCP configuration; other agents get an MCP config snippet plus the skills folder. Works from any folder, offline, no account.
+
+**B. Remote through GitHub storage (recommended for phone access).** The data folder is the learner's **private GitHub repository**.
+- On each computer: a normal clone, used by the local server, Obsidian and the code workspace.
+- For the phone: the same package in HTTP mode, deployed once from a template to a small serverless or free-tier host. It has no disk of its own: it reads and writes the repository through the GitHub API, one commit per session wrap-up. "Log in with GitHub" is both the connector login and the permission to the repository (scoped to that one repository).
+- Nothing to maintain or back up: GitHub is the storage and the backup.
+
+**C. Self-hosted server.** The same HTTP mode in a container with a disk volume, for learners who want everything on their own machine. Git is optional.
+
+**D. Hosted service.** Not planned. The design keeps it possible (one data folder per learner, all access through tools), but running it is a business (accounts, costs, responsibility for others' data), not a feature.
+
+### 21.7 Sync (modes B and C)
+
+- **One study session at a time per learner** (§7 already asks for one session per agent session). A session writes a lock (`.cairn/session.lock`: device, start time) through the tools; another device sees "a session is open on <device>" and may take it over after a timeout.
+- **Pull at session start, push at wrap-up**, done by the `sync` tool; the learner never runs git.
+- **Conflicts:** the review log merges by union; Markdown conflicts are rare (one session at a time, one file per concept) and keep both versions for `validate` to flag. Nothing is deleted automatically.
+
+### 21.8 What a phone session can do
+
+Reviews (`/review`, due and topic mode), quizzes, explain-backs, checkpoint quizzes, reading notes and the dashboard, project briefs and progress. Not code exercises or project code: they need a computer to run. Routing (§7.7) on a phone suggests only what the phone can do.
+
+### 21.9 Security and privacy
+
+- Remote mode always requires a login; tokens are scoped to the learner's one data repository.
+- The server never executes learner code and keeps no data outside the learner's storage.
+- No telemetry.
+
+### 21.10 Build order
+
+1. **Distribution foundations** (before the public release, because they change where data lives): the separate data folder with a migration command; the review log with `rebuild`; core-library functions for every write in §21.5, with a CLI; skills switched to them and trimmed.
+2. **Local MCP server and packaging:** stdio server over the core library; the Claude Code plugin; setup notes for other agents. Then the public release (§19.5).
+3. **Later, if wanted:** remote HTTP mode with GitHub storage and a deploy template (B); self-hosting notes (C).
+
+### 21.11 Open questions
+
+- The exact authentication Claude's custom connectors require for a remote server, and whether a GitHub login can serve directly: verify against current docs before building B.
+- How each client handles MCP prompts and skills (Claude Code, Claude Desktop, claude.ai, Codex, Cursor): test before relying on prompts.
+- Which host to template for mode B (free tier, cold starts, request limits).
+- Whether code projects get their own optional GitHub repository (a portfolio), separate from the private data repository.
