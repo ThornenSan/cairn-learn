@@ -7,7 +7,7 @@ Data folder: home, init, migrate, rebuild, backup
 Find:        concepts, projects   (read-only; print absolute paths)
 Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
 Sessions:    write-session-log, update-profile
-Roadmap:     record-result, roadmap-change
+Roadmap:     record-result, record-exam, roadmap-change
 Projects:    create-project, update-project, finish-project
 
 Long text (an explanation, a session log body, project sections, a new roadmap) is read from
@@ -40,6 +40,7 @@ PROJECT_ORDER = ["Brief", "Acceptance criteria", "Checklist", "Work", "Log", "De
 RESULT_LINE_RE = re.compile(r"^(Proof: .* · Result: (?!—).+|Exam: (?!—).+)$", re.MULTILINE)
 STAGE_RE = re.compile(r"^## Stage (\d+): (.+)$")
 MILESTONE_RE = re.compile(r"^### Milestone (\d+\.\d+): (.+)$")
+EXAM_SECTIONS = ["Results by concept", "Strengths", "Weak areas", "Compared to previous exams", "Actions taken"]
 
 
 class CairnError(ValueError):
@@ -461,6 +462,55 @@ def roadmap_change(subject: str, new_text: str, note: str, day: dt.date, apply: 
     return done
 
 
+def record_exam(subject: str, kind: str, score: int, text: str, day: dt.date,
+                stage: int | None = None, core_incorrect: bool = False) -> str:
+    """An exam report in exams/ (§5.7). A stage exam at or above exam.stage_soft_gate also writes
+    the stage's permanent 'Exam: passed …' line; below it, or after an earlier pass, only the report.
+    A final passes at exam.final_pass unless a core concept was answered incorrectly."""
+    if kind not in ("stage", "final"):
+        raise CairnError("type must be stage or final")
+    if not 0 <= score <= 100:
+        raise CairnError("score must be 0-100")
+    if (kind == "stage") != (stage is not None):
+        raise CairnError("a stage exam needs --stage; a final exam takes none")
+    missing = [h for h in EXAM_SECTIONS if get_section(text, h) is None]
+    if missing:
+        raise CairnError("the report needs these sections: " + ", ".join(f"'## {h}'" for h in missing))
+    sdir = subject_dir(subject)
+    cfg = load_config()["exam"]
+    passed = score >= round(100 * cfg["stage_soft_gate" if kind == "stage" else "final_pass"])
+    if kind == "final" and core_incorrect:
+        passed = False
+    road = sdir / "roadmap.md"
+    lines = road.read_text(encoding="utf-8").splitlines(keepends=True)
+    line_note = ""
+    if kind == "stage":
+        start = next((i for i, l in enumerate(lines) if l.startswith(f"## Stage {stage}:")), None)
+        if start is None:
+            raise CairnError(f"no '## Stage {stage}:' in {road}")
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("#")), len(lines))
+        at = next((i for i in range(start + 1, end) if lines[i].startswith("Exam:")), None)
+        if passed and (at is None or lines[at].strip() == "Exam: —"):
+            new = f"Exam: passed {day} ({score}%)\n"
+            if at is None:
+                lines.insert(start + 1, new)
+            else:
+                lines[at] = new
+            line_note = f"; stage {stage} {new.strip()}"
+    folder = sdir / "exams"
+    folder.mkdir(exist_ok=True)
+    name = f"{day}-{kind}" + (f"-{stage}" if stage is not None else "")
+    path, n = folder / f"{name}.md", 2
+    while path.exists():
+        path, n = folder / f"{name}-{n}.md", n + 1
+    data = {"date": day, "subject": subject, "type": kind, **({"stage": stage} if stage is not None else {}),
+            "score": score, "passed": passed}
+    write_note(path, data, text.strip("\n") + "\n")
+    if line_note:
+        road.write_text("".join(lines), encoding="utf-8")
+    return f"{subject}: {path.name} written ({score}%, {'passed' if passed else 'below the bar'}){line_note}"
+
+
 # ---------- projects ----------
 
 def create_project(subject: str, pid: str, kind: str, concepts: list[str], text: str,
@@ -620,6 +670,11 @@ def main(argv: list[str] | None = None) -> int:
     p = cmd("record-result", "write a passed milestone proof (permanent)")
     p.add_argument("milestone", help="e.g. 1.2")
     p.add_argument("--score", type=int, help="quiz percentage")
+    p = cmd("record-exam", "write an exam report read from stdin (and a passed stage's Exam: line)")
+    p.add_argument("--type", required=True, choices=["stage", "final"])
+    p.add_argument("--stage", type=int, help="stage number, for a stage exam")
+    p.add_argument("--score", type=int, required=True, help="percentage")
+    p.add_argument("--core-incorrect", action="store_true", help="final: a core concept was answered incorrectly")
     p = cmd("roadmap-change", "propose (diff) or --apply a new roadmap read from stdin")
     p.add_argument("--note", required=True, help="the changelog line")
     p.add_argument("--apply", action="store_true", help="write it (only after learner approval)")
@@ -682,6 +737,8 @@ def main(argv: list[str] | None = None) -> int:
                                  a.current_level, a.scaffold, a.projects)
         elif a.cmd == "record-result":
             out = record_result(a.subject, a.milestone, day, a.score)
+        elif a.cmd == "record-exam":
+            out = record_exam(a.subject, a.type, a.score, stdin_text(), day, a.stage, a.core_incorrect)
         elif a.cmd == "roadmap-change":
             out = roadmap_change(a.subject, stdin_text(), a.note, day, a.apply)
         elif a.cmd == "create-project":

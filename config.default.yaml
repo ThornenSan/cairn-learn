@@ -13,5 +13,6 @@ checkpoint:
 exam:
   stage_soft_gate: 0.70
   earlier_stage_sample: 0.20
+  final_pass: 0.80             # a final exam passes at this score with no core concept incorrect
 dashboard:
   editor: vscode               # vscode | obsidian: where "Open note" and exercise links on the dashboard open

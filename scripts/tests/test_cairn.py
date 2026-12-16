@@ -256,6 +256,51 @@ def test_roadmap_change_syncs_notes_and_keeps_progress(home):
     assert r.returncode == 1 and "rust-ownership (learning)" in r.stderr
 
 
+REPORT = """## Results by concept
+- [[rust-variables]]: correct: solid
+
+## Strengths
+- clear examples
+
+## Weak areas
+- moves vs copies
+
+## Compared to previous exams
+First exam.
+
+## Actions taken
+- rust-ownership flagged needs_review
+"""
+
+
+def test_record_exam_stage_line_only_at_the_gate_and_once(home):
+    out = ok(home, "record-exam", "rust", "--type", "stage", "--stage", "1", "--score", "65",
+             "--date", "2026-11-01", input=REPORT)
+    assert "below the bar" in out and "Exam: —" in home.roadmap.read_text()
+    ok(home, "record-exam", "rust", "--type", "stage", "--stage", "1", "--score", "84",
+       "--date", "2026-11-08", input=REPORT)
+    assert "Exam: passed 2026-11-08 (84%)" in home.roadmap.read_text()
+    ok(home, "record-exam", "rust", "--type", "stage", "--stage", "1", "--score", "90",
+       "--date", "2026-11-08", input=REPORT)  # a retake keeps the first pass, adds a report
+    assert "Exam: passed 2026-11-08 (84%)" in home.roadmap.read_text()
+    exams = sorted(p.name for p in (home.subject / "exams").glob("*.md"))
+    assert exams == ["2026-11-01-stage-1.md", "2026-11-08-stage-1-2.md", "2026-11-08-stage-1.md"]
+    assert read_note(home.subject / "exams" / "2026-11-01-stage-1.md")[0]["passed"] is False
+    validate_ok(home)
+
+
+def test_record_exam_refuses_bad_input_and_final_core_rule(home):
+    for args, text, msg in [(["--type", "stage", "--score", "80"], REPORT, "needs --stage"),
+                            (["--type", "final", "--score", "80"], "## Strengths\nx\n", "sections"),
+                            (["--type", "stage", "--stage", "9", "--score", "80"], REPORT, "no '## Stage 9:'")]:
+        r = home.run("cairn.py", "record-exam", "rust", *args, input=text)
+        assert r.returncode == 1 and msg in r.stderr, r.stderr
+    ok(home, "record-exam", "rust", "--type", "final", "--score", "92", "--core-incorrect",
+       "--date", "2026-12-01", input=REPORT)
+    assert read_note(home.subject / "exams" / "2026-12-01-final.md")[0]["passed"] is False
+    validate_ok(home)
+
+
 # ---------- projects ----------
 
 BRIEF = """## Brief

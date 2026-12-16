@@ -41,6 +41,8 @@ SESSION_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<skill>[a-z]+)(?:
 CHECKBOX_LINE_RE = re.compile(r"^\s*- \[[ xX]\] ")
 PROOF_LINE_RE = re.compile(r"^Proof: (quiz|teach-back|project) · Result: "
                            r"(—|passed \d{4}-\d{2}-\d{2}(?: \(\d{1,3}%\))?)$")
+EXAM_LINE_RE = re.compile(r"^Exam: (—|passed \d{4}-\d{2}-\d{2} \(\d{1,3}%\))$")
+EXAM_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<type>stage|final)(?:-(?P<stage>\d+))?(?:-\d+)?\.md$")
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
@@ -192,6 +194,8 @@ def check_roadmap(subject: Path, concepts: dict[str, dict], rep: Report) -> None
     for i, line in enumerate(lines):
         if line.startswith("Project idea:") and not line[len("Project idea:"):].strip():
             rep.err(path, "empty 'Project idea:' line (write the idea or remove the line)")
+        if line.startswith("Exam:") and not EXAM_LINE_RE.match(line):
+            rep.err(path, f"stage exam line must be 'Exam: —' or 'Exam: passed YYYY-MM-DD (NN%)': {line.strip()}")
         if line.startswith("### Milestone"):
             proof = lines[i + 1] if i + 1 < len(lines) else ""
             if not PROOF_LINE_RE.match(proof):
@@ -298,6 +302,31 @@ def check_session_log(path: Path, subject: Path, rep: Report) -> None:
         rep.err(path, "duration_min must be a non-negative integer")
 
 
+def check_exam(path: Path, subject: Path, rep: Report) -> None:
+    """Exam report (§5.7), written by cairn.py record-exam."""
+    m = EXAM_NAME_RE.match(path.name)
+    if not m:
+        rep.err(path, "exam report name must be YYYY-MM-DD-stage-<n>[-N].md or YYYY-MM-DD-final[-N].md")
+        return
+    note = load(path, rep)
+    if not note:
+        return
+    fm, _ = note
+    if not is_date(fm.get("date")) or str(fm["date"]) != m["date"]:
+        rep.err(path, "date must be a YYYY-MM-DD date matching the filename")
+    if fm.get("subject") != subject.name:
+        rep.err(path, f"subject '{fm.get('subject')}' does not match folder '{subject.name}'")
+    if fm.get("type") != m["type"]:
+        rep.err(path, "type must match the filename")
+    if m["type"] == "stage" and (not isinstance(fm.get("stage"), int) or str(fm["stage"]) != m["stage"]):
+        rep.err(path, "a stage exam needs an integer stage matching the filename")
+    score = fm.get("score")
+    if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
+        rep.err(path, "score must be an integer 0-100")
+    if not isinstance(fm.get("passed"), bool):
+        rep.err(path, "passed must be true or false")
+
+
 def check_text(path: Path, link_targets: set[str], rep: Report) -> None:
     """Wikilinks resolve; no unfilled template placeholders."""
     text = FENCE_RE.sub("", path.read_text(encoding="utf-8"))
@@ -376,6 +405,8 @@ def main() -> int:
             rep.err(active[1], f"more than one active project in '{subject.name}' (also {active[0].name})")
         for path in sorted((subject / "sessions").glob("*.md")):
             check_session_log(path, subject, rep)
+        for path in sorted((subject / "exams").glob("*.md")):
+            check_exam(path, subject, rep)
         if (subject / LOG_NAME).is_file():
             try:
                 for cid in rebuild(subject, write=False):

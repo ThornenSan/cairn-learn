@@ -193,6 +193,15 @@ def record_result(subject: str, milestone: str, score: int | None = None, date: 
 
 
 @tool
+def record_exam(subject: str, type: str, score: int, report: str, stage: int | None = None,
+                core_incorrect: bool = False, date: str | None = None) -> str:
+    """Write an exam report (type stage or final; sections per templates/exam-report.md). A stage
+    exam at or above the soft gate also writes the stage's permanent Exam: line; a final with
+    core_incorrect never passes."""
+    return cairn.record_exam(subject, type, score, report, _day(date), stage, core_incorrect)
+
+
+@tool
 def roadmap_change(subject: str, new_roadmap: str, note: str, apply: bool = False,
                    date: str | None = None) -> str:
     """Show the diff for a new roadmap.md; apply=True (after the learner approves) writes it with
