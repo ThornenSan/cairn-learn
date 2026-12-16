@@ -528,7 +528,7 @@ The full design of each extension lives in `docs/extensions/<name>.md`.
 
 ### 7.7 Starting without a command ("What should I do today?")
 
-Learners never have to remember commands. Besides plain-language triggers for each skill, an open-ended start ("what should I do today?", "let's study", "I have 20 minutes") is routed by a short rule in `AGENTS.md`. No separate skill is needed.
+Learners never have to remember commands. Besides plain-language triggers for each skill, an open-ended start ("what should I do today?", "let's study", "I have 20 minutes") is routed by the small `today` skill (`AGENTS.md` points to it). It was a rule in `AGENTS.md` until 2026-12-16; a skill also reaches plugin installs, which never load `AGENTS.md`.
 
 **Reads (only):** `scripts/due.py --summary` (due counts per active subject), the frontmatter and handoff of each active subject's `_profile.md`, and milestone/stage result lines in each `roadmap.md`.
 
@@ -788,7 +788,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 - Record the agent name in session logs (`cairn.py write-session-log --agent`).
 - Never copy learner data (`vault/`, `code/`, `config.yaml`) into tracked files; templates and examples use made-up data only.
 - Extensions in `extensions/<name>/` load only when active for the subject or triggered; read only the hook for the current skill.
-- Open-ended start ("what should I do today?", "let's study"): run `scripts/due.py --summary`, read active profiles' frontmatter and handoffs and roadmap result lines, then suggest one session with a one-line reason plus up to two alternatives, using this priority: triggered extension flow → little time: review → stage done: exam → milestone ready: checkpoint → backlog over cap: review → project active or due: project → active extension's time-sensitive need → learn next node. Run the skill the learner picks.
+- Open-ended start ("what should I do today?", "let's study", "I have 20 minutes"): run the `today` skill (priority in §7.7, including the extension and exam steps once those exist).
 ```
 
 ## 13. Setup
