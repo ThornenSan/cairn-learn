@@ -42,7 +42,7 @@ mastery:
 
 | Agent | Instructions | Skills | Status |
 |---|---|---|---|
-| Claude Code | `CLAUDE.md` → `AGENTS.md` | `.claude/skills` → `skills/` | in use |
+| Claude Code | `AGENTS.md` (2.1.277 or later) | `.claude/skills` → `skills/` | in use |
 | Codex | `AGENTS.md` | `.agents/skills` → `skills/` | linked, not yet tested |
 
 ## Development

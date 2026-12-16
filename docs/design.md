@@ -68,7 +68,7 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 
 | Concern | Agent-neutral approach |
 |---|---|
-| Instructions file | `AGENTS.md` is canonical. Agents that look for a different filename get a symlink (Claude Code: `CLAUDE.md → AGENTS.md`). |
+| Instructions file | `AGENTS.md` is canonical. Claude Code (2.1.277 or later) and Codex read it natively. An agent that looks only for a different filename gets an import or symlink, added in `link_skills.sh`. No `CLAUDE.md`: Claude Code reads `CLAUDE.md` instead of `AGENTS.md` when one exists, and a symlink breaks on Windows clones. |
 | Skills | Canonical copy in `skills/`. `scripts/link_skills.sh` symlinks it into each agent's skills location (Claude Code: `.claude/skills/`; other agents per their current docs — verify paths at build time). Never edit the linked copies. |
 | Skill content | Written for "the agent", using only capabilities every coding agent has: read/write files, run shell commands, and optionally web access. No agent-specific tool names, commands or features inside skills. |
 | Invocation | Skill names (`assess`, `learn`, `review`, `checkpoint`, `exam`) are the interface. Invocation syntax differs per agent (slash command, skill mention, or a plain request), so each skill's `description` must also make it trigger from plain language, e.g. "start a learn session for rust". |
@@ -85,7 +85,6 @@ The system is agent-agnostic by design: all state is plain Markdown/YAML, all de
 ├── README.md                        # what it is, requirements, quickstart, privacy notes
 ├── LICENSE
 ├── AGENTS.md                        # canonical agent instructions: conventions only, short
-├── CLAUDE.md                        # symlink → AGENTS.md (Claude Code reads CLAUDE.md)
 ├── config.default.yaml              # tracked: default thresholds (§9.1)
 ├── config.yaml                      # gitignored: the learner's overrides (§9.1)
 ├── templates/                       # blank file templates used by init and skills
@@ -769,7 +768,7 @@ exam:
 # Cairn Learn
 
 Personal learning system. Notes in `vault/` (plain Markdown; Obsidian optional), code exercises in `code/`.
-This file is agent-neutral; `CLAUDE.md` is a symlink to it. Skills live in `skills/`.
+This file is agent-neutral: Claude Code and Codex read it natively. Skills live in `skills/`.
 Design spec: `docs/design.md` — read only when changing the system, not during study.
 
 ## Conventions
@@ -815,7 +814,7 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 Build in phases. Use each phase for real on one subject for about two weeks before starting the next; update this spec with what was learned.
 
 **Phase 1 — MVP**
-- `AGENTS.md` (+ `CLAUDE.md` symlink), `skills/` with `link_skills.sh`, folder skeleton.
+- `AGENTS.md`, `skills/` with `link_skills.sh`, folder skeleton.
 - System/data separation from day one: `.gitignore` excluding `vault/`, `code/`, `config.yaml`; `config.default.yaml` with override merge; `templates/`; `init.sh`; README stub and LICENSE.
 - File formats: `_learner.md`, `_profile.md`, concept note, `roadmap.md`, session log.
 - `record_review.py`, `validate.py`, `render_roadmap.py` marker sync in `roadmap.md` (+ `--check`).

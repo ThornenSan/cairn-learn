@@ -18,8 +18,7 @@ link() {
   echo "linked $path -> $target"
 }
 
-# Claude Code: reads CLAUDE.md and .claude/skills/
-link AGENTS.md CLAUDE.md
+# Claude Code: reads AGENTS.md natively (2.1.277+, when no CLAUDE.md exists) and .claude/skills/
 link ../skills .claude/skills
 
 # Codex: reads AGENTS.md natively; repo skills in .agents/skills/ (symlinks followed)

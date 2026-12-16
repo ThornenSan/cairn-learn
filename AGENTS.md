@@ -1,7 +1,7 @@
 # Cairn Learn
 
 Personal learning system. Notes in `vault/` (plain Markdown; Obsidian optional), code exercises in `code/`.
-This file is agent-neutral; `CLAUDE.md` is a symlink to it. Skills live in `skills/`.
+This file is agent-neutral: Claude Code and Codex read it natively. Skills live in `skills/`.
 Design spec: `docs/design.md` — read only when changing the system, not during study.
 
 ## Conventions
