@@ -478,14 +478,14 @@ Short review session; no new material. Two modes.
 
 - **Milestone proof**
   - quiz: mixed, open-answer-heavy; pass = ≥ 80% overall and no `core` node graded incorrect.
-  - teach-back: the learner explains the milestone as a whole; must cover the key ideas of all `core` nodes; followed by probing questions.
+  - teach-back: the learner explains the milestone as a whole; must cover the key ideas of all `core` nodes; followed by probing questions. Built 2026-12-16: one uninterrupted explanation (dictation preferred), then 3–5 probes aimed at missed `(core)` ideas, wrong or vague parts and open mistakes. Each node is graded on its `(core)` ideas, covered in the explanation or a probe answer; pass = no `core` node incorrect. No percentage; one review per node (correct 3, partial 2, incorrect 1), with `--explain-back` for `core` nodes.
   - project: uses the milestone's finished project record (§7.8): passes when its acceptance criteria were met and no `core` defence answer was incorrect.
   - Pass → set the milestone's line to `Proof: <type> · Result: passed YYYY-MM-DD (NN%)` (permanent; the percentage is the quiz score). Fail → list gaps, set `needs_review` on weak nodes (via `record_review.py`), suggest retry after reviews.
   - Quiz details (built early, 2026-10-20): runs only when every non-optional node is `known`/`tested-out`, otherwise it lists what each node still needs. 6–10 questions, about two per core node plus one integration question, mostly open answers, one per message, no hints or teaching during the quiz, verdict-only feedback until the end. Score: correct = 1, partial = 0.5, incorrect = 0. Every answer is recorded with `record_review.py` for each node it covers.
 - **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation covering the `(core)` ideas, no teaching or hints; pass = no incorrect answer, at most one partial, and a correct explanation → `tested-out`. Built early (2026-10-20) as `/learn`'s **fast lane**: offered when the probe and a "how does it work?" follow-up are both correct and confident; after a pass, the session moves on to the next node.
 - **Milestone test-out** (built 2026-10-20): when a milestone isn't ready, the learner may take its quiz anyway. Every non-optional node gets a question, and core nodes get an explanation. Pass = the score meets the bar and every non-optional node is answered fully correctly; then the remaining nodes become `tested-out` and the result is written. On a fail, no result is written, but fully correct nodes still become `tested-out`.
-- **Roadmap proposals**: evidence-based (cite review results); e.g. skip a mastered node, add a missing prerequisite (shown as a branch, not a setback), change a node's depth. Each proposal accepted or rejected individually; accepted ones bump the version and add a changelog line.
-- **Goal change**: propose a new roadmap version that keeps all completed progress.
+- **Roadmap proposals**: evidence-based (cite review results); e.g. skip a mastered node, add a missing prerequisite (shown as a branch, not a setback), change a node's depth. Each proposal accepted or rejected individually; accepted ones bump the version and add a changelog line. Built 2026-12-16: offered after any proof when the evidence supports one, or on request. Skipping a node stays `/learn`'s fast lane (a status change, not a roadmap change). Accepted changes go through `cairn.py roadmap-change` (diff, then `--apply`), which copies each node's depth, stage and milestone into its note, deletes a removed untaught node's note, and refuses dropped results, removed taught nodes (make them `optional` instead) and nodes without a note (the skill writes new notes from the template first).
+- **Goal change**: propose a new roadmap version that keeps all completed progress. Built 2026-12-16: the skill rewrites the profile's `## Goal` section by hand (the only hand-written part of the profile), offers the goal type's `projects:` default, and proposes the new roadmap as a whole (kept, changed, added, dropped) through `roadmap-change`.
 
 Wrap-up as in §7.2 where applicable.
 
@@ -830,7 +830,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 
 **Phase 3 — Milestones**
 - `/project` (§7.8): milestone, stage, capstone and own projects with fading scaffolding and a recorded defence; dashboard Projects panel.
-- `/checkpoint` (teach-back and project proofs, roadmap proposals, changelog, goal change). The quiz proof, mastery check (as `/learn`'s fast lane) and milestone test-out were pulled forward on 2026-10-20.
+- `/checkpoint` (teach-back and project proofs, roadmap proposals, changelog, goal change). The quiz proof, mastery check (as `/learn`'s fast lane) and milestone test-out were pulled forward on 2026-10-20. The project proof was built with `/project`; teach-back, roadmap proposals and goal change on 2026-12-16, without the two weeks of real use (owner's call).
 
 **Phase 4 — Visuals and exams**
 - Dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
@@ -878,6 +878,9 @@ Treat skills like software: version them in git with meaningful commit messages,
 - The wrap-up names one specific thing the learner did well and a hook for the next session.
 - The wrap-up records each incorrect answer in that concept's "My mistakes" (at most 5 lines), and a later session re-tests open mistakes when the concept is due.
 - When all nodes of the current milestone are taught, `/learn` starts the next milestone's first `new` node, unless a concept in the same or previous milestone failed its latest review.
+- A teach-back passes only when every `core` node's `(core)` ideas are covered (in the explanation or a probe answer); probes never name the missing idea, and no hints or teaching happen before the result.
+- A roadmap proposal always cites evidence, is accepted or rejected on its own, and is applied only through `roadmap-change --apply` after approval; it never removes a taught node or a result.
+- A goal change keeps every taught node and every result in the new roadmap.
 - A core node with a partial explain-back gets one retry in a later warm-up; an accepted retry sets `explain_back_passed`.
 - The optional read names one specific section tied to the session's gap, never a whole page.
 - A project brief uses only taught concepts (an own-project idea is scoped down to them), and the learner approves it before work starts.

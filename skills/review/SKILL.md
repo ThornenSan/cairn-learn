@@ -25,7 +25,7 @@ If the learner says "wrap up" or wants to stop, go straight to **Wrap-up**. With
 
 1. **Resolve the topic** via `roadmap.md`: a concept, a milestone, a stage, or words matched against node names. If several fit, let the learner pick.
    - Matched nodes with `status: new`: say they're not taught yet and offer `learn` for them. Record nothing for them.
-   - Topic not on the roadmap: a quick quiz is fine, but record nothing. If it seems worth tracking, note it in the session log for `checkpoint`.
+   - Topic not on the roadmap: a quick quiz is fine, but record nothing. If it seems worth tracking, note it in the session log and suggest adding it to the roadmap with `checkpoint` in a new agent session.
 2. **Style** (learner's choice, default quick quiz):
    - *Quick quiz:* a handful of mixed questions across the matched concepts, mostly open answers.
    - *Refresher:* the learner first explains the topic from memory. Then name the missing key ideas and misconceptions, and quiz those weak spots. Recall always comes before any explanation.
