@@ -89,11 +89,15 @@ class _NoAliasDumper(yaml.SafeDumper):
         return True
 
 
-def write_note(path: Path, data: dict, body: str) -> None:
-    """Write frontmatter (key order kept) followed by the untouched body."""
+def format_note(data: dict, body: str) -> str:
+    """Frontmatter (key order kept) followed by the untouched body."""
     fm = yaml.dump(data, Dumper=_NoAliasDumper, sort_keys=False, allow_unicode=True,
                    default_flow_style=False)
-    path.write_text(FM_DELIM + fm + FM_DELIM + body, encoding="utf-8")
+    return FM_DELIM + fm + FM_DELIM + body
+
+
+def write_note(path: Path, data: dict, body: str) -> None:
+    path.write_text(format_note(data, body), encoding="utf-8")
 
 
 def parse_date(value: str) -> dt.date:

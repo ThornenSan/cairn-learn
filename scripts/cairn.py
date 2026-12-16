@@ -4,19 +4,36 @@
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
 Data folder: init, migrate, rebuild
-Concepts:    record-review
-Each command prints one line saying what it wrote, or ERROR and exits 1.
+Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
+Sessions:    write-session-log, update-profile
+Roadmap:     record-result, roadmap-change
+Projects:    create-project, update-project, finish-project
+
+Long text (an explanation, a session log body, project sections, a new roadmap) is read from
+stdin, verbatim. Each command prints one line saying what it wrote, or ERROR and exits 1.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import difflib
+import re
 import shutil
+import sys
 from pathlib import Path
 
-from cairn_common import (CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, fail, load_config,
-                          parse_date, subjects_dir, today)
+from cairn_common import (CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, fail, format_note,
+                          load_config, parse_date, read_note, split_frontmatter, subjects_dir, today, write_note)
 from record_review import known_eligible, record, rebuild
-from validate import SKILLS
+from render_roadmap import sync_markers
+from validate import PROJECT_KINDS, PROJECT_FREQ, SCAFFOLDS, SKILLS
+
+MAX_MISTAKES = 5
+# §5.4: known and tested-out never revert; new -> known skips teaching.
+STATUS_MOVES = {("new", "learning"), ("learning", "known"), ("new", "tested-out"),
+                ("learning", "tested-out"), ("known", "tested-out")}
+PROJECT_ORDER = ["Brief", "Acceptance criteria", "Checklist", "Work", "Log", "Defence", "Result"]
+RESULT_LINE_RE = re.compile(r"^(Proof: .* · Result: (?!—).+|Exam: (?!—).+)$", re.MULTILINE)
 
 
 class CairnError(ValueError):
@@ -37,6 +54,46 @@ def concept_path(subject: str, cid: str) -> Path:
     if not path.is_file():
         raise CairnError(f"no concept note {path}")
     return path
+
+
+def project_path(subject: str, pid: str) -> Path:
+    return subject_dir(subject) / "projects" / f"{pid}.md"
+
+
+def _section_re(heading: str) -> re.Pattern:
+    return re.compile(rf"(^## {re.escape(heading)}[ \t]*\n)(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+
+
+def get_section(body: str, heading: str) -> str | None:
+    m = _section_re(heading).search(body)
+    return m[2].strip("\n") if m else None
+
+
+def set_section(body: str, heading: str, text: str, after: str | None = None) -> str:
+    """Replace a '## heading' section's content; add the section (after `after`, else last)."""
+    text = text.strip("\n")
+    m = _section_re(heading).search(body)
+    if m:
+        more = m.end(2) < len(body)
+        return body[:m.start(2)] + (text + "\n" if text else "") + ("\n" if more else "") + body[m.end(2):]
+    block = f"## {heading}\n" + (text + "\n" if text else "")
+    a = _section_re(after).search(body) if after else None
+    if a:
+        more = a.end(2) < len(body)
+        head = body[:a.end(2)] if more else body.rstrip("\n") + "\n\n"
+        return head + block + ("\n" if more else "") + body[a.end(2):]
+    return body.rstrip("\n") + "\n\n" + block
+
+
+def bullets(text: str | None) -> list[str]:
+    return [l for l in (text or "").splitlines() if l.strip()]
+
+
+def stdin_text() -> str:
+    text = sys.stdin.read()
+    if not text.strip():
+        raise CairnError("expected text on stdin")
+    return text
 
 
 # ---------- data folder ----------
@@ -75,6 +132,256 @@ def migrate(dest: Path) -> list[str]:
     return copied
 
 
+# ---------- concepts ----------
+
+def set_status(subject: str, cid: str, status: str, day: dt.date) -> str:
+    path = concept_path(subject, cid)
+    fm, body = read_note(path)
+    old = fm.get("status")
+    if old == status:
+        return f"{cid} is already {status}"
+    if (old, status) not in STATUS_MOVES:
+        raise CairnError(f"{cid}: {old} -> {status} is not allowed (spec §5.4)")
+    if status == "known" and not known_eligible(fm, day, load_config()["mastery"]["known_min_gap_days"]):
+        raise CairnError(f"{cid}: not eligible for known yet (needs passes on two days "
+                         f"{load_config()['mastery']['known_min_gap_days']}+ days apart"
+                         + (", and an accepted explain-back" if fm.get("depth") == "core" else "") + ")")
+    fm["status"] = status
+    write_note(path, fm, body)
+    return f"{cid}: {old} -> {status}"
+
+
+def add_mistake(subject: str, cid: str, wrong: str, fix: str, confidence: int | None,
+                day: dt.date) -> str:
+    path = concept_path(subject, cid)
+    fm, body = read_note(path)
+    lines = bullets(get_section(body, "My mistakes"))
+    lines.append(f'- {day}: "{wrong}" → {fix}' + (f" (conf {confidence})" if confidence else ""))
+    while len(lines) > MAX_MISTAKES:  # drop fixed ones first, then the oldest
+        fixed = [l for l in lines if "· fixed" in l]
+        lines.remove(fixed[0] if fixed else lines[0])
+    write_note(path, fm, set_section(body, "My mistakes", "\n".join(lines), after="Common misconceptions"))
+    return f"{cid}: mistake added ({len(lines)} listed)"
+
+
+def fix_mistake(subject: str, cid: str, match: str, day: dt.date) -> str:
+    path = concept_path(subject, cid)
+    fm, body = read_note(path)
+    lines = bullets(get_section(body, "My mistakes"))
+    hits = [i for i, l in enumerate(lines) if "· fixed" not in l and match.lower() in l.lower()]
+    if len(hits) != 1:
+        raise CairnError(f"{cid}: '{match}' matches {len(hits)} open mistakes; need exactly one")
+    lines[hits[0]] += f" · fixed {day}"
+    write_note(path, fm, set_section(body, "My mistakes", "\n".join(lines)))
+    return f"{cid}: marked fixed: {lines[hits[0]]}"
+
+
+def save_explanation(subject: str, cid: str, text: str) -> str:
+    path = concept_path(subject, cid)
+    fm, body = read_note(path)
+    write_note(path, fm, set_section(body, "My explanation", text))
+    return f"{cid}: explanation saved"
+
+
+# ---------- sessions and profile ----------
+
+def write_session_log(subject: str, skill: str, agent: str, duration: int, text: str,
+                      day: dt.date) -> Path:
+    if skill not in SKILLS:
+        raise CairnError(f"skill must be one of {sorted(SKILLS)}")
+    if duration < 0:
+        raise CairnError("duration must be >= 0 minutes")
+    if get_section(text, "Summary") is None:
+        raise CairnError("the log needs a '## Summary' section")
+    folder = subject_dir(subject) / "sessions"
+    folder.mkdir(exist_ok=True)
+    path, n = folder / f"{day}-{skill}.md", 2
+    while path.exists():
+        path, n = folder / f"{day}-{skill}-{n}.md", n + 1
+    write_note(path, {"date": day, "subject": subject, "skill": skill, "agent": agent,
+                      "duration_min": duration}, text.strip("\n") + "\n")
+    return path
+
+
+def update_profile(subject: str, day: dt.date, stopped_at: str | None = None,
+                   start_with: str | None = None, note: str | None = None,
+                   current_level: str | None = None, scaffold: str | None = None,
+                   projects: str | None = None) -> str:
+    if scaffold and scaffold not in SCAFFOLDS:
+        raise CairnError(f"scaffold must be one of {sorted(SCAFFOLDS)}")
+    if projects and projects not in PROJECT_FREQ:
+        raise CairnError(f"projects must be one of {sorted(PROJECT_FREQ)}")
+    path = subject_dir(subject) / "_profile.md"
+    fm, body = read_note(path)
+    fm["last_session"] = day
+    for key, value in (("scaffold", scaffold), ("projects", projects)):
+        if value:
+            fm[key] = value
+    if current_level is not None:
+        body = set_section(body, "Current level", current_level)
+    handoff = {"Stopped at": stopped_at, "Start with": start_with, "Note": note}
+    if any(v is not None for v in handoff.values()):
+        lines = bullets(get_section(body, "Next session (handoff)"))
+        for label, value in handoff.items():
+            if value is None:
+                continue
+            i = next((i for i, l in enumerate(lines) if l.startswith(f"{label}:")), None)
+            if i is None:
+                lines.append(f"{label}: {value}")
+            else:
+                lines[i] = f"{label}: {value}"
+        body = set_section(body, "Next session (handoff)", "\n".join(lines))
+    write_note(path, fm, body)
+    return f"{subject}: profile updated (last_session {day})"
+
+
+# ---------- roadmap ----------
+
+def record_result(subject: str, milestone: str, day: dt.date, score: int | None) -> str:
+    """Write a passed milestone proof. Results are permanent: only a '—' result is replaced."""
+    if score is not None and not 0 <= score <= 100:
+        raise CairnError("score must be 0-100")
+    path = subject_dir(subject) / "roadmap.md"
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    start = next((i for i, l in enumerate(lines) if l.startswith(f"### Milestone {milestone}:")), None)
+    if start is None:
+        raise CairnError(f"no '### Milestone {milestone}:' in {path}")
+    i = next((i for i in range(start + 1, len(lines))
+              if lines[i].startswith(("Proof:", "#"))), None)
+    if i is None or not lines[i].startswith("Proof:"):
+        raise CairnError(f"milestone {milestone} has no 'Proof:' line")
+    if not lines[i].rstrip("\n").endswith("· Result: —"):
+        raise CairnError(f"milestone {milestone} already has a result: {lines[i].strip()}")
+    result = f"passed {day}" + (f" ({score}%)" if score is not None else "")
+    lines[i] = lines[i].rstrip("\n")[:-1] + result + "\n"
+    path.write_text("".join(lines), encoding="utf-8")
+    return f"{subject}: milestone {milestone} {result}"
+
+
+def roadmap_change(subject: str, new_text: str, note: str, day: dt.date, apply: bool) -> str:
+    """A roadmap change the learner approves: shows the diff, or with apply writes it with the
+    version bumped and a changelog line. Milestone and stage results must all survive."""
+    sdir = subject_dir(subject)
+    path = sdir / "roadmap.md"
+    old_text = path.read_text(encoding="utf-8")
+    old_fm, _ = split_frontmatter(old_text)
+    try:
+        fm, body = split_frontmatter(new_text)
+    except FrontmatterError as e:
+        raise CairnError(f"new roadmap: {e}") from e
+    lost = [l for l in RESULT_LINE_RE.findall(old_text) if l not in new_text.splitlines()]
+    if lost:
+        raise CairnError("results are permanent; the new roadmap drops: " + "; ".join(lost))
+    fm["version"] = int(old_fm.get("version") or 0) + 1
+    entry = f"- v{fm['version']} {day}: {note}"
+    body = set_section(body, "Changelog", "\n".join([entry, *bullets(get_section(body, "Changelog"))]))
+    if not apply:
+        preview = format_note(fm, body)
+        diff = difflib.unified_diff(old_text.splitlines(keepends=True),
+                                    preview.splitlines(keepends=True), "roadmap.md", "proposed")
+        return "".join(diff) + f"\n(not applied: re-run with --apply once the learner approves)"
+    write_note(path, fm, body)
+    synced = sync_markers(sdir)
+    path.write_text(synced.text, encoding="utf-8")
+    if synced.errors:
+        return f"{subject}: roadmap v{fm['version']} written, but: " + "; ".join(synced.errors)
+    return f"{subject}: roadmap v{fm['version']} written"
+
+
+# ---------- projects ----------
+
+def create_project(subject: str, pid: str, kind: str, concepts: list[str], text: str,
+                   day: dt.date, milestone: str | None = None, stage: int | None = None,
+                   work: str | None = None) -> Path:
+    sdir = subject_dir(subject)
+    if not pid.startswith(f"{subject}-"):
+        raise CairnError(f"project id must start with '{subject}-'")
+    if kind not in PROJECT_KINDS:
+        raise CairnError(f"kind must be one of {sorted(PROJECT_KINDS)}")
+    if kind == "milestone" and not milestone:
+        raise CairnError("a milestone project needs --milestone")
+    if kind == "stage" and stage is None:
+        raise CairnError("a stage project needs --stage")
+    path = project_path(subject, pid)
+    if path.exists():
+        raise CairnError(f"{path} already exists")
+    for other in sorted((sdir / "projects").glob("*.md")):
+        if read_note(other)[0].get("status") == "active":
+            raise CairnError(f"{other.stem} is still active; finish or drop it first")
+    missing = [c for c in concepts if not (sdir / "concepts" / f"{c}.md").is_file()]
+    if not concepts or missing:
+        raise CairnError(f"concepts must be existing concept ids (unknown: {missing})")
+    scaffold = read_note(sdir / "_profile.md")[0].get("scaffold")
+    if scaffold not in SCAFFOLDS:
+        raise CairnError("the profile has no scaffold: set it with update-profile --scaffold")
+    for need in ("Brief", "Acceptance criteria", "Checklist"):
+        if not get_section(text, need):
+            raise CairnError(f"stdin needs a non-empty '## {need}' section")
+    fm = {"id": pid, "subject": subject, "kind": kind}
+    if milestone:
+        fm["milestone"] = str(milestone)
+    if stage is not None:
+        fm["stage"] = stage
+    fm.update({"concepts": concepts, "scaffold": scaffold, "status": "active", "started": day,
+               "finished": None, "hints_max": 0, "work": work})
+    if work:
+        (data_home() / work).mkdir(parents=True, exist_ok=True)
+    body = "\n".join(f"## {h}\n" + (s + "\n" if (s := get_section(text, h)) else "")
+                     for h in PROJECT_ORDER)
+    path.parent.mkdir(exist_ok=True)
+    write_note(path, fm, body)
+    return path
+
+
+def _active_project(subject: str, pid: str) -> tuple[Path, dict, str]:
+    path = project_path(subject, pid)
+    if not path.is_file():
+        raise CairnError(f"no project record {path}")
+    fm, body = read_note(path)
+    if fm.get("status") != "active":
+        raise CairnError(f"{pid} is {fm.get('status')}, not active")
+    return path, fm, body
+
+
+def update_project(subject: str, pid: str, day: dt.date, tick: str | None = None,
+                   log: str | None = None, hints: int | None = None, drop: str | None = None) -> str:
+    path, fm, body = _active_project(subject, pid)
+    done = []
+    if tick:
+        lines = (get_section(body, "Checklist") or "").splitlines()
+        hits = [i for i, l in enumerate(lines) if l.lstrip().startswith("- [ ]") and tick.lower() in l.lower()]
+        if len(hits) != 1:
+            raise CairnError(f"'{tick}' matches {len(hits)} open checklist steps; need exactly one")
+        lines[hits[0]] = lines[hits[0]].replace("- [ ]", "- [x]", 1)
+        body = set_section(body, "Checklist", "\n".join(lines))
+        done.append("ticked")
+    if hints is not None:
+        if not 0 <= hints <= 4:
+            raise CairnError("hints must be 0-4")
+        fm["hints_max"] = max(fm.get("hints_max") or 0, hints)
+    entries = [f"- {day}: {log}"] if log else []
+    if drop:
+        fm["status"] = "dropped"
+        entries.append(f"- {day}: dropped: {drop}")
+        done.append("dropped")
+    if entries:
+        body = set_section(body, "Log", "\n".join([*bullets(get_section(body, "Log")), *entries]))
+        done.append("logged")
+    write_note(path, fm, body)
+    return f"{pid}: " + (", ".join(done) or "updated") + f" (hints_max {fm['hints_max']})"
+
+
+def finish_project(subject: str, pid: str, text: str, day: dt.date) -> str:
+    path, fm, body = _active_project(subject, pid)
+    for need in ("Defence", "Result"):
+        if not get_section(text, need):
+            raise CairnError(f"stdin needs a non-empty '## {need}' section")
+        body = set_section(body, need, get_section(text, need))
+    fm["status"], fm["finished"] = "done", day
+    write_note(path, fm, body)
+    return f"{pid}: done {day}"
+
+
 # ---------- CLI ----------
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,6 +409,50 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--confidence", type=int, choices=range(1, 5), metavar="1-4")
     p.add_argument("--explain-back", action="store_true")
     p.add_argument("--skill", choices=sorted(SKILLS))
+    p = cmd("set-status", "change a concept's status (spec §5.4 rules)", concept=True)
+    p.add_argument("status", choices=["learning", "known", "tested-out"])
+    p = cmd("add-mistake", "add a dated line to My mistakes (keeps 5)", concept=True)
+    p.add_argument("--wrong", required=True, help="the learner's wrong answer, verbatim")
+    p.add_argument("--fix", required=True, help="the correction")
+    p.add_argument("--confidence", type=int, choices=range(1, 5), metavar="1-4")
+    p = cmd("fix-mistake", "mark an open mistake fixed", concept=True)
+    p.add_argument("match", help="text that identifies exactly one open mistake line")
+    cmd("save-explanation", "replace My explanation with stdin, verbatim", concept=True, date=False)
+
+    p = cmd("write-session-log", "write sessions/DATE-SKILL.md; body (sections) on stdin")
+    p.add_argument("--skill", required=True, choices=sorted(SKILLS))
+    p.add_argument("--agent", required=True, help="e.g. claude-code, codex")
+    p.add_argument("--duration", type=int, required=True, help="minutes")
+    p = cmd("update-profile", "set last_session, and optionally the handoff, level, scaffold")
+    p.add_argument("--stopped-at")
+    p.add_argument("--start-with")
+    p.add_argument("--note")
+    p.add_argument("--current-level", help="replaces the Current level section")
+    p.add_argument("--scaffold", choices=sorted(SCAFFOLDS))
+    p.add_argument("--projects", choices=sorted(PROJECT_FREQ))
+
+    p = cmd("record-result", "write a passed milestone proof (permanent)")
+    p.add_argument("milestone", help="e.g. 1.2")
+    p.add_argument("--score", type=int, help="quiz percentage")
+    p = cmd("roadmap-change", "propose (diff) or --apply a new roadmap read from stdin")
+    p.add_argument("--note", required=True, help="the changelog line")
+    p.add_argument("--apply", action="store_true", help="write it (only after learner approval)")
+
+    p = cmd("create-project", "start a project; Brief, Acceptance criteria, Checklist on stdin")
+    p.add_argument("id")
+    p.add_argument("--kind", required=True, choices=sorted(PROJECT_KINDS))
+    p.add_argument("--concepts", required=True, help="comma-separated concept ids")
+    p.add_argument("--milestone")
+    p.add_argument("--stage", type=int)
+    p.add_argument("--work", help="work folder in the data folder, e.g. code/rust/projects/<id>/")
+    p = cmd("update-project", "tick a step, log a session, raise hints_max, or drop")
+    p.add_argument("id")
+    p.add_argument("--tick", help="text identifying one open checklist step")
+    p.add_argument("--log", help="one line: what was done, hints used")
+    p.add_argument("--hints", type=int, help="hint level used this session (0-4)")
+    p.add_argument("--drop", metavar="REASON")
+    p = cmd("finish-project", "mark done; Defence and Result sections on stdin")
+    p.add_argument("id")
 
     a = ap.parse_args(argv)
     day = getattr(a, "date", None) or today()
@@ -127,6 +478,31 @@ def main(argv: list[str] | None = None) -> int:
             out = (f"id={fm['id']} rating={a.rating} next_review={fm['next_review']} "
                    f"needs_review={str(bool(fm.get('needs_review'))).lower()} "
                    f"known_eligible={str(known_eligible(fm, day, gap)).lower()}")
+        elif a.cmd == "set-status":
+            out = set_status(a.subject, a.concept, a.status, day)
+        elif a.cmd == "add-mistake":
+            out = add_mistake(a.subject, a.concept, a.wrong, a.fix, a.confidence, day)
+        elif a.cmd == "fix-mistake":
+            out = fix_mistake(a.subject, a.concept, a.match, day)
+        elif a.cmd == "save-explanation":
+            out = save_explanation(a.subject, a.concept, stdin_text())
+        elif a.cmd == "write-session-log":
+            out = f"wrote {write_session_log(a.subject, a.skill, a.agent, a.duration, stdin_text(), day)}"
+        elif a.cmd == "update-profile":
+            out = update_profile(a.subject, day, a.stopped_at, a.start_with, a.note,
+                                 a.current_level, a.scaffold, a.projects)
+        elif a.cmd == "record-result":
+            out = record_result(a.subject, a.milestone, day, a.score)
+        elif a.cmd == "roadmap-change":
+            out = roadmap_change(a.subject, stdin_text(), a.note, day, a.apply)
+        elif a.cmd == "create-project":
+            path = create_project(a.subject, a.id, a.kind, [c.strip() for c in a.concepts.split(",") if c.strip()],
+                                  stdin_text(), day, a.milestone, a.stage, a.work)
+            out = f"wrote {path}"
+        elif a.cmd == "update-project":
+            out = update_project(a.subject, a.id, day, a.tick, a.log, a.hints, a.drop)
+        elif a.cmd == "finish-project":
+            out = finish_project(a.subject, a.id, stdin_text(), day)
     except (CairnError, FrontmatterError, ValueError, KeyError) as e:
         fail(str(e))
     print(out)

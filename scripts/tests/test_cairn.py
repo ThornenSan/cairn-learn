@@ -113,3 +113,148 @@ def test_first_logged_review_snapshots_existing_state(home):
 def test_record_review_rejects_unknown_concept(home):
     r = home.run("cairn.py", "record-review", "rust", "rust-nope", "--rating", "3")
     assert r.returncode == 1 and "no concept note" in r.stderr
+
+
+# ---------- concepts ----------
+
+def test_set_status_rules(home):
+    with pytest.raises(CairnError, match="not allowed"):
+        cairn.set_status("rust", "rust-macros", "known", D)          # new -> known skips teaching
+    with pytest.raises(CairnError, match="not allowed"):
+        cairn.set_status("rust", "rust-variables", "learning", D)    # tested-out never reverts
+    with pytest.raises(CairnError, match="not eligible"):
+        cairn.set_status("rust", "rust-ownership", "known", D)
+    assert "new -> learning" in cairn.set_status("rust", "rust-macros", "learning", D)
+    assert fm(home, "rust-macros")["status"] == "learning"
+
+
+def test_set_status_known_when_eligible(home):
+    ok(home, "record-review", "rust", "rust-ownership", "--rating", "3", "--explain-back",
+       "--date", "2026-10-13")
+    ok(home, "record-review", "rust", "rust-ownership", "--rating", "3", "--date", "2026-10-16")
+    assert "learning -> known" in ok(home, "set-status", "rust", "rust-ownership", "known",
+                                     "--date", "2026-10-16")
+
+
+def test_mistakes_added_capped_and_fixed(home):
+    for n in range(4):
+        cairn.add_mistake("rust", "rust-macros", f"wrong {n}", f"right {n}", 3, D)
+    cairn.fix_mistake("rust", "rust-macros", "wrong 1", D)
+    cairn.add_mistake("rust", "rust-macros", "wrong 4", "right 4", None, D)
+    cairn.add_mistake("rust", "rust-macros", "wrong 5", "right 5", 2, D)
+    body = read_note(home.concept("rust-macros"))[1]
+    lines = cairn.bullets(cairn.get_section(body, "My mistakes"))
+    assert len(lines) == 5 and not any("wrong 1" in l for l in lines)  # the fixed one went first
+    assert lines[-1] == '- 2026-10-13: "wrong 5" → right 5 (conf 2)'
+    assert body.index("## Common misconceptions") < body.index("## My mistakes") < body.index("## Exercises")
+    with pytest.raises(CairnError, match="matches 5"):
+        cairn.fix_mistake("rust", "rust-macros", "wrong", D)
+    validate_ok(home)
+
+
+def test_save_explanation_verbatim(home):
+    text = "Each value has one owner.\n\nWhen it moves, the old name is dead.\n"
+    ok(home, "save-explanation", "rust", "rust-ownership", input=text)
+    body = read_note(home.concept("rust-ownership"))[1]
+    assert cairn.get_section(body, "My explanation") == text.strip("\n")
+    assert "## Key ideas\n- Idea about rust-ownership" in body
+    assert home.run("cairn.py", "save-explanation", "rust", "rust-ownership", input=" \n").returncode == 1
+
+
+# ---------- sessions and profile ----------
+
+def test_session_logs_and_profile(home):
+    log = "## Summary\nReviewed ownership.\n\n## Reviews\nrust-ownership → correct → 3\n"
+    first = ok(home, "write-session-log", "rust", "--skill", "review", "--agent", "codex",
+               "--duration", "12", "--date", "2026-10-14", input=log)
+    second = ok(home, "write-session-log", "rust", "--skill", "review", "--agent", "codex",
+                "--duration", "5", "--date", "2026-10-14", input=log)
+    assert first.strip().endswith("2026-10-14-review.md") and second.strip().endswith("2026-10-14-review-2.md")
+    assert home.run("cairn.py", "write-session-log", "rust", "--skill", "review", "--agent", "x",
+                    "--duration", "5", input="no summary\n").returncode == 1
+
+    ok(home, "update-profile", "rust", "--date", "2026-10-14", "--stopped-at", "borrowing (half)",
+       "--note", "Go analogies help", "--current-level", "Solid: syntax\nShaky: borrowing")
+    pfm, body = read_note(home.subject / "_profile.md")
+    assert pfm["last_session"] == dt.date(2026, 10, 14)
+    handoff = cairn.get_section(body, "Next session (handoff)")
+    assert handoff == ("Stopped at: borrowing (half)\nStart with: probe ownership intuitions\n"
+                       "Note: Go analogies help")
+    assert cairn.get_section(body, "Current level") == "Solid: syntax\nShaky: borrowing"
+    validate_ok(home)
+
+
+# ---------- roadmap ----------
+
+def test_record_result_is_permanent(home):
+    assert "passed 2026-10-20 (85%)" in ok(home, "record-result", "rust", "1.1", "--score", "85",
+                                           "--date", "2026-10-20")
+    assert "Proof: quiz · Result: passed 2026-10-20 (85%)" in home.roadmap.read_text()
+    r = home.run("cairn.py", "record-result", "rust", "1.1")
+    assert r.returncode == 1 and "already has a result" in r.stderr
+    validate_ok(home)
+
+
+def test_roadmap_change_preview_apply_and_result_guard(home):
+    ok(home, "record-result", "rust", "1.1", "--date", "2026-10-20")
+    old = home.roadmap.read_text()
+    new = old.replace("Proof: teach-back · Result: —", "Proof: teach-back · Result: —\nProject idea: a macro-based logger")
+    preview = ok(home, "roadmap-change", "rust", "--note", "project idea for 1.2",
+                 "--date", "2026-10-21", input=new)
+    assert "+version: 2" in preview and "not applied" in preview and home.roadmap.read_text() == old
+
+    ok(home, "roadmap-change", "rust", "--note", "project idea for 1.2", "--apply",
+       "--date", "2026-10-21", input=new)
+    text = home.roadmap.read_text()
+    assert "version: 2" in text and "Project idea: a macro-based logger" in text
+    assert "## Changelog\n- v2 2026-10-21: project idea for 1.2\n- v1 2026-10-13" in text
+    validate_ok(home)
+
+    dropped = text.replace("Result: passed 2026-10-20", "Result: —")
+    r = home.run("cairn.py", "roadmap-change", "rust", "--note", "oops", "--apply", input=dropped)
+    assert r.returncode == 1 and "results are permanent" in r.stderr
+
+
+# ---------- projects ----------
+
+BRIEF = """## Brief
+A CLI that counts words.
+
+## Acceptance criteria
+- `cargo test` passes
+
+## Checklist
+- [ ] parse arguments
+- [ ] count words
+"""
+
+
+def test_project_lifecycle(home):
+    args = ["create-project", "rust", "rust-word-count", "--kind", "milestone", "--milestone", "1.1",
+            "--concepts", "rust-variables,rust-ownership", "--work", "code/rust/projects/rust-word-count/",
+            "--date", "2026-10-20"]
+    r = home.run("cairn.py", *args, input=BRIEF)
+    assert r.returncode == 1 and "no scaffold" in r.stderr
+    ok(home, "update-profile", "rust", "--scaffold", "guided", "--projects", "milestone")
+    ok(home, *args, input=BRIEF)
+    pfm = read_note(home.subject / "projects" / "rust-word-count.md")[0]
+    assert pfm["scaffold"] == "guided" and pfm["milestone"] == "1.1" and pfm["status"] == "active"
+    assert (home.root / "code/rust/projects/rust-word-count").is_dir()
+    validate_ok(home)
+
+    other = home.run("cairn.py", "create-project", "rust", "rust-other", "--kind", "own",
+                     "--concepts", "rust-variables", input=BRIEF)
+    assert other.returncode == 1 and "still active" in other.stderr
+
+    ok(home, "update-project", "rust", "rust-word-count", "--tick", "parse", "--log",
+       "argument parsing done, hint level 2", "--hints", "2", "--date", "2026-10-21")
+    r = home.run("cairn.py", "update-project", "rust", "rust-word-count", "--tick", "parse")
+    assert r.returncode == 1 and "matches 0" in r.stderr
+    ok(home, "finish-project", "rust", "rust-word-count", "--date", "2026-10-22",
+       input="## Defence\nQ: why a Vec? A: \"growable\" — correct\n\n## Result\nDone. guided → standard\n")
+    pfm, body = read_note(home.subject / "projects" / "rust-word-count.md")
+    assert (pfm["status"], pfm["finished"], pfm["hints_max"]) == ("done", dt.date(2026, 10, 22), 2)
+    assert "- [x] parse arguments" in body and "- 2026-10-21: argument parsing done" in body
+    validate_ok(home)
+    r = home.run("cairn.py", "finish-project", "rust", "rust-word-count", input="## Defence\nx\n## Result\ny\n")
+    assert r.returncode == 1 and "not active" in r.stderr
