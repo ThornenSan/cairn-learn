@@ -32,7 +32,7 @@ Used by `learn` (fast lane) and `checkpoint` (milestone test-out).
 - No teaching and no hints during the check. Give only the verdict line until it's over.
 - **Pass:** no incorrect answers, at most one partial, and the explain-back is correct. Then set `status: tested-out`.
 - **Fail:** the node stays as it is. Teach it normally, aimed at what was missed.
-- Record every answer with `record_review.py`, and the explain-back with `--explain-back`.
+- Record every answer with `cairn.py record-review`, and the explain-back with `--explain-back`.
 
 ## Confidence (1–4)
 
@@ -40,7 +40,7 @@ Never ask for confidence as a separate question; it slows the learner down.
 
 - **Stated:** the learner may end an answer with a digit ("const can't be reassigned, 3"). Use it.
 - **Inferred:** otherwise judge it from the answer itself: "no idea" / "I don't know" → 1, hedging ("I think…", "maybe") → 2, direct and unhesitating → 3. Never infer 4.
-- In the session log, write each value as `conf 3 (stated)` or `conf 2 (inferred)`, and pass it to `record_review.py --confidence`.
+- In the session log, write each value as `conf 3 (stated)` or `conf 2 (inferred)`, and pass it to `record-review --confidence`.
 - Only placement in `assess` may ask explicitly (see that skill).
 
 ## Dictated answers

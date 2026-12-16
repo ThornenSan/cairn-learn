@@ -5,7 +5,7 @@ description: Run a Cairn Learn review session - no new material, just retrieval 
 
 # Review: retrieval practice, no new material
 
-Arguments: subject `<s>` or `all`, an optional topic, an optional duration. Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Grade, hint and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
+Arguments: subject `<s>` or `all`, an optional topic, an optional duration. Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save everything per `skills/learn/saving.md`. Grade, hint and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
 **Never teach a new concept here.** If the learner wants to move on, suggest `learn`.
 
@@ -33,10 +33,12 @@ If the learner says "wrap up" or wants to stop, go straight to **Wrap-up**. With
 
 ## Wrap-up (mandatory if anything was graded)
 
-1. `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <1-4> --confidence <n>`, **one per concept, rating its first answer only**: re-asks after feedback are practice, not recall. Note each `known_eligible` result.
-2. Update `status`: `learning → known` only if the latest output said `known_eligible=true`. Never revert `known`/`tested-out`.
-3. **My mistakes** in each graded note: add a dated line per incorrect answer (`- 2026-10-15: "…" → correction (conf 4)`). Append ` · fixed YYYY-MM-DD` to a listed mistake answered correctly today. Keep at most 5 lines, dropping fixed ones first, then the oldest.
-4. Write `sessions/YYYY-MM-DD-review.md` per subject from `templates/session-log.md` (add `-2` and so on if the name exists). Fill in `agent:`, Reviews, and the Answers verbatim; New concept is "none".
-5. In `_profile.md`, set `last_session` to today, and update Current level only if it changed. Leave the handoff alone.
-6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py` once (not per subject, after every reviewed subject validates), adding `--open` if this session changed any concept's `status` or wrote a milestone `Result:` line.
+Save with `cairn.py` (`saving.md`), per subject:
+
+1. `record-review <s> <id> --rating <1-4> --confidence <n> --skill review`, **one per concept, rating its first answer only**: re-asks after feedback are practice, not recall. Note each `known_eligible` result.
+2. `set-status <s> <id> known` only where the latest output said `known_eligible=true`.
+3. `add-mistake` per incorrect answer; `fix-mistake` for a listed mistake answered correctly today.
+4. `write-session-log <s> --skill review …`: Reviews, the Answers verbatim; New concept is "none".
+5. `update-profile <s>`, adding `--current-level` only if it changed. Leave the handoff alone.
+6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py` once (not per subject, after every reviewed subject validates), adding `--open` if this session changed any concept's `status`.
 7. **Show what moved:** concepts reviewed, any now `known`, and what's still due (`due.py --all --summary`). If a milestone's nodes are now all known or tested-out, suggest `checkpoint` in a new agent session. End with the dashboard line (`skills/learn/style.md`).

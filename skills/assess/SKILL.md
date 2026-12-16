@@ -5,7 +5,7 @@ description: Start a new subject in Cairn Learn - interview the learner about th
 
 # Assess: start a new subject
 
-Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root.
+Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`), both inside the data folder. Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save per `skills/learn/saving.md`; if the folder `cairn.py home` prints doesn't exist yet, run `cairn.py init`.
 
 **Read only:** `vault/_learner.md` (if present), the subject folder (if it exists), the templates in `templates/`, `skills/learn/grading.md`, and `skills/learn/style.md` (format every message per it). If the subject folder already has a roadmap, stop and tell the learner the subject exists.
 
@@ -37,17 +37,16 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - Concept ids are `<s>-<slug>`.
    - Nodes passed in placement (correct, confidence ≥ 3, and an acceptable explanation where asked) are `tested-out`. All other nodes are `new`.
 6. **Iterate** until the learner explicitly approves.
-7. **Write files** from `templates/`, replacing every `{{…}}` placeholder:
+7. **Write files** from `templates/`, replacing every `{{…}}` placeholder. These new files are the only ones you write by hand; save everything after them with `cairn.py`:
    - `_profile.md`: `last_session` is today, and the handoff points to the first node. Set `projects:` as agreed and `scaffold:` from placement (`guided` for beginners, else `standard`); put the project form under Practice types and the capstone idea in Goal's `capstone:`.
    - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand. Put each project idea on a `Project idea: …` line right after the milestone's `Proof:` line or the stage's `Exam:` line.
    - One concept note per node in `concepts/<id>.md`:
      - frontmatter, Key ideas (mark the 2–3 central ones `(core)`), Common misconceptions, and `sources`
-     - "My mistakes": one dated line per wrong placement answer on that node; otherwise leave it empty
-     - leave "My explanation" empty
+     - leave "My mistakes" and "My explanation" empty; then `add-mistake` once per wrong placement answer on that node
      - leave the script-owned fields as in the template
-   - Session log `sessions/YYYY-MM-DD-assess.md`. Record your agent name in `agent:`, and put the placement answers verbatim under Answers.
+   - Session log: `write-session-log <s> --skill assess …`, with the placement answers verbatim under Answers.
 8. **Finish:**
-   - For each `tested-out` node, run `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <3|4> --confidence <n>` with the placement grade, so it enters the review schedule.
+   - For each `tested-out` node, `record-review <s> <id> --rating <3|4> --confidence <n> --skill assess` with the placement grade, so it enters the review schedule.
    - Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until it prints `OK`.
    - Run `dashboard.py --open`, so the learner sees their new roadmap as a trail.
    - Show the learner the roadmap summary and suggest starting with `learn` in a new agent session. End with the dashboard line (`skills/learn/style.md`).

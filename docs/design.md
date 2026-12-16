@@ -141,14 +141,14 @@ Learner data is backed up separately (§19.2): `vault/` and `code/` can each be 
 
 | Data | Lives in | Written by |
 |---|---|---|
-| Concept status | concept frontmatter `status` | skills (rules in §5.4) |
-| Review schedule and pass history | concept frontmatter `fsrs`, `next_review`, `last_reviewed`, `needs_review`, `pass_streak_start`, `explain_back_passed` | `record_review.py` only |
+| Concept status | concept frontmatter `status` | skills via `cairn.py set-status` (rules in §5.4) |
+| Review schedule and pass history | concept frontmatter `fsrs`, `next_review`, `last_reviewed`, `needs_review`, `pass_streak_start`, `explain_back_passed` | `record_review.py` / `cairn.py record-review` only (a cache of `reviews.jsonl`, §21.4) |
 | Roadmap structure (stages, milestones, nodes, depth, resources) | `roadmap.md` | `/assess`; `/checkpoint` (approved changes only) |
 | Node checkboxes and status suffixes in roadmap | `roadmap.md` | `render_roadmap.py` only |
-| Milestone and stage results | `roadmap.md` milestone/stage lines | `/checkpoint`, `/exam` (append-only, never removed) |
+| Milestone and stage results | `roadmap.md` milestone/stage lines | `/checkpoint` via `cairn.py record-result`, `/exam` (append-only, never removed) |
 | Visual map | `vault/dashboard.html` (generated from `roadmap.md` and concept notes) | `dashboard.py` only |
-| Learner's explanation | concept note "My explanation" | learner, or saved verbatim from dictation |
-| Current level and handoff | `_profile.md` | wrap-up of every skill |
+| Learner's explanation | concept note "My explanation" | learner, or saved verbatim via `cairn.py save-explanation` |
+| Current level and handoff | `_profile.md` | wrap-up of every skill, via `cairn.py update-profile` |
 
 ### 5.2 `vault/_learner.md`
 
@@ -768,23 +768,24 @@ exam:
 ```markdown
 # Cairn Learn
 
-Personal learning system. Notes in `vault/` (plain Markdown; Obsidian optional), code exercises in `code/`.
+Personal learning system. Notes in `vault/` (plain Markdown; Obsidian optional), code exercises in `code/`,
+both in the learner's data folder (`scripts/cairn.py home`; default `~/CairnLearn`).
 This file is agent-neutral: Claude Code and Codex read it natively. Skills live in `skills/`.
 Design spec: `docs/design.md` — read only when changing the system, not during study.
 
 ## Conventions
 - Subjects: `vault/subjects/<subject>/`; code: `code/<subject>/`.
 - Concept ids are prefixed with the subject: `rust-ownership`.
-- Script-owned fields (`fsrs`, `next_review`, `last_reviewed`, `needs_review`,
-  `pass_streak_start`, `explain_back_passed`) are changed only via `scripts/record_review.py`. Roadmap checkboxes/status markers
-  are changed only via `scripts/render_roadmap.py`.
+- Learning state (concept status and review fields, mistakes, explanations, session logs, the profile,
+  milestone results, project records) is changed only via `scripts/cairn.py`; see `skills/learn/saving.md`.
+  Roadmap checkboxes/status markers are changed only via `scripts/render_roadmap.py`.
 - After any change to vault files, run `scripts/render_roadmap.py <subject>`, then
   `scripts/validate.py <subject>`, then `scripts/dashboard.py`.
 - "My explanation" sections contain only the learner's own words.
 - Never write exercise solutions for the learner.
 - Read only what the current task needs; never scan whole folders.
 - Use Obsidian Flavored Markdown (wikilinks, properties): plain Markdown that Obsidian can also read.
-- Record the agent name in session log frontmatter (`agent:`).
+- Record the agent name in session logs (`cairn.py write-session-log --agent`).
 - Never copy learner data (`vault/`, `code/`, `config.yaml`) into tracked files; templates and examples use made-up data only.
 - Extensions in `extensions/<name>/` load only when active for the subject or triggered; read only the hook for the current skill.
 - Open-ended start ("what should I do today?", "let's study"): run `scripts/due.py --summary`, read active profiles' frontmatter and handoffs and roadmap result lines, then suggest one session with a one-line reason plus up to two alternatives, using this priority: triggered extension flow → little time: review → stage done: exam → milestone ready: checkpoint → backlog over cap: review → project active or due: project → active extension's time-sensitive need → learn next node. Run the skill the learner picks.
@@ -1017,6 +1018,8 @@ Every write the skills now make by hand becomes a function in the core library, 
 | | `sync` (remote mode, §21.7) |
 
 **Built (2026-12-16) as `scripts/cairn.py`** (the CLI; the functions are what the MCP server will expose). Names as built: `record-review`, `set-status` (also refuses `new → known`, which skips teaching), `add-mistake` (adds the section after "Common misconceptions" if missing; drops fixed lines first, then the oldest), `fix-mistake` (text that matches exactly one open line), `save-explanation`, `write-session-log` (adds `-2`, `-3` to a taken name), `update-profile` (replaces `update_handoff`: `last_session` always; handoff lines, Current level, `scaffold:`, `projects:` when given), `record-result` (added: a passed milestone proof; refuses unless the result is `—`), `create-project` (scaffold from the profile; refuses a second active project), `update-project` (tick one step, a Log line, raise `hints_max`, or drop), `finish-project`, and `roadmap-change` (replaces propose/apply: without `--apply` it prints the diff for the learner to approve; with it, it bumps `version`, adds the changelog line, keeps every result line, and re-renders markers). Reads stay as today's scripts (`due.py`, `validate.py`, `dashboard.py`) and plain file reads until the MCP server, plus `home` (the data folder) and two lookups that replaced the skills' `grep` commands: `concepts <s> --explain-back-pending | --last-failed` and `projects <s> [--status] [--milestone]`. `sync` comes with remote mode.
+
+**Skills switched (2026-12-16).** Every skill saves through `cairn.py`, described once in `skills/learn/saving.md` (data folder, commands, "never hand-edit" list). `/assess` still writes a new subject's files (profile, roadmap, concept notes, learner file) from templates by hand, since no command creates them; everything after that goes through the tools.
 
 Skills shrink to teaching: what to ask, how to grade, when to move on. This replaces the planned "trim skill text" pass. Free-form writing stays with the agent where it belongs (a brief, feedback, a concept note's key ideas at `assess`), saved through the tools.
 

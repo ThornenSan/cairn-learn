@@ -5,7 +5,7 @@ description: Run a Cairn Learn milestone proof - a quiz that checks a finished m
 
 # Checkpoint: milestone proof
 
-Arguments: subject `<s>` and an optional milestone (default: the earliest milestone whose `Result:` is `—`). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Grade and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
+Arguments: subject `<s>` and an optional milestone (default: the earliest milestone whose `Result:` is `—`). Run scripts as `.venv/bin/python scripts/<name>.py` from the repo root. Find the data folder and save everything per `skills/learn/saving.md`. Grade and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
 **Built so far: the `quiz` and `project` proofs and the test-out.** For `teach-back` proofs, roadmap changes or goal changes, say they're not built yet and stop. To skip a single node, use `learn`'s fast lane.
 
@@ -25,7 +25,7 @@ If it isn't ready, don't run the normal proof. For each blocking node, say what'
 Then offer a choice: **learn first** (suggest `learn` and stop, writing nothing), or **test out now**.
 
 **Project proof** (the milestone's line says `Proof: project`), once ready:
-- Find its finished project: `grep -lE "^milestone: ['\"]?<n.m>['\"]?$" vault/subjects/<s>/projects/*.md | xargs grep -l '^status: done'`. If there is none, say the proof is the milestone's project, suggest `project` in a new agent session, and stop, writing nothing.
+- Find its finished project: `cairn.py projects <s> --status done --milestone <n.m>`. If there is none, say the proof is the milestone's project, suggest `project` in a new agent session, and stop, writing nothing.
 - Read its Defence. **Pass** when no answer about a `core` concept was graded incorrect (`status: done` already means the acceptance criteria were met). No new quiz: the defence answers were recorded when the project finished, so record nothing again.
 - Then go to **Wrap-up**, skipping step 1.
 
@@ -50,12 +50,14 @@ Then offer a choice: **learn first** (suggest `learn` and stop, writing nothing)
 
 ## Wrap-up (mandatory)
 
-1. Run `record_review.py vault/subjects/<s>/concepts/<id>.md --rating <1-4> [--confidence <n>] [--explain-back]` for each graded answer, once for each node it covers (so the integration question counts for every node it combines).
-   For a test-out, set `status: tested-out` on each node it earned. `status` is the only frontmatter field you edit by hand.
-2. **If passed:** in `roadmap.md`, change that milestone's line to `Proof: quiz · Result: passed YYYY-MM-DD (NN%)`, or `Proof: project · Result: passed YYYY-MM-DD` for a project proof. This is the only roadmap text you edit by hand. Results are permanent: never remove or change one.
-   **If not passed:** leave `Result: —`, and suggest retrying after the weak nodes pass their next reviews.
-3. Update "My mistakes" in the affected notes, as in `learn`'s wrap-up.
-4. Write `sessions/YYYY-MM-DD-checkpoint.md` from `templates/session-log.md`. Use `skill: checkpoint` and `agent:`, and put the questions, your answers verbatim, the verdicts and the tally under Answers.
-5. Rewrite `_profile.md`: Current level, `last_session`, and the handoff. On a pass, the handoff points to the next milestone.
+Save with `cairn.py` (`saving.md`):
+
+1. `record-review <s> <id> --rating <1-4> [--confidence <n>] [--explain-back] --skill checkpoint` for each graded answer, once for each node it covers (so the integration question counts for every node it combines).
+   For a test-out, `set-status <s> <id> tested-out` on each node it earned.
+2. **If passed:** `record-result <s> <n.m> --score <NN>` (a project proof: no `--score`). Results are permanent.
+   **If not passed:** write no result, and suggest retrying after the weak nodes pass their next reviews.
+3. `add-mistake` / `fix-mistake` in the affected notes, as in `learn`'s wrap-up.
+4. `write-session-log <s> --skill checkpoint …`: the questions, the answers verbatim, the verdicts and the tally under Answers.
+5. `update-profile <s>` with `--current-level` and the handoff. On a pass, the handoff points to the next milestone.
 6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` if this session changed any concept's `status` or wrote a milestone `Result:` line.
 7. **Show the result:** on a pass, 🎉 the milestone, the score, and 💪 the best answer. On a fail, the score, the nodes to review, and when to retry. End with the dashboard line (`skills/learn/style.md`).
