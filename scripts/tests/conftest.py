@@ -140,6 +140,13 @@ class Vault:
                               capture_output=True, text=True, env=env, input=input)
 
 
+@pytest.fixture(autouse=True)
+def _no_real_data(tmp_path, monkeypatch):
+    """Code run in-process never falls back to the learner's ~/CairnLearn; tests that need data set
+    CAIRN_HOME to their own vault."""
+    monkeypatch.setenv("CAIRN_HOME", str(tmp_path / "no-data-folder"))
+
+
 @pytest.fixture
 def vault(tmp_path: Path) -> Vault:
     v = Vault(tmp_path)
