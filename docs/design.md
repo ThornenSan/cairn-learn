@@ -502,6 +502,8 @@ Extensions add exam modes (`retention`, `mock`, interview formats) through their
 
 **Writes:** exam report (§5.7), stage `Exam:` line in `roadmap.md`, `needs_review` flags via `record_review.py`, profile update, `validate.py`.
 
+**Built 2026-12-16** (`skills/exam/SKILL.md`). Stage exam: ready when all the stage's milestones are passed; 10–15 questions, every `core` node at least once, about `exam.earlier_stage_sample` from earlier stages' `core` nodes (preferring `needs_review` and open mistakes), 1–2 integration questions, one small integration task for coding subjects. Final: `fundamentals` needs every stage exam passed (15–20 questions, mostly explanations); `build`/`mastery` also need a finished capstone (an oral defence of it plus 8–12 `core` questions). Scoring as the checkpoint quiz. `cairn.py record-exam` writes the report and, for a stage at or above the soft gate, the permanent `Exam: passed YYYY-MM-DD (NN%)` line; a lower score or a retake after a pass writes only a report. Below the gate, remedial nodes are proposed through `/checkpoint`'s roadmap proposals and the learner decides. A final passes at `exam.final_pass` (0.80) with no `core` concept incorrect.
+
 ### 7.6 Extensions
 
 Optional features are packaged as extensions so the core stays small. An extension never changes core behavior unless it is active for the current subject or its trigger condition is met.
@@ -839,7 +841,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - Dashboards (due today, progress per stage, weak spots, confidence calibration, exam history, weekly summary).
 - Dashboard v1 built 2026-12-01 as a generated HTML page, not Bases: `scripts/dashboard.py` → `vault/dashboard.html`. See `docs/superpowers/specs/2026-12-01-dashboard-design.md`. Calibration and weekly summary wait for an append-only review log.
 - `roadmap.canvas` dropped 2026-12-01: the dashboard's Roadmap page (foldable stages, a detail panel per concept, search and status filters) already shows the whole roadmap with live status, so a canvas would be a second visual of the same data to keep in sync. `roadmap.md` stays the source of truth. Prerequisite arrows, the one thing a canvas would add, can come to the dashboard if needed.
-- `/exam` (stage, final).
+- `/exam` (stage, final). Built 2026-12-16 with `cairn.py record-exam` and the report template, tested on `make_demo.py` data rather than two weeks of real use (owner's call).
 
 **Phase 5 — Polish**
 - Coding workflow refinements (`vscode://` links, attempt diffs), goal types and deadlines end-to-end, archiving and multi-subject review.
@@ -884,6 +886,8 @@ Treat skills like software: version them in git with meaningful commit messages,
 - A teach-back passes only when every `core` node's `(core)` ideas are covered (in the explanation or a probe answer); probes never name the missing idea, and no hints or teaching happen before the result.
 - A roadmap proposal always cites evidence, is accepted or rejected on its own, and is applied only through `roadmap-change --apply` after approval; it never removes a taught node or a result.
 - A goal change keeps every taught node and every result in the new roadmap.
+- An exam offers no preparation material, gives no hints or teaching before the result, and never changes a status or removes a result; below the soft gate it proposes remediation but lets the learner continue.
+- A stage exam includes questions from earlier stages and covers every `core` node of the stage.
 - A core node with a partial explain-back gets one retry in a later warm-up; an accepted retry sets `explain_back_passed`.
 - The optional read names one specific section tied to the session's gap, never a whole page.
 - A project brief uses only taught concepts (an own-project idea is scoped down to them), and the learner approves it before work starts.

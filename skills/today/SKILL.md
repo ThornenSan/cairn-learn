@@ -10,6 +10,7 @@ Find the folders and run tools per `skills/learn/saving.md`. Write nothing.
 1. Run `due` with `summary` (all subjects). For each active subject, read `_profile.md` frontmatter and handoff, and the milestone lines in its `roadmap.md`.
 2. Suggest one session with a one-line reason, plus at most two alternatives. First match wins:
    - little time (≤ 15 min) → `review`
+   - a stage whose milestones all say `Result: passed` still says `Exam: —` → `exam`
    - a milestone whose non-optional nodes are all known/tested-out has `Result: —` → `checkpoint`
    - due count over `review.cap_per_session` (`config.default.yaml`) → `review`
    - a project is active, or one is due per the profile's `projects:` (a milestone or stage fully taught without a done project) → `project`

@@ -22,6 +22,7 @@ EOF
 | the session log | `write-session-log <s> --skill <skill> --agent <your name> --duration <min>`, the sections of `templates/session-log.md` (from `## Summary`) on stdin |
 | the profile | `update-profile <s> [--stopped-at "…"] [--start-with "…"] [--note "…"] [--current-level "Solid: …⏎Shaky: …"] [--scaffold …] [--projects …]`; always sets `last_session` |
 | a passed milestone proof | `record-result <s> <n.m> [--score NN]` (permanent) |
+| an exam report | `record-exam <s> --type stage --stage <n> --score NN` or `--type final [--core-incorrect]`, the report sections on stdin (`templates/exam-report.md`); writes a passed stage's `Exam:` line (permanent) |
 | an approved roadmap change | `roadmap-change <s> --note "<changelog line>"`, the whole new `roadmap.md` on stdin: shows the diff; add `--apply` once the learner approves. Bumps the version, copies node depth/stage/milestone into the notes, deletes a removed untaught node's note; refuses dropped results, removed taught nodes, and nodes without a note (write new notes from `templates/concept.md` first) |
 | projects | `create-project`, `update-project`, `finish-project` (see the `project` skill) |
 
