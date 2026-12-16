@@ -3,7 +3,8 @@
 
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
-Data folder: init, migrate, rebuild
+Data folder: home, init, migrate, rebuild
+Find:        concepts, projects   (read-only; print absolute paths)
 Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
 Sessions:    write-session-log, update-profile
 Roadmap:     record-result, roadmap-change
@@ -25,7 +26,7 @@ from pathlib import Path
 from cairn_common import (CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, fail, format_note,
                           load_config, parse_date, read_note, split_frontmatter, subjects_dir, today, write_note)
 from record_review import known_eligible, record, rebuild
-from render_roadmap import sync_markers
+from render_roadmap import NODE_RE, sync_markers
 from validate import PROJECT_KINDS, PROJECT_FREQ, SCAFFOLDS, SKILLS
 
 MAX_MISTAKES = 5
@@ -130,6 +131,39 @@ def migrate(dest: Path) -> list[str]:
             continue
         copied.append(name)
     return copied
+
+
+# ---------- find (read-only) ----------
+
+def find_concepts(subject: str, which: str) -> list[str]:
+    """Concepts in roadmap order: 'explain-back-pending' (core, learning, no accepted explain-back)
+    or 'last-failed' (reviewed, and the latest review failed)."""
+    sdir = subject_dir(subject)
+    out = []
+    for line in (sdir / "roadmap.md").read_text(encoding="utf-8").splitlines():
+        m = NODE_RE.match(line)
+        path = sdir / "concepts" / f"{m['id'].strip()}.md" if m else None
+        if not path or not path.is_file():
+            continue
+        fm = read_note(path)[0]
+        if which == "explain-back-pending":
+            hit = (fm.get("depth"), fm.get("status")) == ("core", "learning") and not fm.get("explain_back_passed")
+        else:
+            hit = fm.get("last_reviewed") is not None and fm.get("pass_streak_start") is None
+        if hit:
+            out.append(f"id={fm['id']} status={fm.get('status')} milestone={fm.get('milestone')} path={path}")
+    return out
+
+
+def find_projects(subject: str, status: str | None = None, milestone: str | None = None) -> list[str]:
+    out = []
+    for path in sorted((subject_dir(subject) / "projects").glob("*.md")):
+        fm = read_note(path)[0]
+        if (status and fm.get("status") != status) or (milestone and str(fm.get("milestone")) != milestone):
+            continue
+        out.append(f"id={fm.get('id')} status={fm.get('status')} kind={fm.get('kind')} "
+                   f"milestone={fm.get('milestone')} path={path}")
+    return out
 
 
 # ---------- concepts ----------
@@ -314,7 +348,7 @@ def create_project(subject: str, pid: str, kind: str, concepts: list[str], text:
     scaffold = read_note(sdir / "_profile.md")[0].get("scaffold")
     if scaffold not in SCAFFOLDS:
         raise CairnError("the profile has no scaffold: set it with update-profile --scaffold")
-    for need in ("Brief", "Acceptance criteria", "Checklist"):
+    for need in ("Brief", "Acceptance criteria"):  # a Checklist only at guided level
         if not get_section(text, need):
             raise CairnError(f"stdin needs a non-empty '## {need}' section")
     fm = {"id": pid, "subject": subject, "kind": kind}
@@ -333,19 +367,20 @@ def create_project(subject: str, pid: str, kind: str, concepts: list[str], text:
     return path
 
 
-def _active_project(subject: str, pid: str) -> tuple[Path, dict, str]:
+def _project(subject: str, pid: str, allowed: tuple[str, ...] = ("active",)) -> tuple[Path, dict, str]:
     path = project_path(subject, pid)
     if not path.is_file():
         raise CairnError(f"no project record {path}")
     fm, body = read_note(path)
-    if fm.get("status") != "active":
-        raise CairnError(f"{pid} is {fm.get('status')}, not active")
+    if fm.get("status") not in allowed:
+        raise CairnError(f"{pid} is {fm.get('status')}, not {' or '.join(allowed)}")
     return path, fm, body
 
 
 def update_project(subject: str, pid: str, day: dt.date, tick: str | None = None,
                    log: str | None = None, hints: int | None = None, drop: str | None = None) -> str:
-    path, fm, body = _active_project(subject, pid)
+    # a finished project still takes its last session's Log line and ticks; only an active one drops
+    path, fm, body = _project(subject, pid, ("active",) if drop else ("active", "done"))
     done = []
     if tick:
         lines = (get_section(body, "Checklist") or "").splitlines()
@@ -372,7 +407,7 @@ def update_project(subject: str, pid: str, day: dt.date, tick: str | None = None
 
 
 def finish_project(subject: str, pid: str, text: str, day: dt.date) -> str:
-    path, fm, body = _active_project(subject, pid)
+    path, fm, body = _project(subject, pid)
     for need in ("Defence", "Result"):
         if not get_section(text, need):
             raise CairnError(f"stdin needs a non-empty '## {need}' section")
@@ -398,11 +433,20 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--date", type=parse_date, help="default: today")
         return p
 
+    cmd("home", "print the data folder", subject=False, date=False)
     cmd("init", "create the data folder", subject=False, date=False)
     p = cmd("migrate", "copy vault/, code/, config.yaml out of the repo", subject=False, date=False)
     p.add_argument("--to", type=Path, default=DEFAULT_HOME, help=f"default: {DEFAULT_HOME}")
     p = cmd("rebuild", "recompute review fields from reviews.jsonl", date=False)
     p.add_argument("--check", action="store_true", help="report differences; write nothing")
+
+    p = cmd("concepts", "list concepts (roadmap order)", date=False)
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--explain-back-pending", dest="which", action="store_const", const="explain-back-pending")
+    g.add_argument("--last-failed", dest="which", action="store_const", const="last-failed")
+    p = cmd("projects", "list project records", date=False)
+    p.add_argument("--status", choices=["active", "done", "dropped"])
+    p.add_argument("--milestone", help="e.g. 1.2")
 
     p = cmd("record-review", "log a graded review", concept=True)
     p.add_argument("--rating", type=int, required=True, choices=range(1, 5), metavar="1-4")
@@ -438,7 +482,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--note", required=True, help="the changelog line")
     p.add_argument("--apply", action="store_true", help="write it (only after learner approval)")
 
-    p = cmd("create-project", "start a project; Brief, Acceptance criteria, Checklist on stdin")
+    p = cmd("create-project", "start a project; Brief, Acceptance criteria [, Checklist] on stdin")
     p.add_argument("id")
     p.add_argument("--kind", required=True, choices=sorted(PROJECT_KINDS))
     p.add_argument("--concepts", required=True, help="comma-separated concept ids")
@@ -457,7 +501,13 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     day = getattr(a, "date", None) or today()
     try:
-        if a.cmd == "init":
+        if a.cmd == "home":
+            out = str(data_home())
+        elif a.cmd == "concepts":
+            out = "\n".join(find_concepts(a.subject, a.which)) or "none"
+        elif a.cmd == "projects":
+            out = "\n".join(find_projects(a.subject, a.status, a.milestone)) or "none"
+        elif a.cmd == "init":
             out = f"data folder: {init()}"
         elif a.cmd == "migrate":
             copied = migrate(a.to)

@@ -258,3 +258,23 @@ def test_project_lifecycle(home):
     validate_ok(home)
     r = home.run("cairn.py", "finish-project", "rust", "rust-word-count", input="## Defence\nx\n## Result\ny\n")
     assert r.returncode == 1 and "not active" in r.stderr
+    ok(home, "update-project", "rust", "rust-word-count", "--tick", "count", "--log", "finished, defence passed")
+    r = home.run("cairn.py", "update-project", "rust", "rust-word-count", "--drop", "bored")
+    assert r.returncode == 1 and "not active" in r.stderr
+    validate_ok(home)
+
+
+# ---------- find ----------
+
+def test_find_commands(home):
+    assert ok(home, "home").strip() == str(home.root)
+    assert "id=rust-ownership" in ok(home, "concepts", "rust", "--explain-back-pending")
+    assert ok(home, "concepts", "rust", "--last-failed").strip() == "none"
+    ok(home, "record-review", "rust", "rust-variables", "--rating", "1", "--date", "2026-10-13")
+    assert ok(home, "concepts", "rust", "--last-failed").startswith("id=rust-variables status=tested-out")
+    ok(home, "update-profile", "rust", "--scaffold", "guided")
+    ok(home, "create-project", "rust", "rust-p", "--kind", "milestone", "--milestone", "1.1",
+       "--concepts", "rust-variables", input=BRIEF)
+    out = ok(home, "projects", "rust", "--status", "active", "--milestone", "1.1")
+    assert out.startswith("id=rust-p status=active") and str(home.subject / "projects" / "rust-p.md") in out
+    assert ok(home, "projects", "rust", "--status", "done").strip() == "none"
