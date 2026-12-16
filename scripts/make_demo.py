@@ -5,7 +5,8 @@
 Writes a made-up `econ` subject (goal: fundamentals) and simulates ~10 weeks of sessions up to
 --today through the same cairn.py functions the skills use: placement, teaching, reviews with
 fails and mistakes, a 12-day break, milestone results, and a finished stage project. Stage 1 is
-fully passed (ready for a stage exam), stage 2 is in progress, stage 3 is untaught. Deterministic.
+fully passed (ready for a stage exam), stage 2 is in progress, stage 3 is untaught, and the
+goal has a deadline 45 days after --today. Deterministic.
 Never point it at a real data folder: it refuses a folder that already has a vault/.
 """
 from __future__ import annotations
@@ -56,7 +57,7 @@ def cid(suffix: str) -> str:
     return f"{SUBJECT}-{suffix}"
 
 
-def write_subject(home: Path, start: dt.date) -> None:
+def write_subject(home: Path, start: dt.date, deadline: dt.date) -> None:
     from cairn_common import format_note
     (home / "vault" / "_learner.md").write_text(
         "## Study time\n3 hours per week, sessions of 25 minutes\n\n## Answer modes\n"
@@ -69,7 +70,7 @@ def write_subject(home: Path, start: dt.date) -> None:
         {"subject": SUBJECT, "status": "active", "last_session": start, "extensions": [],
          "projects": "stage", "scaffold": "guided"},
         "## Goal\ntype: fundamentals\ntarget: Follow economic news and explain it to friends\n"
-        "depth: fundamentals\ndeadline:\ndone_when: I pass the final explanation exam\n"
+        f"depth: fundamentals\ndeadline: {deadline}\ndone_when: I pass the final explanation exam\n"
         "why: I want to understand what inflation and interest rates mean for me\ncapstone:\n\n"
         "## Practice types\nexplain-back, worked problems, case questions\n\n"
         "## Current level\nSolid: —\nShaky: —\nNot started: everything\n\n"
@@ -216,7 +217,7 @@ def main() -> int:
     sys.path.insert(0, str(Path(__file__).parent))
     import cairn
     cairn.init()
-    write_subject(home, a.today - dt.timedelta(days=70))
+    write_subject(home, a.today - dt.timedelta(days=70), a.today + dt.timedelta(days=45))
     simulate(a.today)
     for script in ("render_roadmap.py", "dashboard.py"):  # the end of every wrap-up
         args = [SUBJECT] if script == "render_roadmap.py" else []

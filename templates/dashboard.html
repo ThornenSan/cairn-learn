@@ -316,6 +316,15 @@
     return (started.at(-1) || s.stages[0] || {}).n;
   }
 
+  function deadlineLine(s) {
+    if (!s.deadline) return "";
+    const d = s.days_left, when = `${plural(Math.abs(d), "day")}`;
+    const text = d < 0 ? `Deadline passed ${when} ago (${esc(s.deadline)})`
+      : d <= DATA.review_days ? `<b>Review period:</b> ${d ? when + " to" : "today is"} your deadline (${esc(s.deadline)}). No new material, everything gets one last review.`
+      : `⏳ ${when} to your deadline (${esc(s.deadline)}); the review period starts ${esc(addDays(s.deadline, -DATA.review_days))}.`;
+    return `<p class="goal">${text}</p>`;
+  }
+
   function footer() {
     const rest = ["paused", "archived"].map(st => [st, DATA.resting.filter(r => r.status === st).map(r => esc(r.id))])
       .filter(([, ids]) => ids.length).map(([st, ids]) => `${st[0].toUpperCase() + st.slice(1)}: ${ids.join(", ")}`).join(" · ");
@@ -332,7 +341,7 @@
     const tabs = DATA.subjects.length < 2 ? "" : `<nav class="tabs" role="tablist">${DATA.subjects.map(x =>
       `<button role="tab" aria-selected="${x.id === s.id}" data-subject="${esc(x.id)}">${esc(x.id)}</button>`).join("")}</nav>`;
     const head = `<div class="subject-head"><span class="tag">Subject</span><h1>${esc(s.id)}</h1>
-        ${s.goal ? `<p class="goal">${esc(s.goal)}</p>` : ""}</div>`;
+        ${s.goal ? `<p class="goal">${esc(s.goal)}</p>` : ""}${deadlineLine(s)}</div>`;
     app.innerHTML = `<div class="top"><button class="brand" data-view="overview" title="Back to overview">${LOGO}Cairn Learn</button><div class="top-right">${pages}${themeButton()}</div></div>`
       + (view === "roadmap" ? tabs + head + roadmapPage(s)
         : view === "projects" ? tabs + head + projectsPage(s)

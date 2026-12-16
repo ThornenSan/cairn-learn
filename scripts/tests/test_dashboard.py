@@ -315,3 +315,14 @@ def test_exam_history_newest_first(vault, monkeypatch):
     cairn.record_exam("rust", "stage", 84, text, dt.date(2026, 11, 8), stage=1)
     exams = subject_data(vault.subject, dt.date(2026, 11, 9), "obsidian")["exams"]
     assert [(e["date"], e["score"], e["passed"]) for e in exams] == [("2026-11-08", 84, True), ("2026-11-01", 65, False)]
+
+
+def test_deadline_and_resting_subjects(vault, monkeypatch):
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
+    p = vault.subject / "_profile.md"
+    p.write_text(p.read_text().replace("deadline:\n", "deadline: 2026-10-30\n"))
+    s = subject_data(vault.subject, D, "obsidian")
+    assert (s["deadline"], s["days_left"]) == ("2026-10-30", 10)
+    p.write_text(p.read_text().replace("status: active", "status: paused"))
+    data = vault_data(D, "obsidian")
+    assert data["subjects"] == [] and data["resting"] == [{"id": "rust", "status": "paused"}]

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, data_home,
                           subjects_dir, today)
-from due import due_items, subject_status
+from due import deadline, due_items, subject_status
 from record_review import LOG_NAME, read_log
 from render_roadmap import NODE_RE
 
@@ -307,6 +307,8 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
             "mistakes_open": mistakes[:MAX_MISTAKES], "mistakes_fixed": fixed,
             "started": sum(n["status"] != "new" for n in nodes), "total": len(nodes),
             "stats": review_stats(subject_dir, day), "exams": exam_history(subject_dir),
+            **({"deadline": end.isoformat(), "days_left": (end - day).days}
+               if (end := deadline(subject_dir)) else {}),
             "forecast": [{"date": d.isoformat(), "count": c} for d, c in forecast.items()]}
 
 
@@ -319,7 +321,8 @@ def vault_data(day: dt.date, editor: str) -> dict:
     days = session_days(every)  # the habit is the learner's: paused subjects still count
     streak, longest = streaks(days, day)
     return {"generated": day.isoformat(),
-            "known_gap": load_config()["mastery"]["known_min_gap_days"], "resting": resting,
+            "known_gap": load_config()["mastery"]["known_min_gap_days"],
+            "review_days": load_config()["deadline"]["review_days"], "resting": resting,
             "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},
                        "streak": streak, "longest": longest, "sessions": sum(days.values()),
                        "mistakes_fixed": sum(s["mistakes_fixed"] for s in subjects),

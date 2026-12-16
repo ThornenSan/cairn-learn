@@ -14,5 +14,7 @@ exam:
   stage_soft_gate: 0.70
   earlier_stage_sample: 0.20
   final_pass: 0.80             # a final exam passes at this score with no core concept incorrect
+deadline:
+  review_days: 7                # the last days before a profile deadline: no new material, everything reviewed once
 dashboard:
   editor: vscode               # vscode | obsidian: where "Open note" and exercise links on the dashboard open

@@ -16,7 +16,7 @@ If the learner says "wrap up" or wants to stop, go straight to **Wrap-up**. With
 **Read only:** `due.py --subject <s>` (or `--all`) output, the concept notes it lists, and each listed subject's `_profile.md`.
 
 1. If nothing is due, say so and offer a topic review or `learn`. Write nothing.
-2. Go down the list (it's already capped and prioritized). Interleave subjects when reviewing all. For each concept, re-test an open line in "My mistakes" first; otherwise ask about a `(core)` key idea. Vary the format: short answer, predict-the-output, spot-the-bug, worked problem, multiple choice.
+2. Go down the list (it's already capped and prioritized). Items marked `why=deadline` are in the review period before the subject's deadline: they'd otherwise come back after the date, so this is their last review before it. Interleave subjects when reviewing all. For each concept, re-test an open line in "My mistakes" first; otherwise ask about a `(core)` key idea. Vary the format: short answer, predict-the-output, spot-the-bug, worked problem, multiple choice.
 3. Give feedback after each answer. On a wrong answer, explain briefly, then check once more with a new example.
 
 ## Topic mode (e.g. "closures", "milestone 1.2", "stage 2")

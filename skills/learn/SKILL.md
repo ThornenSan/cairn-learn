@@ -20,6 +20,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 ## Steps (approximate share of the session)
 
 1. **Where you are** (~2 min): current stage and milestone, and the handoff from the profile.
+   - **Deadline** (the profile's Goal has a `deadline:` date): `due.py --subject <s> --summary` prints `days_left`. Inside the last `deadline.review_days` days (`config.default.yaml`), teach nothing new: say the review period has started and run a `review`-style session instead (skip step 3; practice uses taught concepts only). Otherwise check the pace: count the non-optional `new` nodes left and the study days before the review period, using the study time in `_learner.md`. If that's more than about one new node per study day, say so in one line and offer to make the remaining `working` nodes `optional` (a roadmap change through `checkpoint`); the learner decides.
 2. **Warm-up** (~15%): list due concepts, most urgent first, with `due.py --subject <s>`. Quiz as many as fit the warm-up's share of time. If many are left over, suggest a `review` session.
    Quiz them with mostly short answers or multiple choice. Re-test anything open in a note's "My mistakes" first.
    - **Explain-back retry:** `cairn.py concepts <s> --explain-back-pending` lists core concepts still waiting for an accepted explain-back, in roadmap order.

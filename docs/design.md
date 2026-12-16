@@ -387,7 +387,7 @@ work: code/rust/projects/rust-cli-todo/   # or null: work is in the Work section
 - `working`: can use it, looks up details when needed.
 - `optional`: shown on the map; skipped unless goal depth is `deep` or the learner opts in.
 
-**Deadlines.** With a `deadline`, `/learn` plans backward: new material must finish early enough to leave a review-only period, and `/review` compresses toward the date.
+**Deadlines.** With a `deadline`, `/learn` plans backward: new material must finish early enough to leave a review-only period, and `/review` compresses toward the date. Built 2026-12-16: the review-only period is the last `deadline.review_days` (7) days. In it `/learn` teaches nothing new, and `due.py` also lists every taught concept whose next review falls after the deadline and that wasn't reviewed in the period (`why=deadline`), so everything gets one review before the date without changing FSRS state. Before it, `/learn` compares the non-optional `new` nodes left with the study days left and, if behind (more than about one new node per study day), offers to make the remaining `working` nodes `optional`. `due.py --summary` prints `deadline=` and `days_left=`; `/today` sends a subject in its review period to `/review`; the dashboard counts down the days.
 
 **Goal changes.** Handled in `/checkpoint`: propose a new roadmap version that keeps all completed progress.
 
@@ -719,7 +719,7 @@ All scripts take the subject as an argument where relevant, print short machine-
 
 | Script | Purpose |
 |---|---|
-| `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (reduced frequency if opted in: not built, waits for a learner who asks); archived subjects at reduced frequency, built 2026-12-16 as double intervals (due at `next_review` + (`next_review` − `last_reviewed`)). One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
+| `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (reduced frequency if opted in: not built, waits for a learner who asks); archived subjects at reduced frequency, built 2026-12-16 as double intervals (due at `next_review` + (`next_review` − `last_reviewed`)). In a deadline's review period it also lists concepts that would next come up after the deadline (§6), marked `why=deadline`; `--summary` adds `deadline=… days_left=…`. One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
 | `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--skill NAME] [--date YYYY-MM-DD]` | Appends the review to `reviews.jsonl` (§21.4), then applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence` (stated or inferred, §2); sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
 | `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `set-subject-status`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
 | `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). Leaves all other roadmap text untouched. |
@@ -744,6 +744,11 @@ checkpoint:
 exam:
   stage_soft_gate: 0.70
   earlier_stage_sample: 0.20
+  final_pass: 0.80
+deadline:
+  review_days: 7               # the last days before a profile deadline: no new material, everything reviewed once
+dashboard:
+  editor: vscode               # vscode | obsidian
 # extensions add e.g. returning.gap_days, certification.mock_margin, interview.coding_minutes
 ```
 

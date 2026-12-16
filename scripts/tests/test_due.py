@@ -90,3 +90,14 @@ def test_archived_doubles_the_interval_and_paused_is_skipped(vault):
                                                .replace("status: archived", "status: paused"))
     assert due(vault, "--all", day=dt.date(2026, 12, 1)) == []
 
+
+def test_deadline_period_lists_what_would_come_after_the_date_once(vault):
+    set_profile(vault, deadline="2026-10-25")  # period 2026-10-18 .. 2026-10-25
+    vault.write_concept("rust-ownership", status="learning", last_reviewed=dt.date(2026, 10, 1),
+                        next_review=dt.date(2026, 11, 30))
+    vault.write_concept("rust-variables", status="tested-out", last_reviewed=dt.date(2026, 10, 19),
+                        next_review=dt.date(2026, 11, 30))  # already reviewed in the period
+    assert due(vault, "--subject", "rust", day=dt.date(2026, 10, 17)) == []
+    assert [(i["id"], i.get("why")) for i in due(vault, "--subject", "rust")] == [("rust-ownership", "deadline")]
+    r = vault.run("due.py", "--subject", "rust", "--summary", "--date", "2026-10-20")
+    assert "deadline=2026-10-25 days_left=5" in r.stdout
