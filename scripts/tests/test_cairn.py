@@ -267,7 +267,7 @@ def test_project_lifecycle(home):
 # ---------- find ----------
 
 def test_find_commands(home):
-    assert ok(home, "home").strip() == str(home.root)
+    assert ok(home, "home").splitlines() == [f"data={home.root}", f"system={cairn.CODE_ROOT}"]
     assert "id=rust-ownership" in ok(home, "concepts", "rust", "--explain-back-pending")
     assert ok(home, "concepts", "rust", "--last-failed").strip() == "none"
     ok(home, "record-review", "rust", "rust-variables", "--rating", "1", "--date", "2026-10-13")

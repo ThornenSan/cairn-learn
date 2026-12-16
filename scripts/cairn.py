@@ -99,6 +99,11 @@ def stdin_text() -> str:
 
 # ---------- data folder ----------
 
+def home() -> str:
+    """data= the learner's files (vault/, code/); system= Cairn itself (skills/, templates/)."""
+    return f"data={data_home()}\nsystem={CODE_ROOT}"
+
+
 def init() -> Path:
     home = data_home()
     (home / "vault" / "subjects").mkdir(parents=True, exist_ok=True)
@@ -167,6 +172,17 @@ def find_projects(subject: str, status: str | None = None, milestone: str | None
 
 
 # ---------- concepts ----------
+
+def record_review(subject: str, cid: str, rating: int, day: dt.date, confidence: int | None = None,
+                  explain_back: bool = False, skill: str | None = None) -> str:
+    if rating not in (1, 2, 3, 4) or confidence not in (None, 1, 2, 3, 4):
+        raise CairnError("rating and confidence must be 1-4")
+    fm = record(concept_path(subject, cid), rating, day, confidence, explain_back, skill)
+    eligible = known_eligible(fm, day, load_config()["mastery"]["known_min_gap_days"])
+    return (f"id={fm['id']} rating={rating} next_review={fm['next_review']} "
+            f"needs_review={str(bool(fm.get('needs_review'))).lower()} "
+            f"known_eligible={str(eligible).lower()}")
+
 
 def set_status(subject: str, cid: str, status: str, day: dt.date) -> str:
     path = concept_path(subject, cid)
@@ -433,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--date", type=parse_date, help="default: today")
         return p
 
-    cmd("home", "print the data folder", subject=False, date=False)
+    cmd("home", "print the data folder and the system folder", subject=False, date=False)
     cmd("init", "create the data folder", subject=False, date=False)
     p = cmd("migrate", "copy vault/, code/, config.yaml out of the repo", subject=False, date=False)
     p.add_argument("--to", type=Path, default=DEFAULT_HOME, help=f"default: {DEFAULT_HOME}")
@@ -502,7 +518,7 @@ def main(argv: list[str] | None = None) -> int:
     day = getattr(a, "date", None) or today()
     try:
         if a.cmd == "home":
-            out = str(data_home())
+            out = home()
         elif a.cmd == "concepts":
             out = "\n".join(find_concepts(a.subject, a.which)) or "none"
         elif a.cmd == "projects":
@@ -522,12 +538,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(out)
                 return 1
         elif a.cmd == "record-review":
-            fm = record(concept_path(a.subject, a.concept), a.rating, day, a.confidence,
-                        a.explain_back, a.skill)
-            gap = load_config()["mastery"]["known_min_gap_days"]
-            out = (f"id={fm['id']} rating={a.rating} next_review={fm['next_review']} "
-                   f"needs_review={str(bool(fm.get('needs_review'))).lower()} "
-                   f"known_eligible={str(known_eligible(fm, day, gap)).lower()}")
+            out = record_review(a.subject, a.concept, a.rating, day, a.confidence, a.explain_back, a.skill)
         elif a.cmd == "set-status":
             out = set_status(a.subject, a.concept, a.status, day)
         elif a.cmd == "add-mistake":
