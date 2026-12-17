@@ -132,7 +132,7 @@
   .rm-tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 6px; }
   .rm-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
   .rm-meta.late { color: var(--review-ink); font-weight: 600; }
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, .25); padding: 18px 20px 40px; z-index: 10; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, .25); padding: 18px 20px 40px; z-index: 10; }
   .drawer[hidden] { display: none; }
   .dr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .dr-head h2 { margin: 0; font-size: 20px; }
@@ -794,6 +794,7 @@
            <p class="small">${t("brief_later")}</p>`}
       ${list(t("uses"), e.concepts.filter(id => nodesById[id]), id => `<li><i class="dot" style="background:${color(nodesById[id])}"></i> ${esc(name(id))}</li>`)}`;
     drawer.hidden = false;
+    lockPage(true);
     drawer.querySelector(".dr-close").focus();
   }
 
@@ -825,12 +826,22 @@
       <h3>${t("sources")}</h3>${list(links, l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`) || none("none_listed")}
       ${n.corrections.length ? `<h3>${t("corrections")}</h3>${list(n.corrections, x => `<li>${md(x)}</li>`)}` : ""}`;
     drawer.hidden = false;
+    lockPage(true);
     drawer.querySelector(".dr-close").focus();
+  }
+
+  // the page stays still while the panel is open (one scroll bar); padding keeps the layout from shifting
+  function lockPage(on) {
+    const h = document.documentElement;
+    if (on && h.style.overflow !== "hidden") h.style.paddingRight = `${innerWidth - h.clientWidth}px`;
+    if (!on) h.style.paddingRight = "";
+    h.style.overflow = on ? "hidden" : "";
   }
 
   function closeDrawer(refocus = true) {
     if (drawer.hidden) return;
     drawer.hidden = true;
+    lockPage(false);
     if (refocus && opener?.isConnected) opener.focus();
     opener = null;
   }
