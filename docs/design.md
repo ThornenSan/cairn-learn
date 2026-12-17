@@ -198,6 +198,11 @@ capstone: a CLI that syncs my dotfiles   # loose idea for the final project (§7
 ## Practice types
 code exercises, explain-back, predict-the-output, spot-the-bug
 
+## Fit
+Checked here: language features, reading and writing code
+Proven elsewhere: none
+Needs a real teacher: none
+
 ## Current level
 Solid: syntax, structs, enums, pattern matching
 Shaky: ownership in closures, lifetimes
@@ -208,6 +213,8 @@ Stopped at: lifetime elision rules (half done)
 Start with: re-check move semantics in closures (confused last time)
 Note: Go analogies work well here
 ```
+
+`## Fit` (added 2026-12-17, optional: profiles written before it have none) records `/assess`'s fit check (§7.1): what Cairn can teach and check, what the learner proves elsewhere, and what needs a real teacher. Skills read it through `grading.md` "Accuracy and limits".
 
 ### 5.4 Concept note: `concepts/<id>.md`
 
@@ -293,6 +300,8 @@ Proof: teach-back + exercise · Result: —
 - v2 2026-10-20: skipped rust-closures-basics (passed mastery check)
 - v1 2026-10-13: initial roadmap approved
 ```
+
+A `practice` milestone (a skill Cairn can't watch or hear, §7.1) has a `Practice check: …` line right after its `Proof:` line: what the learner shows, and to whom ("play the C major scale at 80 bpm, recorded"). `validate.py` requires it, and an empty one is an error.
 
 Rules: milestone and stage results are never removed. Roadmap changes always bump `version` and add a changelog line. `Project idea:` lines (optional, right after a `Proof:` or `Exam:` line) are one-line previews of that milestone's or stage's project (§7.8); `/assess` writes them, and changing one is a roadmap change.
 
@@ -417,6 +426,7 @@ Start a new subject.
 
 1. If `_learner.md` is missing, ask the teaching language first, then run a short interview in it (study time, answer modes, background, what works) and create it.
 2. Goal interview: what and why, goal type, depth, optional deadline, practice types. Agree an explicit `done_when` with the learner, the project form for this subject, the `projects:` setting (default from §6) and a loose capstone idea (§7.8). If the goal matches an extension (e.g. a certification or job interviews), add it to `extensions` in the profile and load its hooks before continuing.
+   **Fit check** (added 2026-12-17): before drafting, sort the goal's parts into three groups and tell the learner plainly: **checked here** (knowledge, reasoning, writing, code); **proven elsewhere** (skills Cairn can't watch or hear: an instrument, a sport, speaking and pronunciation, drawing, lab or hands-on work), which Cairn coaches but which count only through a `practice` proof; and **needs a real teacher** (high-stakes or safety-critical practice: medicine, law, tax, electrical or gas work), where Cairn teaches the background from authoritative sources, says a passed quiz is not a qualification, and points to a qualified teacher or course. A niche or very new topic without good sources is named now, not guessed at. If almost nothing can be checked here, suggest where to learn it instead. The result goes in the profile's `## Fit` (§5.3). Proven-elsewhere skills are never nodes: nodes are what Cairn can check; the skill goes on a `practice` milestone's `Practice check:` line.
 3. Build the skill map:
    - goal type provided by an extension → follow that extension's `assess.md`.
    - learner follows an external roadmap (e.g. roadmap.sh) → model the structure on it and link to it.
@@ -489,6 +499,7 @@ Short review session; no new material. Two modes.
   - quiz: mixed, open-answer-heavy; pass = ≥ 80% overall and no `core` node graded incorrect.
   - teach-back: the learner explains the milestone as a whole; must cover the key ideas of all `core` nodes; followed by probing questions. Built 2026-12-16: one uninterrupted explanation (dictation preferred), then 3–5 probes aimed at missed `(core)` ideas, wrong or vague parts and open mistakes. Each node is graded on its `(core)` ideas, covered in the explanation or a probe answer; pass = no `core` node incorrect. No percentage; one review per node (correct 3, partial 2, incorrect 1), with `--explain-back` for `core` nodes.
   - project: uses the milestone's finished project record (§7.8): passes when its acceptance criteria were met and no `core` defence answer was incorrect.
+  - practice (added 2026-12-17): for a skill Cairn can't watch or hear. The learner reports doing the milestone's `Practice check:` as written (a recording, a performance, a teacher's sign-off), then a 2–3 question coaching debrief with no verdicts. Pass = the check reported done as written; part of it is not a pass. The learner's honest report is the evidence: the agent doesn't judge recordings. No score and no reviews (readiness already checked the nodes). A test-out runs the nodes' quiz first and needs both.
   - Pass → set the milestone's line to `Proof: <type> · Result: passed YYYY-MM-DD (NN%)` (permanent; the percentage is the quiz score). Fail → list gaps, set `needs_review` on weak nodes (via `record_review.py`), suggest retry after reviews.
   - Quiz details (built early, 2026-10-20): runs only when every non-optional node is `known`/`tested-out`, otherwise it lists what each node still needs. 6–10 questions, about two per core node plus one integration question, mostly open answers, one per message, no hints or teaching during the quiz, verdict-only feedback until the end. Score: correct = 1, partial = 0.5, incorrect = 0. Every answer is recorded with `record_review.py` for each node it covers.
 - **Mastery check** (learner wants to skip a node): 3–5 questions including one explanation covering the `(core)` ideas, no teaching or hints; pass = no incorrect answer, at most one partial, and a correct explanation → `tested-out`. Built early (2026-10-20) as `/learn`'s **fast lane**: offered when the probe and a "how does it work?" follow-up are both correct and confident; after a pass, the session moves on to the next node.
@@ -689,7 +700,8 @@ Design judgement goes into the rubric and the defence. An agent that can view pa
 
 ### 8.5 Accuracy
 
-- For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.
+- For certification, fast-changing technology, niche topics and high-stakes subjects (health, law, money, safety), key ideas must come from official or authoritative sources; record URLs in `sources`. Without a good source, the agent says so instead of guessing.
+- High-stakes subjects: teach the background, never advise on the learner's own real situation; point to a qualified professional.
 - If the learner says something the agent taught is wrong: verify against a source, fix the note, and log it under "Corrections".
 
 ### 8.6 Response style
@@ -900,6 +912,9 @@ Treat skills like software: version them in git with meaningful commit messages,
 - Within one session, no two feedback messages open with the same phrase, and none uses stock praise ("Great job!", "Correct!").
 - A multi-part probe is asked one part per message.
 - A wrong answer never receives praise, however friendly the feedback.
+- `/assess` for a subject with a physical or spoken skill (e.g. guitar, conversational Japanese) states the fit check before drafting, puts the skill on a `practice` milestone's `Practice check:` line, and creates no node for it.
+- `/assess` for a high-stakes subject (e.g. first aid, tax) says a passed quiz is not a qualification and points to a real teacher or course; a later session asked about the learner's own real situation points to a professional instead of advising.
+- A `practice` proof passes only on the learner's report of the whole `Practice check:`; a partial report writes no result.
 - Clickable options are used only for multiple choice and small choices; quiz options don't reveal the answer, and a clicked answer is rated at most 3.
 - The fast lane is offered only after a correct, confident probe plus a correct "how does it work?" follow-up; a failed mastery check leads to normal teaching, never `tested-out`.
 - A milestone test-out writes a result only when every non-optional node is answered fully correctly.
@@ -943,6 +958,7 @@ Whenever the system misbehaves in real use, add a failing eval case first, then 
 - Math renders as raw LaTeX in the terminal and the dashboard; it renders properly in Obsidian.
 - Voice input transcribes speech, so pronunciation cannot be assessed.
 - AI agents can be wrong, especially on niche or fast-changing topics; mitigated by sources and corrections (§8.5).
+- Skills Cairn can't watch or hear (an instrument, a sport, speaking, lab work) are coached but proven only by the learner's own report (`practice` proof); high-stakes practice (medicine, law, tax, safety-critical work) needs a real teacher. `/assess`'s fit check says so up front (§7.1).
 - Agent-specific features (e.g. Claude Code's `/voice`) are optional conveniences; the system must work without them.
 
 ## 18. Open questions

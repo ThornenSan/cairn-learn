@@ -39,7 +39,7 @@ CONCEPT_KEYS = ["id", "subject", "stage", "milestone", "depth", "status", "confi
 DATE_OR_NULL_KEYS = ["last_reviewed", "next_review", "pass_streak_start", "explain_back_passed"]
 SESSION_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<skill>[a-z]+)(?:-\d+)?\.md$")
 CHECKBOX_LINE_RE = re.compile(r"^\s*- \[[ xX]\] ")
-PROOF_LINE_RE = re.compile(r"^Proof: (quiz|teach-back|project) · Result: "
+PROOF_LINE_RE = re.compile(r"^Proof: (quiz|teach-back|project|practice) · Result: "
                            r"(—|passed \d{4}-\d{2}-\d{2}(?: \(\d{1,3}%\))?)$")
 EXAM_LINE_RE = re.compile(r"^Exam: (—|passed \d{4}-\d{2}-\d{2} \(\d{1,3}%\))$")
 EXAM_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<type>stage|final|retention)(?:-(?P<stage>\d+))?(?:-\d+)?\.md$")
@@ -203,6 +203,8 @@ def check_roadmap(subject: Path, concepts: dict[str, dict], rep: Report) -> None
     for i, line in enumerate(lines):
         if line.startswith("Project idea:") and not line[len("Project idea:"):].strip():
             rep.err(path, "empty 'Project idea:' line (write the idea or remove the line)")
+        if line.startswith("Practice check:") and not line[len("Practice check:"):].strip():
+            rep.err(path, "empty 'Practice check:' line (say what the learner shows, and to whom)")
         if line.startswith("Exam:") and not EXAM_LINE_RE.match(line):
             rep.err(path, f"stage exam line must be 'Exam: —' or 'Exam: passed YYYY-MM-DD (NN%)': {line.strip()}")
         if line.startswith("### Milestone"):
@@ -210,6 +212,14 @@ def check_roadmap(subject: Path, concepts: dict[str, dict], rep: Report) -> None
             if not PROOF_LINE_RE.match(proof):
                 rep.err(path, f"'{line.strip()}' needs a next line like "
                               f"'Proof: quiz · Result: —' or '… · Result: passed YYYY-MM-DD (NN%)'")
+            elif proof.startswith("Proof: practice"):
+                block = []
+                for nxt in lines[i + 2:]:
+                    if nxt.startswith("#"):
+                        break
+                    block.append(nxt)
+                if not any(b.startswith("Practice check:") for b in block):
+                    rep.err(path, f"'{line.strip()}' has a practice proof but no 'Practice check: …' line")
 
     seen: set[str] = set()
     for line in body.splitlines():

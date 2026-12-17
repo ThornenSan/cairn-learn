@@ -178,6 +178,21 @@ def test_malformed_proof_lines(vault, bad):
     assert_error(vault, "needs a next line like")
 
 
+
+def test_practice_proof_needs_a_practice_check(vault):
+    """A skill shown outside Cairn (playing, speaking, lab work) says what is shown and to whom (spec §7.1)."""
+    vault.roadmap.write_text(vault.roadmap.read_text().replace(
+        "Proof: quiz · Result: —", "Proof: practice · Result: —", 1))
+    assert_error(vault, "has a practice proof but no 'Practice check: …' line")
+    vault.roadmap.write_text(vault.roadmap.read_text().replace(
+        "Proof: practice · Result: —\n", "Proof: practice · Result: —\nPractice check:\n", 1))
+    assert_error(vault, "empty 'Practice check:' line")
+    vault.roadmap.write_text(vault.roadmap.read_text().replace(
+        "Practice check:\n", "Practice check: a recording of the scale at 80 bpm, played for my teacher\n", 1))
+    r = validate(vault)
+    assert r.returncode == 0, r.stdout
+
+
 # --- projects (spec §5.10, §7.8) ---
 
 def project_text(pid="rust-cli-todo", **overrides):

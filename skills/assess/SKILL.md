@@ -21,6 +21,12 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - practice types, and for code subjects how work is checked (`skills/learn/grading.md` "Acceptance checks"; e.g. browser tests for frontend)
    - an explicit `done_when`
    - projects (`docs/design.md` §7.8): the form a project takes in this subject (a small tool, a case report, a letter, a modelling problem), how often (`projects: milestone` for build or mastery, `stage` otherwise, or `off` if the learner declines), and a loose capstone idea
+
+   **Fit check**, before drafting anything: sort the goal's parts into three groups and tell the learner plainly, in a few lines, what Cairn can and can't do for them:
+   - **Checked here:** knowledge, reasoning, writing, code. Taught and checked as usual.
+   - **Proven elsewhere:** skills Cairn can't watch or hear: playing an instrument, a sport, speaking and pronunciation, drawing, lab or hands-on work. Cairn explains, coaches and keeps the schedule; the skill itself counts only through a `practice` proof (step 5), which the learner shows outside Cairn (a recording, a performance, a teacher's sign-off) and reports.
+   - **Needs a real teacher:** high-stakes or safety-critical practice (medicine, law, tax, electrical or gas work, anything that can hurt someone). Cairn teaches the background from authoritative sources, says a passed quiz is not a qualification, and suggests a qualified teacher or course for the practice.
+   If you can't find good sources for a niche or very new topic, say so now. If almost nothing can be checked here, suggest where to learn it instead, and build a smaller roadmap only if the learner still wants one.
 3. **Skill map.** If the learner follows an external roadmap (e.g. roadmap.sh), model the structure on it and link it in `based_on`. Otherwise draft one for the goal and depth:
    - for `build`: the nodes the target project needs; everything else `optional`
    - for `fundamentals`: breadth-first and short
@@ -31,15 +37,16 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - Track confidence per `skills/learn/grading.md` (stated or inferred). Ask for it only when an answer is correct but might be a guess, since it decides `tested-out`. Encourage "I don't know".
    - Grade per `skills/learn/grading.md`.
 5. **Propose the roadmap.**
-   - Structure: stages → milestones, each with a proof (`quiz | teach-back | project`) → nodes.
+   - Structure: stages → milestones, each with a proof (`quiz | teach-back | project | practice`) → nodes.
+   - Nodes are things Cairn can check: knowledge, reasoning, recognition. A skill that's proven elsewhere is never a node: it goes on a `practice` milestone's `Practice check:` line, agreed with the learner (what they show, and to whom: "play the C major scale at 80 bpm, recorded", "a 2-minute self-introduction to my teacher").
    - Unless `projects: off`: a one-line, real-world project idea per milestone (if `projects: milestone`) and per stage, each using only that part's concepts and earlier ones, in the subject's project form. These are previews; the full brief is written when the project starts.
    - Each node has a depth tag (`core | working | optional`) and an optional resource link.
    - Concept ids are `<s>-<slug>`.
    - Nodes passed in placement (correct, confidence ≥ 3, and an acceptable explanation where asked) are `tested-out`. All other nodes are `new`.
 6. **Iterate** until the learner explicitly approves.
 7. **Write files** from `templates/`, replacing every `{{…}}` placeholder. These new files are the only ones you write by hand; save everything after them with `cairn.py`:
-   - `_profile.md`: `last_session` is today, and the handoff points to the first node. Set `projects:` as agreed and `scaffold:` from placement (`guided` for beginners, else `standard`); put the project form under Practice types and the capstone idea in Goal's `capstone:`.
-   - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand. Put each project idea on a `Project idea: …` line right after the milestone's `Proof:` line or the stage's `Exam:` line.
+   - `_profile.md`: `last_session` is today, and the handoff points to the first node. Fill `## Fit` from the fit check (`none` for an empty group). Set `projects:` as agreed and `scaffold:` from placement (`guided` for beginners, else `standard`); put the project form under Practice types and the capstone idea in Goal's `capstone:`.
+   - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand. Put each project idea on a `Project idea: …` line right after the milestone's `Proof:` line or the stage's `Exam:` line; a `practice` milestone also gets its `Practice check: …` line there.
    - One concept note per node in `concepts/<id>.md`:
      - frontmatter (with `title:`, the concept's name in the learner's language), Key ideas (mark the 2–3 central ones `(core)`), Common misconceptions, and `sources`: pages in the learner's language when they're as good; otherwise the English original, which you'll summarize when you send the learner there
      - leave "My mistakes" and "My explanation" empty; then `add-mistake` once per wrong placement answer on that node

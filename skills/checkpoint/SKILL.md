@@ -1,13 +1,13 @@
 ---
 name: checkpoint
-description: Run a Cairn Learn milestone proof (quiz, teach-back or project) that records a finished milestone as passed, let a learner test out of a milestone, change the roadmap or the goal with the learner's approval, or pause, archive or resume a subject. Use when the learner says things like "checkpoint js", "take the milestone quiz", "prove milestone 1.1", "am I ready for the milestone test?", "I already know this, let me test out of milestone 1.2", "change my roadmap", "add a topic to my roadmap", "my goal changed", "pause rust", or "archive econ".
+description: Run a Cairn Learn milestone proof (quiz, teach-back, project or practice) that records a finished milestone as passed, let a learner test out of a milestone, change the roadmap or the goal with the learner's approval, or pause, archive or resume a subject. Use when the learner says things like "checkpoint js", "take the milestone quiz", "prove milestone 1.1", "am I ready for the milestone test?", "I already know this, let me test out of milestone 1.2", "change my roadmap", "add a topic to my roadmap", "my goal changed", "pause rust", or "archive econ".
 ---
 
 # Checkpoint: milestone proofs and roadmap changes
 
 Arguments: subject `<s>` and an optional milestone (default: the earliest milestone whose `Result:` is `—`). Find the folders, run tools and scripts, and save everything per `skills/learn/saving.md`. Grade and handle dictation per `skills/learn/grading.md`. Format every message per `skills/learn/style.md`.
 
-**Modes:** a milestone proof (its `Proof:` line says `quiz`, `teach-back` or `project`; steps 1–3), a test-out (step 1), **Roadmap proposals**, **Goal change** and **Subject status** (below). When the learner asks only for a roadmap, goal or status change, skip steps 1–3. To skip a single node, use `learn`'s fast lane, not a roadmap change.
+**Modes:** a milestone proof (its `Proof:` line says `quiz`, `teach-back`, `project` or `practice`; steps 1–3), a test-out (step 1), **Roadmap proposals**, **Goal change** and **Subject status** (below). When the learner asks only for a roadmap, goal or status change, skip steps 1–3. To skip a single node, use `learn`'s fast lane, not a roadmap change.
 
 **Read only:** `vault/subjects/<s>/_profile.md`, `roadmap.md`, the concept notes of the milestone's nodes, for a `project` proof that milestone's project record, and for a roadmap or goal change the notes of the nodes it touches and `templates/concept.md`.
 
@@ -28,6 +28,13 @@ Then offer a choice: **learn first** (suggest `learn` and stop, writing nothing)
 - Find its finished project: `cairn.py projects <s> --status done --milestone <n.m>`. If there is none, say the proof is the milestone's project, suggest `project` in a new agent session, and stop, writing nothing.
 - Read its Defence. **Pass** when no answer about a `core` concept was graded incorrect (`status: done` already means the acceptance criteria were met). No new quiz: the defence answers were recorded when the project finished, so record nothing again.
 - Then go to **Wrap-up**, skipping step 1.
+
+**Practice proof** (`Proof: practice`: a skill Cairn can't watch, such as playing, speaking or lab work), once ready:
+- Read the milestone's `Practice check:` line. Ask, one question per message: did they do it as written, when, and how was it seen (a recording, a performance, a teacher)? You don't judge a recording; the learner's honest report is the evidence.
+- Then a short debrief, 2–3 questions: what went well, what still breaks down, what they'll practise next. Coach; give no verdicts.
+- **Pass** when the learner reports the check done as written. Part of it is not a pass yet: agree what's left and when to try again. No quiz, and no `record-review`: the knowledge nodes were checked by readiness.
+- A **test-out** of a practice milestone runs the quiz for its nodes first, then this report; it passes only when both do.
+- Then go to **Wrap-up**: the report and debrief go verbatim under Answers.
 
 **Test out now** (for learners who already know the material):
 - Run the quiz (2a), but give every non-optional node at least one question. Each `core` node gets an explain-back covering its `(core)` ideas.
@@ -67,13 +74,13 @@ Save with `cairn.py` (`saving.md`). After only a roadmap or goal change, do step
 
 1. `record-review <s> <id> --rating <1-4> [--confidence <n>] [--explain-back] --skill checkpoint` for each graded answer, once for each node it covers (so the integration question counts for every node it combines). For a teach-back, record one review per node from its grade (correct 3, partial 2, incorrect 1), with `--explain-back` for each `core` node.
    For a test-out, `set-status <s> <id> tested-out` on each node it earned.
-2. **If passed:** `record-result <s> <n.m> --score <NN>` (a teach-back or project proof: no `--score`). Results are permanent.
+2. **If passed:** `record-result <s> <n.m> --score <NN>` (a teach-back, project or practice proof: no `--score`). Results are permanent.
    **If not passed:** write no result, and suggest retrying after the weak nodes pass their next reviews.
 3. `add-mistake` / `fix-mistake` in the affected notes, as in `learn`'s wrap-up.
 4. `write-session-log <s> --skill checkpoint …`: the questions, the answers verbatim (a teach-back's explanation in full), the verdicts and the tally under Answers; each roadmap or goal change, accepted or rejected, under Changes.
 5. `update-profile <s>` with `--current-level` and the handoff. On a pass, the handoff points to the next milestone, or, when this pass completes a stage (all its milestones passed), to that stage's exam (`exam` in a new agent session).
 6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` if this session changed any concept's `status`, wrote a milestone `Result:` line, or changed the roadmap. Then `backup <s> --skill checkpoint` (`saving.md`).
-7. **Show the result:** on a pass, 🎉 the milestone, the score (quiz only), and 💪 the best answer. On a fail, the score (quiz only), the nodes to review, and when to retry. End with the dashboard line (`skills/learn/style.md`).
+7. **Show the result:** on a pass, 🎉 the milestone, the score (quiz only), and 💪 the best answer. On a fail, the score (quiz only), the nodes to review (for a practice proof, what's left to practise), and when to retry. End with the dashboard line (`skills/learn/style.md`).
 
 ## Roadmap proposals
 

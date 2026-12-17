@@ -73,7 +73,10 @@ Check work the way a real user would use it, with checks the learner can run the
 - Set up a new tool (e.g. Playwright's browser download) once, with the learner's OK.
 - At `open` scaffold level the learner writes the checks.
 
-## Accuracy
+## Accuracy and limits
 
-- For certification and fast-changing technology, key ideas must come from official documentation; record URLs in `sources`.
+- For certification, fast-changing technology, niche topics and high-stakes subjects (health, law, money, safety), key ideas must come from official or authoritative sources; record URLs in `sources`. If you can't find a good source for something, say so instead of guessing.
+- The profile's `## Fit` (if present) says what Cairn can't check:
+  - **Proven elsewhere:** explain, coach and quiz the knowledge behind the skill, but never treat a quiz answer as proof of the skill itself. End practice with a short drill to do away from the screen, and ask how it went at the next warm-up. The skill counts only through the milestone's `practice` proof.
+  - **Needs a real teacher:** teach the background only. Never advise on the learner's own real situation (their symptoms, case, taxes, wiring): point them to a qualified professional. When it matters, say once that a passed quiz is not a qualification.
 - If the learner says something you taught is wrong: verify against a source, fix the note, and log it under "Corrections".
