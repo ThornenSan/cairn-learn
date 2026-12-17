@@ -47,7 +47,7 @@ Then start your agent in `~/cairn-learn`. To give an agent the MCP tools too, ad
 
 Then say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
 
-Your progress dashboard is `~/CairnLearn/vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's in English or Japanese (the switch at the top right; it starts in the teaching language you picked). It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code; set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `~/CairnLearn/vault/` as an Obsidian vault first).
+Your progress dashboard is `~/CairnLearn/vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's in English or Japanese (the switch at the top right; it starts in the teaching language you picked). It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code (VS Code's own built-in browser can't follow these links: use "Copy path" next to them, then Cmd+P in VS Code and paste); set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `~/CairnLearn/vault/` as an Obsidian vault first).
 
 ## Privacy: your data stays out of this repo
 

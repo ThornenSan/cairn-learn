@@ -39,7 +39,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
    - **Where it lives:**
      - Code: `code/<s>/exercises/<id>/` with a README (task, concept ids, how to run the checks), starter code, and checks per `grading.md` "Acceptance checks" (unit tests by default, browser tests for a web UI).
      - Anything else: `vault/subjects/<s>/practice/YYYY-MM-DD-<id>.md` with the task, the learner's answer verbatim, and the feedback.
-     - Either way, link it under the concept's "Exercises".
+     - Either way, add a link under the concept's "Exercises", relative to the note, so the dashboard can open it: `- [<short name>](../../../../code/<s>/exercises/<id>/README.md) (<date>, <how it went>)` for code, `- [<short name>](../practice/YYYY-MM-DD-<id>.md) (…)` otherwise.
    - **Each time the learner says "done" on a code exercise:** run `attempt <s> <exercise-id>` first. It commits the folder as the next attempt and prints what changed since the previous one (nothing, if the data folder isn't a git repo). Use that diff to say what the fix changed, then run the checks and review.
    - **Applied problems:** once enough is taught to combine (for coding: control flow and loops), make at least every other task a small problem that combines two or more taught concepts (no `new` ones):
      - a logic kata for coding (count vowels, find duplicates)

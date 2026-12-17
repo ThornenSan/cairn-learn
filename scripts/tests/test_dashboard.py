@@ -223,12 +223,15 @@ def test_exercise_links_resolve_relative_paths(tmp_path):
     body = ("## Exercises\n"
             "- [isMissing](../../../../code/js/exercises/is-missing/README.md)\n"
             "- [MDN page](https://developer.mozilla.org/)\n"
+            "- [hasNaN](../../../../code/js/exercises/has-nan/README.md) (2026-12-02, all tests pass)\n"
             "- a plain line\n")
     ex = exercise_links(body, note_dir, "vscode")
     readme = tmp_path / "code" / "js" / "exercises" / "is-missing" / "README.md"
-    assert ex == [{"label": "isMissing", "link": note_link(readme, "vscode")},
-                  {"label": "MDN page", "link": "https://developer.mozilla.org/"},
-                  {"label": "a plain line", "link": None}]
+    assert ex == [{"label": "isMissing", "link": note_link(readme, "vscode"), "note": ""},
+                  {"label": "MDN page", "link": "https://developer.mozilla.org/", "note": ""},
+                  {"label": "hasNaN", "note": "(2026-12-02, all tests pass)",  # a note after the link keeps the link
+                   "link": note_link(tmp_path / "code/js/exercises/has-nan/README.md", "vscode")},
+                  {"label": "a plain line", "link": None, "note": ""}]
 
 
 def write_project(vault, pid, **fields):

@@ -37,7 +37,7 @@ PROOF_RE = re.compile(r"^Proof: (.+?) · Result: (.+)$")
 EXAM_RE = re.compile(r"^Exam: (.+)$")
 IDEA_RE = re.compile(r"^Project idea: (.+)$")
 CHECKBOX_RE = re.compile(r"^\s*- \[([ xX])\] ")
-MD_LINK_RE = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
+MD_LINK_RE = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)\s*(.*)$")  # a link, then an optional note
 RESOURCE_RE = re.compile(r"resource: \[([^\]]+)\]\(([^)\s]+)\)")
 SESSION_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+\.md$")
 
@@ -122,12 +122,12 @@ def exercise_links(body: str, note_dir: Path, editor: str) -> list[dict]:
         text = line[2:].strip()
         m = MD_LINK_RE.match(text)
         if not m:
-            out.append({"label": text, "link": None})
+            out.append({"label": text, "link": None, "note": ""})
         elif re.match(r"https?://", m[2]):
-            out.append({"label": m[1], "link": m[2]})
+            out.append({"label": m[1], "link": m[2], "note": m[3]})
         else:
             target = (note_dir / urllib.parse.unquote(m[2])).resolve()
-            out.append({"label": m[1], "link": note_link(target, editor)})
+            out.append({"label": m[1], "link": note_link(target, editor), "note": m[3]})
     return out
 
 

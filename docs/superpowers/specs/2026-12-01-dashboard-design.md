@@ -129,6 +129,8 @@ for" (open mistakes); "Reviews this week" bar chart. Subject tabs appear when th
 subjects. Changes from the mockup: stones are deterministic (sized by depth, not random), and
 milestones show their proof result or a "ready for checkpoint" marker.
 
+**Editor links** (2026-12-17): VS Code's built-in browser opens only `http(s)` and `file` links, so `vscode://` and `obsidian://` links do nothing there. Every editor link (Open note, Open record, exercises) has a "Copy path" button beside it (Cmd+P in VS Code, then paste). An Exercises bullet may have a note after its link and stays a link.
+
 **First run and polish** (2026-12-17): with no active subject and no session yet, the page is a
 welcome card (three steps: start the agent in the learning folder, say what to learn, the page fills
 in after the first session); with sessions but every subject resting, the effort panels and a
