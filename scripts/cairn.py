@@ -111,9 +111,13 @@ def home() -> str:
 
 
 # Claude Code's prompt suggestions predict the learner's next message, which gives away quiz
-# answers. Off in sessions started in the data folder (terminal and VS Code panel).
-NO_SUGGESTIONS = {".claude/settings.json": ("promptSuggestionEnabled", False),
-                  ".vscode/settings.json": ("claudeCode.promptSuggestions", False)}
+# answers, and an editor's AI completions write exercise solutions. Off in the data folder only
+# (Claude Code in the terminal or the VS Code panel; the editor's inline and Copilot suggestions).
+NO_SUGGESTIONS = {".claude/settings.json": [("promptSuggestionEnabled", False)],
+                  ".vscode/settings.json": [("claudeCode.promptSuggestions", False),
+                                            ("editor.inlineSuggest.enabled", False),
+                                            ("github.copilot.enable", {"*": False}),
+                                            ("github.copilot.nextEditSuggestions.enabled", False)]}
 
 
 def _default_setting(path: Path, key: str, value) -> None:
@@ -163,8 +167,9 @@ def init() -> Path:
         if not target.exists():
             shutil.copy(CODE_ROOT / "templates" / f"{name}.gitignore", target)
     if home != CODE_ROOT:  # never add these to the system repo (data not migrated yet)
-        for rel, (key, value) in NO_SUGGESTIONS.items():
-            _default_setting(home / rel, key, value)
+        for rel, pairs in NO_SUGGESTIONS.items():
+            for key, value in pairs:
+                _default_setting(home / rel, key, value)
         _default_allow(home / ".claude/settings.json", ALLOW)
     return home
 

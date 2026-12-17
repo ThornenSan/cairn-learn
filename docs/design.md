@@ -367,6 +367,8 @@ Not planned: a hosted web or phone app with accounts and sync (servers, privacy 
 - Starter code and tests in the language's normal layout.
 - Each attempt is committed: `attempt: <id> #<n>`.
 
+
+**Editor first** (2026-12-17): code exercises and code projects are written in the learner's editor (any; VS Code is suggested, not required), because learning an editor is part of learning to program and it catches typos as they type. Short code (up to about 10 lines), or code written where no editor is at hand (a phone over Remote Control), may go in the chat: the coach then shows what the editor would (the task, the starter code, what the checks test in plain words), saves the learner's code word for word into the exercise file, shows failing checks as expected vs got (never the fix), and prints the code or the tests on request. A code project needs the editor; away from it, the session does planning, review or the defence, and a writing project's text can come from the chat. The data folder's `.vscode/settings.json` turns the editor's AI completions off (inline suggestions, Copilot completions and next-edit suggestions), as they would write exercise solutions; they stay on everywhere else.
 ### 5.10 Project record: `projects/<id>.md`
 
 One note per project (§7.8), written by `/project`.

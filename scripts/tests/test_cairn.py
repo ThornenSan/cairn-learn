@@ -74,7 +74,9 @@ def test_init_creates_the_data_folder(tmp_path, monkeypatch):
     assert (home / "vault" / "subjects").is_dir() and (home / "code" / ".gitignore").is_file()
     assert json.loads((home / ".claude/settings.json").read_text()) == {
         "promptSuggestionEnabled": False, "permissions": {"allow": cairn.ALLOW}}
-    assert json.loads((home / ".vscode/settings.json").read_text()) == {"claudeCode.promptSuggestions": False}
+    assert json.loads((home / ".vscode/settings.json").read_text()) == {
+        "claudeCode.promptSuggestions": False, "editor.inlineSuggest.enabled": False,
+        "github.copilot.enable": {"*": False}, "github.copilot.nextEditSuggestions.enabled": False}
 
 
 def test_init_keeps_the_learners_own_settings(tmp_path, monkeypatch):

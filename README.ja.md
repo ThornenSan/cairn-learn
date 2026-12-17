@@ -29,7 +29,7 @@ Cairn Learn は、AI エージェント（Claude Code）が先生になって、
   ```
   新しいターミナルで `uv --version` が表示されれば OK です。詳しくは [uv のドキュメント](https://docs.astral.sh/uv/)（英語）へ。
 - [ ] **Git**: macOS では、ターミナルで `git --version` を実行すると、未インストールの場合はインストール画面が出ます。
-- [ ] **VS Code**（おすすめ）: [code.visualstudio.com](https://code.visualstudio.com/) から。コードの練習問題を書く場所で、ダッシュボードの「ノートを開く」もここで開きます。
+- [ ] **VS Code**（おすすめ）: [code.visualstudio.com](https://code.visualstudio.com/) から。コードの練習問題を書く場所で、ダッシュボードの「ノートを開く」もここで開きます。ほかのエディタでもかまいません。使いやすいのは、エディタで `~/CairnLearn` フォルダを開き、内蔵ターミナルで `claude` を起動する方法です。コードとコーチが横に並びます。1行の修正や短い関数くらいなら、チャットにそのまま書いても大丈夫です（改行は Shift+Enter）。
 - [ ] **Node.js**（JavaScript を学ぶ場合だけ）: [nodejs.org](https://nodejs.org/) から LTS 版を入れます。ほかの言語を学ぶ場合は、最初のセッションで AI が必要なものを案内します。
 
 ## 2. Cairn をインストールする

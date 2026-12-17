@@ -37,7 +37,7 @@ The profile's `projects:` (milestone | stage | off) and `scaffold:` (guided | st
 ## Work (every session)
 
 1. Show where they are: the Checklist and the last Log line.
-2. The learner builds. When they say "check" or "done": run the checks (or apply the rubric); for a web UI you may also view the page and ask about what you see. Review what changed, and ask one "why this way?" per real choice. Point at bugs with questions, not fixes.
+2. The learner builds. Code is written in their editor; a writing project's text can come straight from the chat. Away from the editor (a phone over remote control), do the parts that don't need it: plan the next step, review what was built, or the defence. When they say "check" or "done": run the checks (or apply the rubric); for a web UI you may also view the page and ask about what you see. Review what changed, and ask one "why this way?" per real choice. Point at bugs with questions, not fixes.
 3. This is coaching, not grading: record nothing with `record-review` during work.
 
 ## Finish (acceptance criteria met)

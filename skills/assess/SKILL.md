@@ -13,7 +13,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
 
 ## Steps
 
-1. **Learner file.** If `vault/_learner.md` is missing, settle the teaching language first: if the learner clearly wrote in one, confirm it in a line instead of asking; otherwise ask. Then continue in that language, one question per message: study time, answer modes, background, and what works for them. Write it from `templates/_learner.md`, with the language code (`en`, `ja`, …) under `## Language`. From here on, follow `style.md` "Language".
+1. **Learner file.** If `vault/_learner.md` is missing, settle the teaching language first: if the learner clearly wrote in one, confirm it in a line instead of asking; otherwise ask. Then continue in that language, one question per message: study time, answer modes (for coding: which editor they'll write code in, any they like, suggesting VS Code if they have none; short answers can go in the chat), background, and what works for them. Write it from `templates/_learner.md`, with the language code (`en`, `ja`, …) under `## Language`. From here on, follow `style.md` "Language".
 2. **Goal interview.** Ask what and why, then agree on:
    - goal type: `build` (a target project), `fundamentals` (broad overview) or `mastery` (deep, full coverage)
    - depth: `fundamentals | working | deep | exam-defined`
