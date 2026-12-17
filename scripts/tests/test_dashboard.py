@@ -197,7 +197,8 @@ def test_fixed_mistakes_tile_does_not_claim_a_running_total():
 def test_concept_details_for_the_roadmap_page(vault):
     vault.write_concept("rust-ownership", status="learning", confidence=3,
                         last_reviewed=dt.date(2026, 10, 13), next_review=dt.date(2026, 10, 16),
-                        pass_streak_start=dt.date(2026, 10, 13), sources=["https://doc.rust-lang.org/book/"])
+                        pass_streak_start=dt.date(2026, 10, 13),
+                        sources=["https://doc.rust-lang.org/book/", "javascript:alert(1)"])
     p = vault.concept("rust-ownership")
     p.write_text(p.read_text()
                  .replace("## My explanation\n", "## My explanation\nEach value has one owner.\n")
@@ -212,7 +213,7 @@ def test_concept_details_for_the_roadmap_page(vault):
                                  {"text": "Borrows end at last use", "core": True}]
     assert node["explanation"] == "Each value has one owner."
     assert node["mistakes"] == ["2026-10-13: a · fixed 2026-10-14"]
-    assert node["sources"] == ["https://doc.rust-lang.org/book/"]
+    assert node["sources"] == ["https://doc.rust-lang.org/book/"]  # never a javascript: link
 
 
 def test_concept_details_of_an_empty_note():

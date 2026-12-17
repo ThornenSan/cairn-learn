@@ -39,7 +39,7 @@ EXAM_RE = re.compile(r"^Exam: (.+)$")
 IDEA_RE = re.compile(r"^Project idea: (.+)$")
 CHECKBOX_RE = re.compile(r"^\s*- \[([ xX])\] ")
 MD_LINK_RE = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)\s*(.*)$")  # a link, then an optional note
-RESOURCE_RE = re.compile(r"resource: \[([^\]]+)\]\(([^)\s]+)\)")
+RESOURCE_RE = re.compile(r"resource: \[([^\]]+)\]\((https?://[^)\s]+)\)")  # web links only: never javascript:
 SESSION_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+\.md$")
 
 
@@ -111,7 +111,7 @@ def concept_details(fm: dict, body: str) -> dict:
             "misconceptions": bullets("Common misconceptions"),
             "mistakes": bullets("My mistakes"),
             "corrections": bullets("Corrections"),
-            "sources": [x for x in fm.get("sources") or [] if isinstance(x, str)]}
+            "sources": [x for x in fm.get("sources") or [] if isinstance(x, str) and re.match(r"https?://", x)]}
 
 
 def exercise_links(body: str, note_dir: Path, editor: str) -> list[dict]:
