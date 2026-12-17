@@ -124,10 +124,19 @@ phrase *what should I do today?* as the way to start, which hands the choice to 
 started of total; vault-wide, above the tabs); "The trail" (one stone per concept, colored by status, stacked per stage;
 "you are here" on the stage of the first not-yet-taught core node; click a stage to list its
 milestones with progress bar, proof status and concept chips); study calendar heatmap (vault-wide, sits with the effort tiles; GitHub-style
-month and weekday labels and a Less–More key, ending at today); "Watch out
+month and weekday labels and a Less–More key, ending at today, today outlined; as many weeks as fit the panel, at least 10); "Watch out
 for" (open mistakes); "Reviews this week" bar chart. Subject tabs appear when there are 2+
 subjects. Changes from the mockup: stones are deterministic (sized by depth, not random), and
 milestones show their proof result or a "ready for checkpoint" marker.
+
+**First run and polish** (2026-12-17): with no active subject and no session yet, the page is a
+welcome card (three steps: start the agent in the learning folder, say what to learn, the page fills
+in after the first session); with sessions but every subject resting, the effort panels and a
+"start one" line. The language and theme switches are on every page, including these. Small text
+uses darker tones of the status colors so it passes WCAG AA (`--*-ink`); scrollbars follow the
+theme (`color-scheme`); on phones the page switch gets its own row; overdue reviews on the Roadmap
+page are marked in the review color; the side panel slides in unless reduced motion is set; the tab
+shows the subject and a cairn favicon.
 
 **Roadmap page** (added 2026-12-01; "Overview | Roadmap" switch at the top, remembered per browser):
 search (concept names and key ideas) and status filters (all, not started, learning, known, needs

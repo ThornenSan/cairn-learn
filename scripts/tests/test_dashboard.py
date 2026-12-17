@@ -153,7 +153,8 @@ def test_no_active_subjects_writes_empty_page(vault):
 def test_template_has_placeholder_and_no_external_urls():
     tpl = (Path(__file__).resolve().parents[2] / "templates" / "dashboard.html").read_text()
     assert tpl.count("/*CAIRN_DATA*/") == 1
-    assert "http://" not in tpl and "https://" not in tpl
+    links = tpl.replace("http://www.w3.org/2000/svg", "")  # the favicon's SVG namespace is a name, not a fetch
+    assert "http://" not in links and "https://" not in links
     assert "Microeconomics" not in tpl and "econ-" not in tpl  # no mockup data left
 
 
