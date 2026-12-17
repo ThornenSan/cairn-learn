@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cairn_common import FrontmatterError, read_note, subjects_dir
+from cairn_common import FrontmatterError, read_note, safe_name, subjects_dir
 
 DONE_STATUSES = {"known", "tested-out"}
 
@@ -79,7 +79,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="report stale markers; write nothing")
     args = ap.parse_args()
 
-    subject_path = subjects_dir() / args.subject
+    subject_path = subjects_dir() / safe_name(args.subject, "subject")
     roadmap = subject_path / "roadmap.md"
     if not roadmap.is_file():
         print(f"ERROR {roadmap}: no roadmap")

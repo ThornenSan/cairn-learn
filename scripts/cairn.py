@@ -27,7 +27,8 @@ import sys
 from pathlib import Path
 
 from cairn_common import (CODE_ROOT, DEFAULT_HOME, FrontmatterError, data_home, fail, format_note,
-                          load_config, parse_date, read_note, split_frontmatter, subjects_dir, today, write_note)
+                          load_config, parse_date, read_note, safe_name, split_frontmatter, subjects_dir, today,
+                          write_note)
 from record_review import known_eligible, record, rebuild
 from render_roadmap import NODE_RE, sync_markers
 from validate import PROFILE_STATUS, PROJECT_KINDS, PROJECT_FREQ, SCAFFOLDS, SKILLS
@@ -50,21 +51,21 @@ class CairnError(ValueError):
 # ---------- helpers ----------
 
 def subject_dir(subject: str) -> Path:
-    path = subjects_dir() / subject
+    path = subjects_dir() / safe_name(subject, "subject")
     if not path.is_dir():
         raise CairnError(f"no subject '{subject}' in {subjects_dir()}")
     return path
 
 
 def concept_path(subject: str, cid: str) -> Path:
-    path = subject_dir(subject) / "concepts" / f"{cid}.md"
+    path = subject_dir(subject) / "concepts" / f"{safe_name(cid, 'concept id')}.md"
     if not path.is_file():
         raise CairnError(f"no concept note {path}")
     return path
 
 
 def project_path(subject: str, pid: str) -> Path:
-    return subject_dir(subject) / "projects" / f"{pid}.md"
+    return subject_dir(subject) / "projects" / f"{safe_name(pid, 'project id')}.md"
 
 
 def _section_re(heading: str) -> re.Pattern:
@@ -226,7 +227,7 @@ def backup(subject: str | None, skill: str | None, day: dt.date) -> str:
 def attempt(subject: str, exercise: str) -> str:
     """Commit one exercise folder as 'attempt: <id> #<n>' and show what changed since the previous
     attempt (§10). Only when the data folder is a git repo; otherwise says so and does nothing."""
-    folder = data_home() / "code" / subject / "exercises" / exercise
+    folder = data_home() / "code" / safe_name(subject, "subject") / "exercises" / safe_name(exercise, "exercise")
     if not folder.is_dir():
         raise CairnError(f"no exercise folder {folder}")
     git, why = _data_git()
@@ -557,6 +558,8 @@ def roadmap_change(subject: str, new_text: str, note: str, day: dt.date, apply: 
     if lost:
         raise CairnError("results are permanent; the new roadmap drops: " + "; ".join(lost))
     nodes = roadmap_nodes(body)
+    for c in nodes:
+        safe_name(c, "concept id")
     missing = [c for c in nodes if not (sdir / "concepts" / f"{c}.md").is_file()]
     if missing:
         raise CairnError("write these concept notes from templates/concept.md first: " + ", ".join(missing))
@@ -647,6 +650,9 @@ def create_project(subject: str, pid: str, kind: str, concepts: list[str], text:
                    day: dt.date, milestone: str | None = None, stage: int | None = None,
                    work: str | None = None) -> Path:
     sdir = subject_dir(subject)
+    folder = (data_home() / work).resolve() if work else None
+    if folder and not folder.is_relative_to((data_home() / "code").resolve()):
+        raise CairnError(f"work folder must be inside code/ in the data folder, not {work}")
     if not pid.startswith(f"{subject}-"):
         raise CairnError(f"project id must start with '{subject}-'")
     if kind not in PROJECT_KINDS:
@@ -661,7 +667,7 @@ def create_project(subject: str, pid: str, kind: str, concepts: list[str], text:
     for other in sorted((sdir / "projects").glob("*.md")):
         if read_note(other)[0].get("status") == "active":
             raise CairnError(f"{other.stem} is still active; finish or drop it first")
-    missing = [c for c in concepts if not (sdir / "concepts" / f"{c}.md").is_file()]
+    missing = [c for c in concepts if not (sdir / "concepts" / f"{safe_name(c, 'concept id')}.md").is_file()]
     if not concepts or missing:
         raise CairnError(f"concepts must be existing concept ids (unknown: {missing})")
     scaffold = read_note(sdir / "_profile.md")[0].get("scaffold")
@@ -678,7 +684,7 @@ def create_project(subject: str, pid: str, kind: str, concepts: list[str], text:
     fm.update({"concepts": concepts, "scaffold": scaffold, "status": "active", "started": day,
                "finished": None, "hints_max": 0, "work": work})
     if work:
-        (data_home() / work).mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
     body = "\n".join(f"## {h}\n" + (s + "\n" if (s := get_section(text, h)) else "")
                      for h in PROJECT_ORDER)
     path.parent.mkdir(exist_ok=True)

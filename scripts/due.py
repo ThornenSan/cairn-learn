@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 from cairn_common import (FrontmatterError, fail, load_config, parse_date, read_note, data_home,
-                          subjects_dir, today)
+                          safe_name, subjects_dir, today)
 
 DEPTH_WEIGHT = {"core": 3, "working": 2, "optional": 1}
 
@@ -118,7 +118,7 @@ def main() -> None:
     day = args.date or today()
     root = data_home()
     if args.subject:
-        subject_dir = subjects_dir() / args.subject
+        subject_dir = subjects_dir() / safe_name(args.subject, "subject")
         if not subject_dir.is_dir():
             fail(f"no such subject: {args.subject}")
         subjects = [subject_dir]

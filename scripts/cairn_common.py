@@ -33,6 +33,13 @@ def subjects_dir() -> Path:
     return data_home() / "vault" / "subjects"
 
 
+def safe_name(name: str, kind: str = "name") -> str:
+    """One plain file or folder name, so tool input never reaches outside the data folder."""
+    if not name or name.startswith(".") or any(c in name for c in "/\\\0"):
+        raise ValueError(f"bad {kind} {name!r}: one name, without slashes or a leading dot")
+    return name
+
+
 def deep_merge(base: dict, override: dict) -> dict:
     merged = dict(base)
     for key, value in override.items():

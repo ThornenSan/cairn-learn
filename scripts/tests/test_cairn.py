@@ -37,6 +37,31 @@ def fm(vault, cid):
 
 # ---------- data folder ----------
 
+def test_names_from_tools_never_leave_the_data_folder(home):
+    outside = home.root.parent / "outside.md"
+    outside.write_text("keep me", encoding="utf-8")
+    for bad in ("../outside", "..", ".hidden", "a/b", "a\\b", ""):
+        with pytest.raises(ValueError):
+            cairn.concept_path("rust", bad)
+    with pytest.raises(ValueError):
+        cairn.subject_dir("../vault")
+    with pytest.raises(ValueError):
+        cairn.project_path("rust", "../../../outside")
+    with pytest.raises(ValueError):
+        cairn.attempt("rust", "../../vault")
+    ok(home, "update-profile", "rust", "--scaffold", "guided")
+    with pytest.raises(CairnError, match="inside code/"):
+        cairn.create_project("rust", "rust-cli", "stage", ["rust-variables"], "## Brief\nx\n", D, stage=1,
+                             work="../elsewhere")
+    with pytest.raises(CairnError, match="inside code/"):
+        cairn.create_project("rust", "rust-cli", "stage", ["rust-variables"], "## Brief\nx\n", D, stage=1,
+                             work=str(home.root.parent))
+    roadmap = home.roadmap.read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        cairn.roadmap_change("rust", roadmap.replace("[[rust-macros]]", "[[../../../outside]]"), "test", D, True)
+    assert outside.read_text(encoding="utf-8") == "keep me"
+
+
 def test_data_home_resolution(tmp_path, monkeypatch):
     repo, default = tmp_path / "repo", tmp_path / "CairnLearn"
     repo.mkdir()
