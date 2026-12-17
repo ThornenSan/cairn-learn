@@ -40,5 +40,5 @@ Save with `cairn.py` (`saving.md`), per subject:
 3. `add-mistake` per incorrect answer; `fix-mistake` for a listed mistake answered correctly today.
 4. `write-session-log <s> --skill review …`: Reviews, the Answers verbatim; New concept is "none".
 5. `update-profile <s>`, adding `--current-level` only if it changed. Leave the handoff alone.
-6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py` once (not per subject, after every reviewed subject validates), adding `--open` if this session changed any concept's `status`. Then `backup --skill review` once, after the dashboard (`saving.md`; add `<s>` when one subject was reviewed).
+6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py` once (not per subject, after every reviewed subject validates), never `--open` (`skills/learn/style.md` "The dashboard"). Then `backup --skill review` once, after the dashboard (`saving.md`; add `<s>` when one subject was reviewed).
 7. **Show what moved:** concepts reviewed, any now `known`, and what's still due (`due.py --all --summary`). If a milestone's nodes are now all known or tested-out, suggest `checkpoint` in a new agent session. End with the dashboard line (`skills/learn/style.md`).

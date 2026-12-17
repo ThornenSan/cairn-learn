@@ -79,7 +79,7 @@ Save with `cairn.py` (`saving.md`). After only a roadmap or goal change, do step
 3. `add-mistake` / `fix-mistake` in the affected notes, as in `learn`'s wrap-up.
 4. `write-session-log <s> --skill checkpoint …`: the questions, the answers verbatim (a teach-back's explanation in full), the verdicts and the tally under Answers; each roadmap or goal change, accepted or rejected, under Changes.
 5. `update-profile <s>` with `--current-level` and the handoff. On a pass, the handoff points to the next milestone, or, when this pass completes a stage (all its milestones passed), to that stage's exam (`exam` in a new agent session).
-6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py`, adding `--open` if this session changed any concept's `status`, wrote a milestone `Result:` line, or changed the roadmap. Then `backup <s> --skill checkpoint` (`saving.md`).
+6. Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until `OK`. Then run `dashboard.py` (never `--open`; `skills/learn/style.md` "The dashboard"). Then `backup <s> --skill checkpoint` (`saving.md`).
 7. **Show the result:** on a pass, 🎉 the milestone, the score (quiz only), and 💪 the best answer. On a fail, the score (quiz only), the nodes to review (for a practice proof, what's left to practise), and when to retry. End with the dashboard line (`skills/learn/style.md`).
 
 ## Roadmap proposals

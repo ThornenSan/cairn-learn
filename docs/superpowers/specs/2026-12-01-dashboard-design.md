@@ -21,7 +21,7 @@ JavaScript or coding (see `docs/design.md` §1).
   note in the learner's editor, hover for details.
 - Rebuilt automatically at every skill wrap-up, so it's never more than one session stale.
 - Learners who live in the terminal or VS Code find it without being told: it is linked at every
-  wrap-up and every open-ended start, and it opens itself when progress was made.
+  wrap-up and every open-ended start, and it never opens by itself (see "No auto-open" below).
 - Works offline, opened straight from disk (`file://`), with no server and no network.
 
 ## Non-goals (v1)
@@ -221,3 +221,10 @@ the written page contains the JSON and no unreplaced placeholder.
 - Internal function split of `dashboard.py` and whether shared parsing moves into
   `cairn_common.py`.
 - How the mockup's JS is organized in the template.
+
+**No auto-open** (2026-12-17): skills never pass `--open`; a browser window popping up at every
+wrap-up was intrusive. The learner opens the page when they want to: a bookmark or pinned tab (the
+file is rebuilt in place, so the bookmark stays current), the 📊 link, or "open my dashboard",
+which runs `dashboard` with `open`. To give them a reason to look, the 📊 line points at one real
+change the page now shows, and the coach invites a look after `assess` and after a milestone, exam
+or project passes (`skills/learn/style.md` "The dashboard").

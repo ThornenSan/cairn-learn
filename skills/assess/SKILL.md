@@ -55,5 +55,5 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
 8. **Finish:**
    - For each `tested-out` node, `record-review <s> <id> --rating <3|4> --confidence <n> --skill assess` with the placement grade, so it enters the review schedule.
    - Run `render_roadmap.py <s>`, then `validate.py <s>`. Fix every error and re-run until it prints `OK`.
-   - Run `dashboard.py --open`, so the learner sees their new roadmap as a trail. Then `backup <s> --skill assess` (`saving.md`).
-   - Show the learner the roadmap summary and suggest starting with `learn` in a new agent session. End with the dashboard line (`skills/learn/style.md`).
+   - Run `dashboard.py` (never `--open`; `skills/learn/style.md` "The dashboard"). Then `backup <s> --skill assess` (`saving.md`).
+   - Show the learner the roadmap summary and suggest starting with `learn` in a new agent session. End with the dashboard line, as an invitation to see the new roadmap as a trail (`skills/learn/style.md`).

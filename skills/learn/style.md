@@ -126,7 +126,15 @@ For a correct answer, often one line is enough; add 💡 only when there's somet
 💪 Best moment: you caught that `typeof` never throws, even on undeclared names. That one fools a lot of people.
 📖 Optional read (~5 min): MDN "Primitive", the part on wrapper objects: why methods return new values
 📍 Next time: why does `typeof null` say "object"? (a 25-year-old bug)
-📊 Your dashboard: file:///…/vault/dashboard.html
+📊 See Milestone 1.1 fill in on your trail: file:///…/vault/dashboard.html
 ```
 
 The 📊 line closes every wrap-up and every open-ended start. Use the exact `file://` URL that `dashboard.py` printed. Keep this order, but word it fresh each time and drop a line with nothing real to say. Take counts ("3 of 8") from the roadmap after `render_roadmap.py`, never from memory.
+
+## The dashboard
+
+The dashboard never opens by itself: the learner opens it when they want to (a bookmark, a pinned tab, or the 📊 link). Give them a reason to look instead:
+- The 📊 line points at one real change the dashboard now shows ("See Milestone 1.1 fill in on your trail", "A new stone on your trail: Milestone 1.1 passed 🎉", "3 reviews waiting on your calendar"). With nothing visible to name, it's just the link.
+- Invite a look at the moments worth it: after `assess` (the new roadmap as a trail), and after a milestone, exam or project passes.
+- When the learner asks to open it ("open my dashboard", 「ダッシュボードを開いて」), run `dashboard` with `open`.
+- Away from their computer (a phone over remote control), the link won't open; "how am I doing?" gives the same picture in chat (`today`).
