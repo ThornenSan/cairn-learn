@@ -1,6 +1,6 @@
 {
   "name": "cairn",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Cairn Learn: a subject-agnostic learning system. Skills teach (assess, learn, review, checkpoint, project); an MCP server saves progress to plain Markdown in your data folder (~/CairnLearn).",
   "license": "MIT",
   "mcpServers": {
