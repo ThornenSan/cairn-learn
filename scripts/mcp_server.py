@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["mcp>=2.3,<3", "fsrs==6.3.2", "PyYAML==6.0.3"]
+# dependencies = ["mcp==2.3.0", "fsrs==6.3.2", "PyYAML==6.0.3"]
 # ///
 """Cairn Learn MCP server over stdio: cairn.py's commands and the scripts as tools (spec §21.5).
 
