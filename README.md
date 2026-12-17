@@ -12,7 +12,7 @@ A cairn is a stack of stones that marks a trail. Each idea you learn adds a ston
 
 ## What a session feels like
 
-A 2-minute demo: one short study session in Claude Code, then the dashboard. Music, no narration.
+A 2-minute demo:
 
 https://github.com/user-attachments/assets/63d93645-57d4-43f4-8748-932f47b44e07
 
