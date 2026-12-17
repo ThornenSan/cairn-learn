@@ -347,9 +347,19 @@ passed: true                 # stage: score >= exam.stage_soft_gate; final: >= e
 
 ### 5.8 Flashcards
 
-**Not built; deferred (decided 2026-12-02).** Concept reviews already re-test facts with FSRS spacing and richer questions graded on understanding, so flashcards add little for conceptual subjects, and an Obsidian-plugin deck was a second review system outside `due.py`, the dashboard and the review counts. `/learn` no longer creates them.
+**Not built; deferred (decided 2026-12-02, plan revised 2026-12-17).** Concept reviews already re-test facts with FSRS spacing and richer questions graded on understanding, so flashcards add little for conceptual subjects (programming included: practice and concept reviews teach more than syntax cards). An Obsidian-plugin deck was a second review system outside `due.py`, the dashboard and the review counts; `/learn` no longer creates them.
 
-They are worth building for **fact-heavy subjects** (vocabulary, certification facts, terminology, formulas), where hundreds of small facts outgrow one-note-per-concept reviews. Planned shape, built when such a subject is first assessed: an opt-in deck per subject offered by `/assess`; cards stored in the subject folder with their own FSRS state; `due.py` lists due cards, `/review` quizzes them, the dashboard counts them. No plugin dependency.
+They matter for **fact-heavy subjects** (vocabulary, certification facts, terminology, formulas), where hundreds of small facts outgrow one-note-per-concept reviews. **Build them when the public release targets language or exam learners**, or when such a subject is first assessed for real.
+
+**UX principle behind the plan.** The coach chat is the product: almost all learning time is spent there, and it is the only surface that works everywhere (terminal, VS Code, a phone over Remote Control). Extras support it and are never essential. Each part does what it's best at: fast mechanical drilling needs no model per card; the model makes good cards, explains the ones that keep failing, and checks understanding.
+
+**Plan, in order:**
+1. **Cards and schedule.** An opt-in deck per subject, offered by `/assess` for a fact-heavy goal (default 10 new cards a day). One plain-Markdown deck file per subject, one card per line with a stable id (`- お会計 :: the bill / the check ^c014`), readable and editable. Each card has its own FSRS state, logged in `reviews.jsonl` like concepts and following the one-step-per-day rule (§9). Cards come from `/learn` (a few per new concept: example sentences, cloze in context, both directions for languages when the learner opts in) or from the learner ("add a card: …"). Cards never decide a concept's status: concepts still need reviews and an explain-back.
+2. **Chat review (all devices).** Due cards join `/review` beside due concepts, one per message, typed answers graded leniently (synonyms, small typos) by the coach; a long-answer card may be self-rated. About 20 cards a session at most. A card failed about 4 times stops being drilled: the coach teaches it differently (a mnemonic, an example, why it's confusing). Works over Remote Control, with voice.
+3. **Dashboard.** Cards due (in the forecast), learned and new counts, cards that keep failing, and the deck, searchable, with each card's next review, opened in the side panel. Optionally a clearly labelled practice flip mode that never changes the schedule (the page is an offline file and can't save).
+4. **Fast desk drill, only if real users drill large decks** (100+ cards a day, where chat costs 10–20 s and model usage per card against 3–5 s). "Open my flashcards": the agent starts a small stdlib-only local helper bound to localhost with a random token, and opens the dashboard served by it; the learner drills at full speed (front, typed answer, compare, right or wrong with an "I was right" override), and each result is saved through the same review code. The helper stops when done or after idle time. Desk only: a phone over Remote Control can't reach it, so the chat review stays the phone path. Not planned: serving it on the home network (a QR code), which only works on the same Wi-Fi and opens a port.
+
+Not planned: a hosted web or phone app with accounts and sync (servers, privacy and cost, against the local-files design).
 
 ### 5.9 Code exercises: `code/<s>/exercises/<id>/`
 
