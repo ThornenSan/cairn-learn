@@ -4,6 +4,14 @@ Versions are the Claude Code plugin's (`.claude-plugin/plugin.json`). Dates are 
 released. Cairn is early: file formats may still change, and `scripts/cairn.py rebuild` and
 `validate.py` repair or report what an update affects.
 
+## 0.10.3 (2026-12-17)
+
+Security fixes before the public release:
+- Cairn's tools refuse names that would reach outside your learning folder (like `../x`), and a
+  project's work folder must be inside `code/`.
+- The dashboard shows only web links (`http`, `https`) as sources.
+- The MCP server's `mcp` package is pinned to the tested version.
+
 ## 0.10.2 (2026-12-17)
 
 - Fewer "Allow?" prompts: the coach reads and writes your files with its file tools instead of
