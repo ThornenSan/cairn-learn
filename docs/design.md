@@ -152,9 +152,12 @@ Learner data is backed up separately (§19.2): `vault/` and `code/` can each be 
 
 ### 5.2 `vault/_learner.md`
 
-Global, cross-subject. Created on first `/assess`.
+Global, cross-subject. Created on first `/assess`, which asks for the language first.
 
 ```markdown
+## Language
+en
+
 ## Study time
 ~5 hours/week, sessions of 20–45 min
 
@@ -167,6 +170,8 @@ Software engineer: TypeScript, Go, Python. Comfortable with web backends.
 ## What works for me
 Analogies to Go and TypeScript. Short examples before theory.
 ```
+
+**Languages.** `## Language` holds the teaching language as a code (`en`, `ja`, …); a profile's `language:` key overrides it for one subject. Any language works for teaching (`skills/learn/style.md` "Language"): generated content is written in it, while commands, ids, frontmatter and the English headings and line labels the scripts read stay as they are, and a technical term gets its English name in brackets the first time it appears in a session. Sources prefer the learner's language when equally good; otherwise the English original with a one-line summary. The learner's own words are kept verbatim. English and Japanese are the official languages: the dashboard has both label sets (it starts in the `## Language` one and has a switch; a test keeps the two sets' keys equal), and the README has a Japanese version (`README.ja.md`). Other UI languages are out of scope.
 
 ### 5.3 `subjects/<s>/_profile.md`
 
@@ -211,6 +216,7 @@ IDs are prefixed with the subject to stay unique across the vault (`rust-ownersh
 ```markdown
 ---
 id: rust-ownership
+title: Ownership              # optional: the name in the learner's language, shown on the dashboard
 subject: rust
 stage: 1-foundations
 milestone: 1.2-ownership
@@ -409,7 +415,7 @@ Start a new subject.
 
 **Steps**
 
-1. If `_learner.md` is missing, run a short interview (study time, answer modes, background, what works) and create it.
+1. If `_learner.md` is missing, ask the teaching language first, then run a short interview in it (study time, answer modes, background, what works) and create it.
 2. Goal interview: what and why, goal type, depth, optional deadline, practice types. Agree an explicit `done_when` with the learner, the project form for this subject, the `projects:` setting (default from §6) and a loose capstone idea (§7.8). If the goal matches an extension (e.g. a certification or job interviews), add it to `extensions` in the profile and load its hooks before continuing.
 3. Build the skill map:
    - goal type provided by an extension → follow that extension's `assess.md`.
@@ -862,6 +868,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 
 **Phase 6 — Extensions** (one at a time, each with its own evals)
 - Extension loading mechanism (§7.6) and `config.yaml` namespaces. Built 2026-12-17 (`cairn.py extensions`), with `returning` as the first extension (`extensions/returning/`: return flow and re-entry for `/learn` and `/review`, `retention` mode for `/exam`; planned breaks via `set-subject-status <s> paused --until`). Tested on `make_demo.py` data. `certification` and `interview-prep` wait for a real goal.
+- Languages (§5.2): teaching in the learner's language, concept `title:`, an English/Japanese dashboard and `README.ja.md`. Built 2026-12-17, tested on `make_demo.py` data.
 - `returning`, `certification`, `interview-prep`, in whatever order real needs dictate. An extension needed for the learner's first subject (e.g. an upcoming certification or job hunt) can be built right after Phase 3.
 
 ## 15. Testing

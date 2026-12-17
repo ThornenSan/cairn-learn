@@ -1,5 +1,7 @@
 # Cairn Learn
 
+[日本語](README.ja.md)
+
 A personal, subject-agnostic learning system run by an AI coding agent over a folder of plain Markdown files. The agent teaches in short sessions, mostly by asking questions, grades your open answers, and schedules reviews with FSRS. All state lives in files, so every new agent session picks up where the last one ended. A generated dashboard in your browser shows your progress, roadmap and notes.
 
 > **Status: early (Phase 6).** Working now: `assess` (start a subject), `learn` (study session, with a fast lane to skip what you already know), `review` (what's due, or a quiz on any topic), `project` (build something real with what you learned), `checkpoint` (prove a milestone by quiz, teach-back or project; test out of a milestone; change the roadmap or your goal) and `exam` (stage and final exams). A progress dashboard is built after every session, with a weekly summary and how well your confidence matches your results. Subjects can have a deadline (the last week is review-only), and can be paused or archived. Extensions: `returning` (a welcome-back flow after a long or planned break) is built; `certification` and `interview-prep` are designed but not built yet. See [`docs/design.md`](docs/design.md) §14.
@@ -45,7 +47,7 @@ Then start your agent in `~/cairn-learn`. To give an agent the MCP tools too, ad
 
 Then say "assess me on rust" (or any subject). After that, "learn rust" starts a study session, "review rust" quizzes what's due, and "what should I do today?" picks for you. Start each session in a fresh agent session.
 
-Your progress dashboard is `~/CairnLearn/vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code; set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `~/CairnLearn/vault/` as an Obsidian vault first).
+Your progress dashboard is `~/CairnLearn/vault/dashboard.html`. The Overview shows your trail, study calendar and streak, upcoming reviews and the mistakes to watch out for. The Roadmap page lists every concept, with search, filters and a side panel showing the whole note. It's in English or Japanese (the switch at the top right; it starts in the teaching language you picked). It's rebuilt at the end of every session and opens in your browser when you made progress. "Open note" opens the note in VS Code; set `dashboard: {editor: obsidian}` in `config.yaml` to use Obsidian instead (open `~/CairnLearn/vault/` as an Obsidian vault first).
 
 ## Privacy: your data stays out of this repo
 
