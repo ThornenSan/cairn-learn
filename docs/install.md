@@ -7,7 +7,25 @@ Cairn has two parts:
 - **The system:** the skills that teach, and an MCP server that saves your progress. It comes as a Claude Code plugin, or as a clone of this repo.
 - **Your learning folder:** `~/CairnLearn`, where your notes and exercises live. Updating the system never touches it. To keep it somewhere else, set `CAIRN_HOME` to that folder.
 
-Pick your agent:
+## Let your agent do it
+
+If you already use an AI agent, it can follow this guide for you. Open it in any folder and paste:
+
+```text
+Set up Cairn Learn for me. Read the install guide at
+https://raw.githubusercontent.com/ThornenSan/cairn-learn/main/docs/install.md
+and follow the steps for the agent you are. Before each command, tell me what it does.
+At the end, tell me which steps I still have to do myself.
+```
+
+What stays with you:
+
+- **Installing the agent itself.** This works from an agent you already have.
+- **Saying yes** to the commands it wants to run, and to installing uv if it's missing.
+- **Claude Code:** starting `claude` in `~/CairnLearn` and answering **Yes** to "Do you trust the files in this folder?". Turning on auto-update in the `/plugin` menu ([step 4](#claude-code)) is also yours, if you want it.
+- **Codex:** starting Codex in the clone with `--add-dir ~/CairnLearn` ([step 2](#codex)).
+
+To do it yourself instead, pick your agent:
 
 - [Claude Code](#claude-code) (recommended: the plugin sets everything up)
 - [Codex](#codex)

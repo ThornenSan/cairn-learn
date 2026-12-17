@@ -72,7 +72,18 @@ Start a fresh agent session for each study session. Cairn picks up where you lef
 
 Tested on macOS. Linux should work. Windows isn't tested yet; WSL is the safest bet there.
 
-**With Claude Code**, install the plugin in your learning folder only, so it stays out of your other work:
+**The easy way: ask your agent.** If you already use Claude Code, Codex or another agent, open it and paste this:
+
+```text
+Set up Cairn Learn for me. Read the install guide at
+https://raw.githubusercontent.com/ThornenSan/cairn-learn/main/docs/install.md
+and follow the steps for the agent you are. Before each command, tell me what it does.
+At the end, tell me which steps I still have to do myself.
+```
+
+It installs what's missing and sets Cairn up. A few steps stay with you, like answering **Yes** when the agent asks whether you trust the learning folder. The agent tells you which ones at the end.
+
+**Or do it yourself. With Claude Code**, install the plugin in your learning folder only, so it stays out of your other work:
 
 ```sh
 mkdir -p ~/CairnLearn && cd ~/CairnLearn
