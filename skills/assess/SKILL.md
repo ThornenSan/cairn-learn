@@ -5,7 +5,7 @@ description: Start a new subject in Cairn Learn (only a subject that doesn't exi
 
 # Assess: start a new subject
 
-Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`), both inside the data folder. Find the folders, run tools and scripts, and save per `skills/learn/saving.md`; if the `data=` folder that `home` prints doesn't exist yet, run `init`.
+Paths: vault `vault/`, subject folder `vault/subjects/<s>/` (`<s>` = short lowercase slug, e.g. `rust`), both inside the data folder. Find the folders, run tools and scripts, and save per `skills/learn/saving.md`. Run `init` first: it sets up the data folder and its settings, and is safe to repeat (it only adds what's missing).
 
 **Read only:** `vault/_learner.md` (if present), the subject folder (if it exists), the templates in `templates/`, `skills/learn/grading.md`, and `skills/learn/style.md` (format every message per it). If the subject folder already has a roadmap, stop and tell the learner the subject exists.
 

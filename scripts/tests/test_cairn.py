@@ -72,7 +72,8 @@ def test_init_creates_the_data_folder(tmp_path, monkeypatch):
     monkeypatch.setenv("CAIRN_HOME", str(tmp_path / "h"))
     home = cairn.init()
     assert (home / "vault" / "subjects").is_dir() and (home / "code" / ".gitignore").is_file()
-    assert json.loads((home / ".claude/settings.json").read_text()) == {"promptSuggestionEnabled": False}
+    assert json.loads((home / ".claude/settings.json").read_text()) == {
+        "promptSuggestionEnabled": False, "permissions": {"allow": cairn.ALLOW}}
     assert json.loads((home / ".vscode/settings.json").read_text()) == {"claudeCode.promptSuggestions": False}
 
 
@@ -80,13 +81,19 @@ def test_init_keeps_the_learners_own_settings(tmp_path, monkeypatch):
     home = tmp_path / "h"
     monkeypatch.setenv("CAIRN_HOME", str(home))
     (home / ".claude").mkdir(parents=True)
-    (home / ".claude/settings.json").write_text('{"enabledPlugins": {"cairn@x": true}, "promptSuggestionEnabled": true}')
+    (home / ".claude/settings.json").write_text('{"enabledPlugins": {"cairn@x": true}, "promptSuggestionEnabled": true, '
+                                                '"permissions": {"allow": ["Bash(ls)", "Edit(/vault/**)"], "deny": ["Bash(rm *)"]}}')
     (home / ".vscode").mkdir()
     (home / ".vscode/settings.json").write_text("{ // a comment makes this unparseable JSON\n}")
     cairn.init()
     assert json.loads((home / ".claude/settings.json").read_text()) == {
-        "enabledPlugins": {"cairn@x": True}, "promptSuggestionEnabled": True}
+        "enabledPlugins": {"cairn@x": True}, "promptSuggestionEnabled": True,
+        "permissions": {"allow": ["Bash(ls)", "Edit(/vault/**)"] + [r for r in cairn.ALLOW if r != "Edit(/vault/**)"],
+                        "deny": ["Bash(rm *)"]}}  # own rules kept, missing ones added once
     assert "a comment" in (home / ".vscode/settings.json").read_text()  # left alone
+    before = (home / ".claude/settings.json").read_text()
+    cairn.init()
+    assert (home / ".claude/settings.json").read_text() == before  # running init again changes nothing
 
 
 # ---------- review log ----------

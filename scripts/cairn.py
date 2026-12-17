@@ -129,6 +129,31 @@ def _default_setting(path: Path, key: str, value) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+# Pre-approved in the data folder, so a lesson isn't a stream of "Allow?" prompts: Cairn's own
+# tools, edits inside vault/ and code/, reading the plugin's skill files, and the usual test
+# runners for exercises. Anything else (installs, other commands) still asks.
+ALLOW = ["mcp__plugin_cairn_cairn__*", "Edit(/vault/**)", "Edit(/code/**)",
+         "Read(~/.claude/plugins/cache/cairn-learn/**)",
+         "Bash(node --test)", "Bash(node --test *)", "Bash(python3 -m pytest)", "Bash(python3 -m pytest *)",
+         "Bash(cargo test)", "Bash(cargo test *)", "Bash(go test *)"]
+
+
+def _default_allow(path: Path, rules: list[str]) -> None:
+    """Add missing rules to permissions.allow, keeping everything the learner already has."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return
+    if not isinstance(data, dict) or not isinstance(data.setdefault("permissions", {}), dict):
+        return
+    allow = data["permissions"].setdefault("allow", [])
+    if not isinstance(allow, list) or not (missing := [r for r in rules if r not in allow]):
+        return
+    allow.extend(missing)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def init() -> Path:
     home = data_home()
     (home / "vault" / "subjects").mkdir(parents=True, exist_ok=True)
@@ -140,6 +165,7 @@ def init() -> Path:
     if home != CODE_ROOT:  # never add these to the system repo (data not migrated yet)
         for rel, (key, value) in NO_SUGGESTIONS.items():
             _default_setting(home / rel, key, value)
+        _default_allow(home / ".claude/settings.json", ALLOW)
     return home
 
 

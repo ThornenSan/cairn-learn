@@ -35,6 +35,8 @@ claude plugin install cairn@cairn-learn --scope project   # after the marketplac
 
 Either way, starting Claude Code in `~/CairnLearn` is smoothest: your notes and exercises are in the session's folder. It also hides Claude Code's prompt suggestions (the gray text that predicts your next message, and so gives away quiz answers): the data folder's `.claude/settings.json` and `.vscode/settings.json` turn them off. If you study from another folder, turn them off yourself: **Prompt suggestions** in `/config`, or `claudeCode.promptSuggestions` in VS Code's settings.
 
+The same settings file pre-approves what a lesson does all the time, so you aren't asked "Allow?" at every step: Cairn's own tools, edits inside `vault/` and `code/`, reading the plugin's skill files, and running exercise tests (`node --test`, `python3 -m pytest`, `cargo test`, `go test`). Anything else, like installing a package, still asks. Claude Code applies these only after you trust the folder: the first time you start it in `~/CairnLearn`, answer yes to "Do you trust the files in this folder?". Set up before this was added? Ask Claude to "run cairn init" once in `~/CairnLearn`; it only adds what's missing.
+
 **Any agent (clone).**
 
 ```sh
