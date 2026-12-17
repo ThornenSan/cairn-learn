@@ -1,5 +1,6 @@
 ---
 id: {{subject}}-{{slug}}
+title: {{the concept's name in the learner's language}}
 subject: {{subject}}
 stage: {{n-stage-slug}}
 milestone: {{n.m-milestone-slug}}

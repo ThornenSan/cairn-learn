@@ -60,7 +60,7 @@ def cid(suffix: str) -> str:
 def write_subject(home: Path, start: dt.date, deadline: dt.date) -> None:
     from cairn_common import format_note
     (home / "vault" / "_learner.md").write_text(
-        "## Study time\n3 hours per week, sessions of 25 minutes\n\n## Answer modes\n"
+        "## Language\nen\n\n## Study time\n3 hours per week, sessions of 25 minutes\n\n## Answer modes\n"
         "Explanations by voice; short written answers\n\n## Background\nNone in economics; reads the news\n\n"
         "## What works for me\nEveryday examples first, then the rule\n", encoding="utf-8")
     sdir = home / "vault" / "subjects" / SUBJECT

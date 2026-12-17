@@ -1,3 +1,6 @@
+## Language
+{{language code for teaching, e.g. en or ja}}
+
 ## Study time
 {{hours per week}}, sessions of {{typical session length}}
 

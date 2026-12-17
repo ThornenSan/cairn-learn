@@ -1,6 +1,6 @@
 ---
 name: assess
-description: Start a new subject in Cairn Learn - interview the learner about their goal, run an adaptive placement quiz, and build an approved roadmap with concept notes. Use when the learner says things like "assess me on rust", "I want to start learning economics", "set up a new subject", or "start a new subject".
+description: Start a new subject in Cairn Learn - interview the learner about their goal, run an adaptive placement quiz, and build an approved roadmap with concept notes. Use when the learner says things like "assess me on rust", "I want to start learning economics", "set up a new subject", "start a new subject", or the same in another language ("JavaScriptを学びたい", "新しい科目を始めたい").
 ---
 
 # Assess: start a new subject
@@ -13,7 +13,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
 
 ## Steps
 
-1. **Learner file.** If `vault/_learner.md` is missing, ask briefly about study time, answer modes, background, and what works for them. Write it from `templates/_learner.md`.
+1. **Learner file.** If `vault/_learner.md` is missing, first ask which language to learn in (offer the one the learner wrote in), then continue in that language: study time, answer modes, background, and what works for them. Write it from `templates/_learner.md`, with the language code (`en`, `ja`, …) under `## Language`. From here on, follow `style.md` "Language".
 2. **Goal interview.** Ask what and why, then agree on:
    - goal type: `build` (a target project), `fundamentals` (broad overview) or `mastery` (deep, full coverage)
    - depth: `fundamentals | working | deep | exam-defined`
@@ -41,7 +41,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - `_profile.md`: `last_session` is today, and the handoff points to the first node. Set `projects:` as agreed and `scaffold:` from placement (`guided` for beginners, else `standard`); put the project form under Practice types and the capstone idea in Goal's `capstone:`.
    - `roadmap.md` (v1): node lines `- [ ] [[id]] · depth · status`. Don't fill in checkboxes by hand. Put each project idea on a `Project idea: …` line right after the milestone's `Proof:` line or the stage's `Exam:` line.
    - One concept note per node in `concepts/<id>.md`:
-     - frontmatter, Key ideas (mark the 2–3 central ones `(core)`), Common misconceptions, and `sources`
+     - frontmatter (with `title:`, the concept's name in the learner's language), Key ideas (mark the 2–3 central ones `(core)`), Common misconceptions, and `sources`: pages in the learner's language when they're as good; otherwise the English original, which you'll summarize when you send the learner there
      - leave "My mistakes" and "My explanation" empty; then `add-mistake` once per wrong placement answer on that node
      - leave the script-owned fields as in the template
    - Session log: `write-session-log <s> --skill assess …`, with the placement answers verbatim under Answers.

@@ -1,11 +1,11 @@
 ---
 name: today
-description: Suggest what to study now in Cairn Learn - one session with a one-line reason, picked from what's due, ready milestones, projects and the next node. Use when the learner says things like "what should I do today?", "let's study", "I have 20 minutes", "what's next?", or starts without naming a skill.
+description: Suggest what to study now in Cairn Learn - one session with a one-line reason, picked from what's due, ready milestones, projects and the next node. Use when the learner says things like "what should I do today?", "let's study", "I have 20 minutes", "what's next?", the same in another language ("今日は何をすればいい？", "勉強しよう"), or starts without naming a skill.
 ---
 
 # Today: pick the next session
 
-Find the folders and run tools per `skills/learn/saving.md`. Write nothing.
+Find the folders and run tools per `skills/learn/saving.md`. Write nothing. Answer in the learner's language (`skills/learn/style.md` "Language").
 
 1. Run `due` with `summary` (all subjects). For each active subject, read `_profile.md` frontmatter and handoff, and the milestone lines in its `roadmap.md`, and run `extensions <s>`. Also read the frontmatter of paused subjects: one whose `paused_until` has passed counts as triggered.
 2. Suggest one session with a one-line reason, plus at most two alternatives. First match wins:

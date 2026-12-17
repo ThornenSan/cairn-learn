@@ -142,6 +142,8 @@ def check_concept(path: Path, subject: Path, rep: Report) -> dict | None:
     for key in CONCEPT_KEYS:
         if key not in fm:
             rep.err(path, f"missing key '{key}'")
+    if "title" in fm and (not isinstance(fm["title"], str) or not fm["title"].strip()):
+        rep.err(path, "title must be a non-empty name (or leave the key out)")
     if fm.get("id") != path.stem:
         rep.err(path, f"id '{fm.get('id')}' does not match filename")
     if not str(fm.get("id", "")).startswith(f"{subject.name}-"):
