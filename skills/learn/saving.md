@@ -4,6 +4,8 @@
 
 **Folders.** Run `home` once at the start. It prints `data=`, the learner's files (every `vault/…` and `code/…` path in the skills), and `system=`, Cairn itself (`skills/…`, `templates/…`, `config.default.yaml`, `docs/…`). Lookups (`due`, `concepts`, `projects`) print full paths.
 
+**Files.** Read, create and edit files with your file tools, one file at a time (many concept notes are many writes), never with shell commands (`cat`, `sed`, `echo >`) or a helper script you write: the data folder pre-approves file edits in `vault/` and `code/` and Cairn's tools, so the learner isn't asked "Allow?" at every step. Run shell commands only for exercise checks and, without the tools, the commands below.
+
 **Extensions.** Right after `home`, run `extensions <s> --skill <this skill>`. For each line it prints, read the `hook=` file and follow it: a hook's instructions replace the core steps it names, and everything else in the skill stays as written. Read nothing else in `extensions/`. No lines means no extension applies. Skip this for a subject that doesn't exist yet (`assess`).
 
 **Save state only through these commands.** Never hand-edit concept frontmatter, "My explanation", "My mistakes", session logs, the profile's frontmatter, Current level or handoff, milestone results, or a project record's frontmatter, Checklist, Log, Defence or Result. If a command refuses, its message says why: fix the input; don't edit around it. Long text is passed verbatim (with the CLI, on stdin):
@@ -18,7 +20,7 @@ EOF
 |---|---|
 | a graded answer | `record-review <s> <id> --rating 1-4 [--confidence N] [--explain-back] --skill <skill>`; prints `known_eligible=true/false` |
 | a status change | `set-status <s> <id> learning\|known\|tested-out` (refuses `known` until eligible, and any move back) |
-| a wrong answer | `add-mistake <s> <id> --wrong "<their words>" --fix "<the correction>" [--confidence N]` (keeps the 5 most useful) |
+| a wrong answer | `add-mistake <s> <id> --wrong "<their words only, no confidence>" --fix "<the correction>" [--confidence N]` (keeps the 5 most useful) |
 | a listed mistake answered right on a later day | `fix-mistake <s> <id> "<words from that line>"` |
 | explain-back words | `save-explanation <s> <id>`, the words on stdin, with filler removed but never rephrased |
 | the session log | `write-session-log <s> --skill <skill> --agent <your agent product, e.g. claude-code or codex, not the model> --duration <min>`, the sections of `templates/session-log.md` (from `## Summary`) on stdin |

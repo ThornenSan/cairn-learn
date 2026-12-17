@@ -7,7 +7,7 @@ description: Suggest what to study now in Cairn Learn - one session with a one-l
 
 Find the folders and run tools per `skills/learn/saving.md`. Write nothing. Answer in the learner's language (`skills/learn/style.md` "Language").
 
-1. Run `due` with `summary` (all subjects). For each active subject, read `_profile.md` frontmatter and handoff, and the milestone lines in its `roadmap.md`, and run `extensions <s>`. Also read the frontmatter of paused subjects: one whose `paused_until` has passed counts as triggered.
+1. Run `due` with `all` and `summary`. For each active subject, read `_profile.md` frontmatter and handoff, and the milestone lines in its `roadmap.md`, and run `extensions <s>`. Also read the frontmatter of paused subjects: one whose `paused_until` has passed counts as triggered.
 2. Suggest one session with a one-line reason, plus at most two alternatives. First match wins:
    - an extension is triggered (`extensions <s>` lists one, e.g. `returning` after a long gap or a paused subject whose `paused_until` has passed) → `learn`, or `review` if time is short; say it starts with a short welcome-back check
    - little time (≤ 15 min) → `review`
