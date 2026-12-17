@@ -1,8 +1,9 @@
 """Build a demo data folder with made-up learning history, for trying and testing the system.
 
-    .venv/bin/python scripts/make_demo.py <folder> [--today YYYY-MM-DD]
+    .venv/bin/python scripts/make_demo.py <folder> [--subject js|econ] [--today YYYY-MM-DD]
 
-Writes a made-up `econ` subject (goal: fundamentals) and simulates ~10 weeks of sessions up to
+Writes one made-up subject, `js` (JavaScript, goal: build; with code exercises and a code project)
+or `econ` (economics, goal: fundamentals), and simulates ~10 weeks of sessions up to
 --today through the same cairn.py functions the skills use: placement, teaching, reviews with
 fails and mistakes, a 12-day break, milestone results, and a finished stage project. Stage 1 is
 fully passed (ready for a stage exam), stage 2 is in progress, stage 3 is untaught, and the
@@ -19,9 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-SUBJECT = "econ"
 # (id suffix, milestone, depth, two (core) ideas, a detail, misconception, chance a review fails)
-NODES = [
+ECON_NODES = [
     ("scarcity", "1.1", "core", ("resources are limited while wants are not", "so every choice gives something up"),
      "applies to time as well as money", "rich societies have no scarcity", 0.05),
     ("opportunity-cost", "1.1", "core", ("the cost of a choice is the best alternative given up", "it includes time and forgone income"),
@@ -47,10 +47,139 @@ NODES = [
     ("inflation", "3.1", "core", ("a general rise in prices over time", "measured by a price index such as CPI"),
      "deflation", "inflation means one product got pricier", 0.2),
 ]
-MILESTONES = {"1.1": ("Scarcity & choice", "quiz"), "1.2": ("Markets", "teach-back"),
+ECON_MILESTONES = {"1.1": ("Scarcity & choice", "quiz"), "1.2": ("Markets", "teach-back"),
               "2.1": ("Elasticity", "quiz"), "2.2": ("Market failure", "teach-back"),
               "3.1": ("Measuring the economy", "quiz")}
-STAGES = {1: "Foundations", 2: "Market dynamics", 3: "Macro basics"}
+ECON_STAGES = {1: "Foundations", 2: "Market dynamics", 3: "Macro basics"}
+ECON = {
+    "title": "Econ", "nodes": ECON_NODES, "milestones": ECON_MILESTONES, "stages": ECON_STAGES,
+    "learner": "## Language\nen\n\n## Study time\n3 hours per week, sessions of 25 minutes\n\n## Answer modes\n"
+               "Explanations by voice; short written answers\n\n## Background\nNone in economics; reads the news\n\n"
+               "## What works for me\nEveryday examples first, then the rule\n",
+    "goal": "type: fundamentals\ntarget: Follow economic news and explain it to friends\ndepth: fundamentals\n"
+            "deadline: {deadline}\ndone_when: I pass the final explanation exam\n"
+            "why: I want to understand what inflation and interest rates mean for me\ncapstone:",
+    "practice": "explain-back, worked problems, case questions",
+    "project_idea": "a one-page explainer using stage {n}",
+    "source": "https://www.core-econ.org/",
+    "placement": ("scarcity", 'Q: why is there scarcity? A: "we want more than we can make" 🟢'),
+    "project": {
+        "id": "news-explainer", "concepts": ("opportunity-cost", "demand", "equilibrium"), "work": None,
+        "brief": "## Brief\nExplain a news story about rising coffee prices to a friend, in one page.\n\n"
+                 "## Acceptance criteria\n- uses supply and demand correctly\n- names an opportunity cost\n\n",
+        "steps": ("pick the story", "draft the explanation", "check it against the criteria"),
+        "finish": "## Work\nBad harvests cut coffee supply, so at the old price people want more than "
+                  "there is; the price rises until they match. Buying coffee now costs you the snack you skip.\n\n"
+                  "## Defence\n- Q: why did the price rise? A: \"supply shifted left\" 🟢\n"
+                  "- Q: what is the opportunity cost here? A: \"the snack I skip\" 🟢\n\n",
+        "files": {},
+    },
+    "exercises": {},
+}
+
+TEST_HEAD = 'const test = require("node:test");\nconst assert = require("node:assert");\n'
+JS = {
+    "title": "JavaScript", "nodes": [
+        ("let-const", "1.1", "core", ("let can be reassigned, const cannot", "both live only inside their block"),
+         "a const object's contents can still change", "const makes an object frozen", 0.2),
+        ("primitive-types", "1.1", "core", ("strings, numbers, booleans, undefined and null are primitives",
+                                            "primitives are copied by value"),
+         'typeof null is "object", an old bug', "arrays are a primitive type", 0.2),
+        ("type-coercion", "1.1", "working", ("== converts types before comparing, === does not", "use === by default"),
+         'the falsy values: 0, "", null, undefined, NaN, false', 'the string "0" is falsy', 0.3),
+        ("functions", "1.2", "core", ("a function takes parameters and returns a value",
+                                      "without a return it gives undefined"),
+         "default parameters", "console.log returns the value it prints", 0.25),
+        ("scope", "1.2", "core", ("a variable is visible in its block and the blocks inside it",
+                                  "inner functions can read outer variables"),
+         "an inner variable can shadow an outer one", "a variable declared in a function is visible outside it", 0.2),
+        ("arrow-functions", "1.2", "working", ("a shorter way to write a function",
+                                               "a one-expression body returns without the return keyword"),
+         "arrows have no this of their own", "arrow and regular functions behave the same in every way", 0.2),
+        ("arrays", "2.1", "core", ("an ordered list indexed from 0", "length is one more than the last index"),
+         "push and pop work at the end", "the first element is at index 1", 0.15),
+        ("array-methods", "2.1", "working", ("map makes a new array of the same length",
+                                             "filter keeps the elements that pass a test"),
+         "reduce folds an array into one value", "map changes the original array", 0.35),
+        ("objects", "2.2", "core", ("an object groups values under named keys", "read a key with dot or bracket notation"),
+         "brackets for a key held in a variable", "obj.key and obj[key] always mean the same", 0.3),
+        ("references", "2.2", "working", ("objects and arrays are shared by reference",
+                                          "assigning one to a new variable doesn't copy it"),
+         "spread makes a shallow copy", "const b = a copies the object", 0.3),
+        ("promises", "3.1", "core", ("a promise stands for a value that arrives later",
+                                     "then runs when it resolves, catch when it fails"),
+         "Promise.all waits for several", "a promise runs its then callbacks right away", 0.2),
+        ("async-await", "3.1", "core", ("await pauses an async function until a promise settles",
+                                        "an async function always returns a promise"),
+         "try/catch handles a rejected await", "await blocks the whole program", 0.2),
+    ],
+    "milestones": {"1.1": ("Values & variables", "quiz"), "1.2": ("Functions", "teach-back"),
+                   "2.1": ("Arrays", "quiz"), "2.2": ("Objects", "teach-back"), "3.1": ("Promises", "quiz")},
+    "stages": {1: "Basics", 2: "Working with data", 3: "Async"},
+    "learner": "## Language\nen\n\n## Study time\n4 hours per week, sessions of 30 minutes\n\n## Answer modes\n"
+               "Code in VS Code; short answers in the chat\n\n## Background\nSpreadsheet formulas at work; "
+               "half of a free online JavaScript course\n\n## What works for me\nA tiny example first, then the rule\n",
+    "goal": "type: build\ntarget: Build small web tools in JavaScript\ndepth: working\n"
+            "deadline: {deadline}\ndone_when: I build and explain a small to-do app on my own\n"
+            "why: I want to automate the boring parts of my job, and maybe move into a developer role\ncapstone: a to-do app",
+    "practice": "code exercises with tests, predict the output, explain-back",
+    "project_idea": "a small script using stage {n}",
+    "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+    "placement": ("let-const", 'Q: what is the difference between let and const? A: "you can\'t reassign a const" 🟢'),
+    "project": {
+        "id": "tip-splitter", "concepts": ("let-const", "functions", "scope"), "work": "code/js/projects/js-tip-splitter/",
+        "brief": "## Brief\nWrite `splitBill(total, people, tipPercent)`, which returns what each person pays, "
+                 "rounded to cents.\n\n## Acceptance criteria\n- `node --test` passes\n"
+                 "- 0 people gives a clear error, not Infinity\n\n",
+        "steps": ("write splitBill", "handle bad input", "run the tests"),
+        "finish": "## Defence\n- Q: why is `total` a const? A: \"it never changes once it's set\" 🟢\n"
+                  "- Q: what happens with 0 people? A: \"it throws with a message instead of returning Infinity\" 🟢\n\n",
+        "files": {
+            "tip-splitter.js": "function splitBill(total, people, tipPercent = 10) {\n"
+                               "  if (people < 1) throw new Error(\"need at least one person\");\n"
+                               "  const withTip = total * (1 + tipPercent / 100);\n"
+                               "  return Math.round((withTip / people) * 100) / 100;\n}\n\nmodule.exports = { splitBill };\n",
+            "tip-splitter.test.js": TEST_HEAD + 'const { splitBill } = require("./tip-splitter.js");\n\n'
+                                    'test("splits with the tip", () => assert.strictEqual(splitBill(90, 3, 10), 33));\n'
+                                    'test("rounds to cents", () => assert.strictEqual(splitBill(10, 3, 0), 3.33));\n'
+                                    'test("0 people is an error", () => assert.throws(() => splitBill(10, 0)));\n',
+        },
+    },
+    # concept suffix -> (exercise id, short name, how it went, files); the learner's code as they left it
+    "exercises": {
+        "functions": ("functions-full-name", "full name", "passed on the 2nd try", {
+            "README.md": "# Full name\n\nConcept: js-functions\n\nWrite `fullName(first, last)` in `full-name.js`: "
+                         "it returns the two names joined by a space, or just `first` when `last` is missing.\n\n"
+                         "Run the checks: `node --test`\n",
+            "full-name.js": "function fullName(first, last) {\n  if (last === undefined) return first;\n"
+                            "  return first + \" \" + last;\n}\n\nmodule.exports = { fullName };\n",
+            "full-name.test.js": TEST_HEAD + 'const { fullName } = require("./full-name.js");\n\n'
+                                 'test("first and last", () => assert.strictEqual(fullName("Ada", "Lovelace"), "Ada Lovelace"));\n'
+                                 'test("first only", () => assert.strictEqual(fullName("Ada"), "Ada"));\n',
+        }),
+        "array-methods": ("array-methods-prices", "prices", "passed first try", {
+            "README.md": "# Prices\n\nConcept: js-array-methods\n\nIn `prices.js`, write `withTax(prices, rate)`, which "
+                         "returns a new array with tax added, and `under(prices, limit)`, which keeps the prices below "
+                         "`limit`. Don't change the array you're given.\n\nRun the checks: `node --test`\n",
+            "prices.js": "const withTax = (prices, rate) => prices.map((p) => p * (1 + rate));\n"
+                         "const under = (prices, limit) => prices.filter((p) => p < limit);\n\n"
+                         "module.exports = { withTax, under };\n",
+            "prices.test.js": TEST_HEAD + 'const { withTax, under } = require("./prices.js");\n\n'
+                              'test("adds tax", () => assert.deepStrictEqual(withTax([100, 200], 0.5), [150, 300]));\n'
+                              'test("keeps the cheap ones", () => assert.deepStrictEqual(under([5, 50, 15], 20), [5, 15]));\n'
+                              'test("leaves the input alone", () => {\n  const p = [100];\n  withTax(p, 0.5);\n'
+                              '  assert.deepStrictEqual(p, [100]);\n});\n',
+        }),
+    },
+}
+SPECS = {"js": JS, "econ": ECON}
+SUBJECT, NODES, MILESTONES, STAGES, SPEC = "js", JS["nodes"], JS["milestones"], JS["stages"], JS
+
+
+def use(subject: str) -> None:
+    global SUBJECT, NODES, MILESTONES, STAGES, SPEC
+    SUBJECT, SPEC = subject, SPECS[subject]
+    NODES, MILESTONES, STAGES = SPEC["nodes"], SPEC["milestones"], SPEC["stages"]
 
 
 def cid(suffix: str) -> str:
@@ -59,25 +188,20 @@ def cid(suffix: str) -> str:
 
 def write_subject(home: Path, start: dt.date, deadline: dt.date) -> None:
     from cairn_common import format_note
-    (home / "vault" / "_learner.md").write_text(
-        "## Language\nen\n\n## Study time\n3 hours per week, sessions of 25 minutes\n\n## Answer modes\n"
-        "Explanations by voice; short written answers\n\n## Background\nNone in economics; reads the news\n\n"
-        "## What works for me\nEveryday examples first, then the rule\n", encoding="utf-8")
+    (home / "vault" / "_learner.md").write_text(SPEC["learner"], encoding="utf-8")
     sdir = home / "vault" / "subjects" / SUBJECT
     for sub in ("concepts", "sessions", "projects"):
         (sdir / sub).mkdir(parents=True, exist_ok=True)
     (sdir / "_profile.md").write_text(format_note(
         {"subject": SUBJECT, "status": "active", "last_session": start, "extensions": [],
          "projects": "stage", "scaffold": "guided"},
-        "## Goal\ntype: fundamentals\ntarget: Follow economic news and explain it to friends\n"
-        f"depth: fundamentals\ndeadline: {deadline}\ndone_when: I pass the final explanation exam\n"
-        "why: I want to understand what inflation and interest rates mean for me\ncapstone:\n\n"
-        "## Practice types\nexplain-back, worked problems, case questions\n\n"
+        "## Goal\n" + SPEC["goal"].format(deadline=deadline) + "\n\n"
+        f"## Practice types\n{SPEC['practice']}\n\n"
         "## Current level\nSolid: —\nShaky: —\nNot started: everything\n\n"
-        "## Next session (handoff)\nStopped at: assessment done\nStart with: [[econ-scarcity]]\n"), encoding="utf-8")
-    lines = ["# Econ roadmap", ""]
+        f"## Next session (handoff)\nStopped at: assessment done\nStart with: [[{cid(NODES[0][0])}]]\n"), encoding="utf-8")
+    lines = [f"# {SPEC['title']} roadmap", ""]
     for n, name in STAGES.items():
-        lines += [f"## Stage {n}: {name}", "Exam: —", f"Project idea: a one-page explainer using stage {n}", ""]
+        lines += [f"## Stage {n}: {name}", "Exam: —", "Project idea: " + SPEC["project_idea"].format(n=n), ""]
         for m, (mname, proof) in MILESTONES.items():
             if m.startswith(f"{n}."):
                 lines += [f"### Milestone {m}: {mname}", f"Proof: {proof} · Result: —"]
@@ -91,7 +215,7 @@ def write_subject(home: Path, start: dt.date, deadline: dt.date) -> None:
               "milestone": f"{m}-{MILESTONES[m][0].lower().replace(' & ', '-').replace(' ', '-')}",
               "depth": depth, "status": "new", "confidence": None, "needs_review": False,
               "last_reviewed": None, "next_review": None, "pass_streak_start": None,
-              "explain_back_passed": None, "fsrs": {}, "sources": ["https://www.core-econ.org/"]}
+              "explain_back_passed": None, "fsrs": {}, "sources": [SPEC["source"]]}
         body = (f"## My explanation\n\n## Key ideas\n- (core) {core[0]}\n- (core) {core[1]}\n- {detail}\n\n"
                 f"## Common misconceptions\n- {wrong}\n\n## My mistakes\n\n## Exercises\n\n## Corrections\n")
         (sdir / "concepts" / f"{cid(s)}.md").write_text(format_note(fm, body), encoding="utf-8")
@@ -119,18 +243,20 @@ def simulate(today: dt.date) -> None:
         i = next(i for i, l in enumerate(lines) if l.startswith(f"### Milestone {m}:"))
         return lines[i + 1].endswith("Result: —")
 
-    def log(day, skill, summary, reviews, new, answers, changes, minutes=25):
+    def log(day, skill, summary, reviews, new, answers, changes, minutes=25, exercises=()):
         text = (f"## Summary\n{summary}\n\n## Reviews\n" + ("\n".join(reviews) or "none") +
                 f"\n\n## New concept\n{new}\n\n## Answers\n" + ("\n".join(answers) or "none") +
-                "\n\n## Exercises\nnone\n\n## Changes\n" + ("\n".join(changes) or "none") + "\n")
+                "\n\n## Exercises\n" + ("\n".join(exercises) or "none") + "\n\n## Changes\n" + ("\n".join(changes) or "none") + "\n")
         cairn.write_session_log(SUBJECT, skill, "demo", minutes, text, day)
 
-    # assess: placement tests out of scarcity
-    cairn.record_review(SUBJECT, cid("scarcity"), 4, start, 4, True, "assess")
-    cairn.set_status(SUBJECT, cid("scarcity"), "tested-out", start)
-    log(start, "assess", "Placement done; scarcity tested out.", [], "none",
-        ['Q: why is there scarcity? A: "we want more than we can make" 🟢'], ["econ-scarcity → tested-out"], 30)
-    cairn.update_profile(SUBJECT, start, "assessment done", "[[econ-opportunity-cost]]")
+    # assess: placement tests out the first node
+    first, answer = SPEC["placement"]
+    cairn.record_review(SUBJECT, cid(first), 4, start, 4, True, "assess")
+    cairn.set_status(SUBJECT, cid(first), "tested-out", start)
+    log(start, "assess", f"Placement done; {first.replace('-', ' ')} tested out.", [], "none",
+        [answer], [f"{cid(first)} → tested-out"], 30)
+    cairn.update_profile(SUBJECT, start, "assessment done", f"[[{cid(NODES[1][0])}]]")
+    proj = SPEC["project"]
 
     project, project_sessions = None, 0
     day = start + dt.timedelta(days=2)
@@ -157,13 +283,27 @@ def simulate(today: dt.date) -> None:
             if "known_eligible=true" in out and fm(c)["status"] == "learning":
                 cairn.set_status(SUBJECT, c, "known", day)
                 changes.append(f"{c} → known")
-        new = next((c for c in order if fm(c)["status"] == "new" and not c.endswith(("gdp", "inflation"))), None)
+        new = next((c for c in order if fm(c)["status"] == "new" and not info[c][1].startswith("3.")), None)
         teach = new and (day - start).days % 4 == 2
         if teach:
             cairn.set_status(SUBJECT, new, "learning", day)
             cairn.record_review(SUBJECT, new, 3, day, 3, True, "learn")
             cairn.save_explanation(SUBJECT, new, f"In my words: {info[new][3][0]}, {info[new][3][1]}.")
             changes.append(f"{new} → learning")
+            ex = SPEC["exercises"].get(info[new][0])
+            if ex:
+                ex_id, name, how, files = ex
+                folder = cairn.data_home() / "code" / SUBJECT / "exercises" / ex_id
+                folder.mkdir(parents=True)
+                for fname, text in files.items():
+                    (folder / fname).write_text(text, encoding="utf-8")
+                note = sdir / "concepts" / f"{new}.md"
+                link = f"- [{name}](../../../../code/{SUBJECT}/exercises/{ex_id}/README.md) ({day}, {how})"
+                note.write_text(note.read_text(encoding="utf-8").replace("## Exercises\n", f"## Exercises\n{link}\n", 1),
+                                encoding="utf-8")
+                exercises = [f"{ex_id}: {how}, no hints"]
+            else:
+                exercises = []
         for m, (mname, proof) in MILESTONES.items():
             nodes = [cid(n[0]) for n in NODES if n[1] == m and n[2] != "optional"]
             if result_pending(m) and all(fm(c)["status"] in ("known", "tested-out") for c in nodes):
@@ -172,27 +312,25 @@ def simulate(today: dt.date) -> None:
                 log(day, "checkpoint", f"Milestone {m} passed by {proof}.", [], "none", [], [f"Milestone {m} passed"], 20)
         stage1 = [c for c in order if info[c][1].startswith("1.")]
         if project is None and all(fm(c)["status"] in ("known", "tested-out") for c in stage1):
-            project = cid("news-explainer")
-            cairn.create_project(SUBJECT, project, "stage", [cid("opportunity-cost"), cid("demand"), cid("equilibrium")],
-                                 "## Brief\nExplain a news story about rising coffee prices to a friend, in one page.\n\n"
-                                 "## Acceptance criteria\n- uses supply and demand correctly\n- names an opportunity cost\n\n"
-                                 "## Checklist\n- [ ] pick the story\n- [ ] draft the explanation\n- [ ] check it against the criteria\n",
-                                 day, stage=1)
+            project = cid(proj["id"])
+            cairn.create_project(SUBJECT, project, "stage", [cid(c) for c in proj["concepts"]],
+                                 proj["brief"] + "## Checklist\n" + "".join(f"- [ ] {s}\n" for s in proj["steps"]),
+                                 day, stage=1, work=proj["work"])
+            if proj["work"]:
+                (cairn.data_home() / proj["work"]).mkdir(parents=True, exist_ok=True)
+                for fname, text in proj["files"].items():
+                    (cairn.data_home() / proj["work"] / fname).write_text(text, encoding="utf-8")
         elif project and project_sessions < 2:
             project_sessions += 1
-            step = ["pick the story", "draft the explanation"][project_sessions - 1]
+            step = proj["steps"][project_sessions - 1]
             cairn.update_project(SUBJECT, project, day, tick=step, log=f"{step}, no hints")
             if project_sessions == 2:
-                cairn.update_project(SUBJECT, project, day, tick="check it against the criteria")
-                cairn.finish_project(SUBJECT, project,
-                                     "## Work\nBad harvests cut coffee supply, so at the old price people want more than "
-                                     "there is; the price rises until they match. Buying coffee now costs you the snack you skip.\n\n"
-                                     "## Defence\n- Q: why did the price rise? A: \"supply shifted left\" 🟢\n"
-                                     "- Q: what is the opportunity cost here? A: \"the snack I skip\" 🟢\n\n"
+                cairn.update_project(SUBJECT, project, day, tick=proj["steps"][2])
+                cairn.finish_project(SUBJECT, project, proj["finish"] +
                                      f"## Result\nDone {day}: criteria met; scaffold stays guided.\n", day)
         if reviews or teach:
-            log(day, "learn" if teach else "review", f"{len(reviews)} reviews" + (f"; taught [[{new}]]" if teach else ""),
-                reviews, f"[[{new}]]" if teach else "none", answers, changes)
+            log(day, "learn" if teach else "review", f"{len(reviews)} review" + "s" * (len(reviews) != 1) + (f"; taught [[{new}]]" if teach else ""),
+                reviews, f"[[{new}]]" if teach else "none", answers, changes, exercises=exercises if teach else ())
             nxt = next((c for c in order if fm(c)["status"] == "new"), None)
             cairn.update_profile(SUBJECT, day, f"after {'[[' + new + ']]' if teach else 'reviews'}",
                                  f"[[{nxt}]]" if nxt else "reviews")
@@ -207,8 +345,10 @@ def simulate(today: dt.date) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("folder", type=Path)
+    ap.add_argument("--subject", choices=sorted(SPECS), default="js")
     ap.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
     a = ap.parse_args()
+    use(a.subject)
     home = a.folder.expanduser().resolve()
     if (home / "vault").exists():
         print(f"ERROR: {home} already has a vault/; pick an empty folder", file=sys.stderr)
