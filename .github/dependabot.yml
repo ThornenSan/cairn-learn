@@ -1,0 +1,10 @@
+# Weekly version updates for the scripts' Python packages. Security fixes come from Dependabot
+# security updates (repo settings). When a PR bumps a package, bump it in scripts/mcp_server.py's
+# inline dependencies too: Dependabot doesn't read that header.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
