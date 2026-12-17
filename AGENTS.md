@@ -22,4 +22,4 @@ Design spec: `docs/design.md` — read only when changing the system, not during
 - Record the agent name in session logs (`cairn.py write-session-log --agent`).
 - Never copy learner data (`vault/`, `code/`, `config.yaml`) into tracked files; templates and
   examples use made-up data only.
-- Open-ended start ("what should I do today?", "let's study", "I have 20 minutes"): run the `today` skill.
+- Open-ended start ("what should I do today?", "let's study", "I have 20 minutes") or a progress question ("how am I doing?"): run the `today` skill.

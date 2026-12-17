@@ -569,6 +569,8 @@ Learners never have to remember commands. Besides plain-language triggers for ea
 
 **Output:** one recommendation with a one-line reason, plus at most two alternatives. Example: "You have 12 reviews due and Milestone 1.2 is ready. I'd suggest the checkpoint today; alternatively a 15-minute review, or continue learning." The learner picks (or just says yes), and the agent runs that skill.
 
+**"How am I doing?"** (added 2026-12-17): a progress question gets a chat answer, so progress is visible on any device. Over Claude Code's Remote Control the phone is a window into the session on the learner's computer: every skill works, but the dashboard is a local file the phone can't open. `today` runs `dashboard.py --summary` (MCP `dashboard` with `summary`), which writes nothing and prints the dashboard's facts as plain lines (streak and sessions; per subject the status counts, this week vs last, where the learner is now, what's ready, an active project, the top three open mistakes, the handoff), and answers in about 8 lines in the coach's voice, ending with one suggestion and the dashboard line. It never invents numbers the summary doesn't have.
+
 ### 7.8 `/project [subject]`
 
 Approved 2026-12-02; built in Phase 3 (§14).

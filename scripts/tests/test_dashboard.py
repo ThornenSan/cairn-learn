@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from dashboard import (concept_details, exercise_links, note_link, project_data, parse_mistakes, parse_roadmap, profile_fields, render,
-                       session_days, streaks, subject_data, vault_data)
+                       session_days, streaks, subject_data, summary, vault_data)
 
 D = dt.date(2026, 10, 20)
 
@@ -172,6 +172,21 @@ def test_paused_subject_sessions_still_count_for_effort(vault, monkeypatch):
     data = vault_data(D, "obsidian")
     assert data["subjects"] == []
     assert data["effort"]["sessions"] == 1  # the fixture's assess session
+
+
+def test_summary_lines_for_a_chat_answer(vault, monkeypatch):
+    """"How am I doing?" on a phone: the dashboard's facts as plain lines, nothing written."""
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
+    vault.write_concept("rust-variables", status="tested-out")
+    p = vault.concept("rust-ownership")
+    p.write_text(p.read_text().replace("## Exercises", "## My mistakes\n- 2026-10-19: moved twice\n\n## Exercises"))
+    text = summary(vault_data(D, "obsidian"))
+    lines = text.splitlines()
+    assert lines[0].startswith(f"today={D} streak=") and "language=en" in lines[0]
+    assert lines[1].startswith("subject=rust ") and " known=1 " in lines[1]
+    assert any(l.strip().startswith("now: stage 1 ") and "milestone 1.1" in l for l in lines)
+    assert "  watch: 2026-10-19: moved twice (rust-ownership)" in lines
+    assert not (vault.root / "vault" / "dashboard.html").exists()
 
 
 def test_fixed_mistakes_tile_does_not_claim_a_running_total():

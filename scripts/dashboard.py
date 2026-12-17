@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build the learner's progress dashboard: one self-contained vault/dashboard.html.
 
-Usage: dashboard.py [--open] [--date YYYY-MM-DD]
+Usage: dashboard.py [--open | --summary] [--date YYYY-MM-DD]
 
 Reads every active subject (profile, roadmap, concept frontmatter, "My mistakes", session log
 filenames), puts the result as JSON into templates/dashboard.html, writes vault/dashboard.html
-and prints its file:// URL. --open also opens it in the default browser.
+and prints its file:// URL. --open also opens it in the default browser. --summary writes nothing
+and prints the same progress as a few plain lines, for a chat answer on any device.
 Spec: docs/superpowers/specs/2026-12-01-dashboard-design.md
 """
 from __future__ import annotations
@@ -343,6 +344,46 @@ def vault_data(day: dt.date, editor: str) -> dict:
             "subjects": subjects}
 
 
+def summary(data: dict) -> str:
+    """The dashboard as a few plain lines, for a chat answer to "how am I doing?" (any device)."""
+    e = data["effort"]
+    out = [f"today={data['generated']} streak={e['streak']} longest={e['longest']} sessions={e['sessions']} "
+           f"language={data['language']}"]
+    for s in data["subjects"]:
+        nodes = [n for st in s["stages"] for ms in st["milestones"] for n in ms["nodes"]]
+        name = lambda n: n.get("title") or n["id"]
+        count = lambda *sts: sum(n["status"] in sts for n in nodes)
+        wk, last = s["stats"]["week"], s["stats"]["last_week"]
+        out.append(f"subject={s['id']} goal=\"{s['goal']}\" known={count(*DONE)} learning={count('learning')} "
+                   f"new={count('new')} due_today={s['due_today']} sessions_this_week={wk['sessions']} "
+                   f"sessions_last_week={last['sessions']}" + (f" days_left={s['days_left']}" if "days_left" in s else ""))
+        for st in s["stages"]:
+            ms = next((m for m in st["milestones"] if m["result"] == "—"), None)
+            if ms:
+                req = [n for n in ms["nodes"] if n["depth"] != "optional"]
+                out.append(f"  now: stage {st['n']} \"{st['title']}\", milestone {ms['id']} \"{ms['title']}\" "
+                           f"{sum(n['status'] in DONE for n in req)}/{len(req)} done, proof {ms['proof']}")
+                break
+        ready = [f"checkpoint {m['id']}" for st in s["stages"] for m in st["milestones"] if m["ready"]]
+        ready += [f"exam stage {st['n']}" for st in s["stages"] if st["milestones"] and st.get("exam") == "—"
+                  and all(m["result"].startswith("passed") for m in st["milestones"])]
+        ready += [f"project {r['kind']} {r['ref']}" for r in s["projects"]["ready"]]
+        if ready:
+            out.append("  ready: " + ", ".join(ready))
+        for p in s["projects"]["items"]:
+            if p["status"] == "active":
+                out.append(f"  project: {p['id']} active, {p['steps_done']}/{p['steps']} steps")
+        by_id = {n["id"]: n for n in nodes}
+        for m in s["mistakes_open"][:3]:
+            out.append(f"  watch: {m['text']} ({name(by_id[m['concept']]) if m['concept'] in by_id else m['concept']})")
+        if s["start_with"]:
+            out.append(f"  next: {s['start_with']}")
+    out += [f"resting: {r['id']} ({r['status']})" for r in data["resting"]]
+    if not data["subjects"]:
+        out.append("no active subject yet")
+    return "\n".join(out)
+
+
 def render(data: dict, template: str) -> str:
     if PLACEHOLDER not in template:
         raise ValueError(f"template has no {PLACEHOLDER} placeholder")
@@ -355,6 +396,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--open", action="store_true", help="also open the page in the browser")
     ap.add_argument("--date", type=parse_date, help="treat this as today (default: today)")
+    ap.add_argument("--summary", action="store_true", help="print a plain-text summary instead; write nothing")
     args = ap.parse_args()
 
     editor = load_config().get("dashboard", {}).get("editor", "vscode")
@@ -363,7 +405,11 @@ def main() -> int:
     out = data_home() / "vault" / "dashboard.html"
     if not out.parent.is_dir():
         fail("no vault/ folder; run scripts/init.sh first")
-    html = render(vault_data(args.date or today(), editor), TEMPLATE.read_text(encoding="utf-8"))
+    data = vault_data(args.date or today(), editor)
+    if args.summary:
+        print(summary(data))
+        return 0
+    html = render(data, TEMPLATE.read_text(encoding="utf-8"))
     out.write_text(html, encoding="utf-8")
     uri = out.as_uri()
     print(uri)

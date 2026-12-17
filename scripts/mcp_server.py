@@ -99,9 +99,10 @@ def validate(subject: str | None = None) -> str:
 
 
 @tool
-def dashboard(open: bool = False) -> str:
-    """Rebuild the progress dashboard and return its file:// URL; open=True opens it in a browser."""
-    return _script("dashboard.py", *(["--open"] if open else []))
+def dashboard(open: bool = False, summary: bool = False) -> str:
+    """Rebuild the progress dashboard and return its file:// URL; open=True opens it in a browser.
+    summary=True writes nothing and returns plain-text progress lines instead (for a chat answer)."""
+    return _script("dashboard.py", *(["--summary"] if summary else ["--open"] if open else []))
 
 
 @tool
