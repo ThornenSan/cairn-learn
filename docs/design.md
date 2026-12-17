@@ -519,7 +519,7 @@ The full design of each extension lives in `docs/extensions/<name>.md`.
 - Per subject: listed in `_profile.md` → `extensions:` (set by `/assess` or `/checkpoint` with the learner's approval).
 - By trigger: the extension's README states a condition checked at skill start (e.g. `returning`: days since `last_session` ≥ `config.returning.gap_days`).
 
-**Loading.** At the start of every skill: read the profile, determine active extensions, and read only `extensions/<name>/<this-skill>.md` for each. Hook instructions replace the core steps they name and leave everything else as specified here.
+**Loading.** At the start of every skill: read the profile, determine active extensions, and read only `extensions/<name>/<this-skill>.md` for each. Hook instructions replace the core steps they name and leave everything else as specified here. Built 2026-12-17 as `cairn.py extensions <s> [--skill <skill>]`: it lists the profile's `extensions:` plus triggered ones, each with a reason, and with `--skill` the hook file to read (only extensions that have one). Triggers are code in `cairn.py` (`TRIGGERS`, one function per trigger-based extension), so no extension file is read to decide activation. Every skill runs it right after `home` (rule in `skills/learn/saving.md`); `/today` runs it per subject for §7.7 item 1. `validate.py` rejects unknown names in `extensions:`. Config keys live under the extension's namespace in `config.default.yaml`.
 
 **What an extension may add:** goal types, profile fields, subject files, exam modes and report fields, config keys under its own namespace, eval cases.
 
@@ -719,9 +719,9 @@ All scripts take the subject as an argument where relevant, print short machine-
 
 | Script | Purpose |
 |---|---|
-| `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (reduced frequency if opted in: not built, waits for a learner who asks); archived subjects at reduced frequency, built 2026-12-16 as double intervals (due at `next_review` + (`next_review` − `last_reviewed`)). In a deadline's review period it also lists concepts that would next come up after the deadline (§6), marked `why=deadline`; `--summary` adds `deadline=… days_left=…`. One line per item: `id=… path=… next_review=… overdue=N`. *`--retrievability` is deferred until a skill uses it.* With `--retrievability`, sorts all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first) for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
+| `due.py (--subject S \| --all) [--limit N] [--retrievability] [--summary] [--date YYYY-MM-DD]` | Lists due concepts (`next_review` ≤ today; empty or null is never due), prioritized by (days overdue + 1) × depth weight (core 3, working 2, optional 1), ties by older `next_review`; `--limit` defaults to `review.cap_per_session`. `--all` covers active subjects only; `--subject` lists the named subject whatever its status. Paused subjects excluded (reduced frequency if opted in: not built, waits for a learner who asks); archived subjects at reduced frequency, built 2026-12-16 as double intervals (due at `next_review` + (`next_review` − `last_reviewed`)). In a deadline's review period it also lists concepts that would next come up after the deadline (§6), marked `why=deadline`; `--summary` adds `deadline=… days_left=…`. One line per item: `id=… path=… next_review=… overdue=N`. With `--retrievability` (built 2026-12-17 for the `returning` extension), lists all `known`/`tested-out` nodes by FSRS-predicted recall (lowest first), due or not, as `id=… path=… recall=0.00 depth=…`, for retention checks. With `--summary`, prints only counts per subject (`subject=… due=N overdue_core=N`) for session routing (§7.7). |
 | `record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-back] [--skill NAME] [--date YYYY-MM-DD]` | Appends the review to `reviews.jsonl` (§21.4), then applies the rating with FSRS; updates `fsrs`, `last_reviewed`, `next_review`, `confidence` (stated or inferred, §2); sets `needs_review: true` on rating 1 for `known`/`tested-out` nodes, clears it on a pass (rating ≥ 2). Maintains `pass_streak_start` (set on the first pass of a run, reset on rating 1) and `explain_back_passed` (set when `--explain-back` is given with rating ≥ 3). Prints `known_eligible=true/false` per §5.4. Never changes `status`. |
-| `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `set-subject-status`, `attempt`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
+| `cairn.py <command>` | Every state change a skill makes, each validated (§21.5): `init`, `migrate`, `rebuild`, `backup`, `record-review`, `set-status`, `add-mistake`, `fix-mistake`, `save-explanation`, `write-session-log`, `update-profile`, `set-subject-status`, `extensions`, `attempt`, `record-result`, `record-exam`, `roadmap-change`, `create-project`, `update-project`, `finish-project`. Long text comes on stdin, verbatim. |
 | `render_roadmap.py <subject> [--check]` | Rewrites node checkboxes and trailing status markers in `roadmap.md` from concept frontmatter; reports node ids with no concept note. `--check` writes nothing and exits non-zero if any marker is out of date (used by `validate.py`). Leaves all other roadmap text untouched. |
 | `dashboard.py [--open] [--date YYYY-MM-DD]` | Writes `vault/dashboard.html` (self-contained, offline) from all active subjects and prints its `file://` URL; `--open` opens it in the browser. Run at every wrap-up and open-ended start. Spec: `docs/superpowers/specs/2026-12-01-dashboard-design.md`. |
 | `validate.py [subject]` | Checks frontmatter schemas and allowed values, unique ids, every roadmap node has a concept note and vice versa, roadmap markers are current (`render_roadmap.py --check`), wikilinks resolve, script-owned fields (`fsrs`, dates incl. `pass_streak_start`, `explain_back_passed`) are well-formed, no unfilled `{{…}}` template placeholders, review fields match `reviews.jsonl` (a hand edit is an error; `cairn.py rebuild` repairs it). |
@@ -749,7 +749,15 @@ deadline:
   review_days: 7               # the last days before a profile deadline: no new material, everything reviewed once
 dashboard:
   editor: vscode               # vscode | obsidian
-# extensions add e.g. returning.gap_days, certification.mock_margin, interview.coding_minutes
+returning:                     # returning extension
+  gap_days: 28
+  medium_gap_days: 90
+  long_gap_days: 180
+  short_check_items: [10, 15]
+  medium_check_items: [20, 30]
+  reentry_review_share: 0.5
+  reentry_max_days: 14
+# other extensions add e.g. certification.mock_margin, interview.coding_minutes
 ```
 
 ## 10. Coding workflow
@@ -853,7 +861,7 @@ Build in phases. Use each phase for real on one subject for about two weeks befo
 - Built 2026-12-16 (tested on `make_demo.py` data, owner's call): `cairn.py attempt` (§10), deadline review period and pace (§6), `cairn.py set-subject-status` with archived subjects at double intervals in `due.py` and `review all`, pausing/archiving in `/checkpoint`, archive offered after a passed final. Editor links were already built with the dashboard; `review all` already interleaved subjects. Archived subjects stay in `vault/subjects/` (no `_archive/` move), so code links and scripts keep one location.
 
 **Phase 6 — Extensions** (one at a time, each with its own evals)
-- Extension loading mechanism (§7.6) and `config.yaml` namespaces.
+- Extension loading mechanism (§7.6) and `config.yaml` namespaces. Built 2026-12-17 (`cairn.py extensions`), with `returning` as the first extension (`extensions/returning/`: return flow and re-entry for `/learn` and `/review`, `retention` mode for `/exam`; planned breaks via `set-subject-status <s> paused --until`). Tested on `make_demo.py` data. `certification` and `interview-prep` wait for a real goal.
 - `returning`, `certification`, `interview-prep`, in whatever order real needs dictate. An extension needed for the learner's first subject (e.g. an upcoming certification or job hunt) can be built right after Phase 3.
 
 ## 15. Testing

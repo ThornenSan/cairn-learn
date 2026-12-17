@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fsrs import Card
 
-from cairn_common import FrontmatterError, read_note, data_home, subjects_dir
+from cairn_common import CODE_ROOT, FrontmatterError, read_note, data_home, subjects_dir
 from record_review import LOG_NAME, rebuild
 from render_roadmap import NODE_RE, sync_markers
 
@@ -42,7 +42,7 @@ CHECKBOX_LINE_RE = re.compile(r"^\s*- \[[ xX]\] ")
 PROOF_LINE_RE = re.compile(r"^Proof: (quiz|teach-back|project) · Result: "
                            r"(—|passed \d{4}-\d{2}-\d{2}(?: \(\d{1,3}%\))?)$")
 EXAM_LINE_RE = re.compile(r"^Exam: (—|passed \d{4}-\d{2}-\d{2} \(\d{1,3}%\))$")
-EXAM_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<type>stage|final)(?:-(?P<stage>\d+))?(?:-\d+)?\.md$")
+EXAM_NAME_RE = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})-(?P<type>stage|final|retention)(?:-(?P<stage>\d+))?(?:-\d+)?\.md$")
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
@@ -99,6 +99,13 @@ def check_profile(subject: Path, rep: Report) -> None:
         rep.err(path, "last_session must be a YYYY-MM-DD date")
     if not isinstance(fm.get("extensions"), list):
         rep.err(path, "extensions must be a list")
+    else:
+        for name in fm["extensions"]:
+            if not (CODE_ROOT / "extensions" / str(name)).is_dir():
+                rep.err(path, f"unknown extension '{name}' (no extensions/{name}/)")
+    for key in ("paused_until", "reentry_until"):  # returning extension
+        if key in fm and not is_date(fm[key]):
+            rep.err(path, f"{key} must be a YYYY-MM-DD date")
     # project settings (§7.8) are optional until a profile opts in
     if "projects" in fm and fm["projects"] not in PROJECT_FREQ:
         rep.err(path, f"projects must be one of {sorted(PROJECT_FREQ)}")
@@ -306,7 +313,8 @@ def check_exam(path: Path, subject: Path, rep: Report) -> None:
     """Exam report (§5.7), written by cairn.py record-exam."""
     m = EXAM_NAME_RE.match(path.name)
     if not m:
-        rep.err(path, "exam report name must be YYYY-MM-DD-stage-<n>[-N].md or YYYY-MM-DD-final[-N].md")
+        rep.err(path, "exam report name must be YYYY-MM-DD-stage-<n>[-N].md, YYYY-MM-DD-final[-N].md "
+                      "or YYYY-MM-DD-retention[-N].md")
         return
     note = load(path, rep)
     if not note:

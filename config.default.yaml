@@ -16,5 +16,13 @@ exam:
   final_pass: 0.80             # a final exam passes at this score with no core concept incorrect
 deadline:
   review_days: 7                # the last days before a profile deadline: no new material, everything reviewed once
+returning:                     # returning extension (docs/extensions/returning.md)
+  gap_days: 28                 # days since last_session that start the return flow
+  medium_gap_days: 90
+  long_gap_days: 180
+  short_check_items: [10, 15]
+  medium_check_items: [20, 30]
+  reentry_review_share: 0.5
+  reentry_max_days: 14
 dashboard:
   editor: vscode               # vscode | obsidian: where "Open note" and exercise links on the dashboard open

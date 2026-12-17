@@ -178,10 +178,12 @@ def update_profile(subject: str, stopped_at: str | None = None, start_with: str 
                    note: str | None = None, current_level: str | None = None,
                    scaffold: Literal["guided", "standard", "open"] | None = None,
                    projects: Literal["milestone", "stage", "off"] | None = None,
-                   date: str | None = None) -> str:
-    """Set last_session, and any of: the handoff lines, Current level, scaffold, projects."""
+                   reentry_until: str | None = None, date: str | None = None) -> str:
+    """Set last_session, and any of: the handoff lines, Current level, scaffold, projects,
+    reentry_until (YYYY-MM-DD, or "none" to clear; returning extension)."""
+    until = reentry_until if reentry_until in (None, "none") else _day(reentry_until)
     return cairn.update_profile(subject, _day(date), stopped_at, start_with, note, current_level,
-                                scaffold, projects)
+                                scaffold, projects, until)
 
 
 # ---------- roadmap ----------
@@ -200,15 +202,23 @@ def attempt(subject: str, exercise: str) -> str:
 
 
 @tool
-def set_subject_status(subject: str, status: str) -> str:
-    """Set a subject active, paused (left out of reviews) or archived (reviewed at double intervals)."""
-    return cairn.set_subject_status(subject, status)
+def set_subject_status(subject: str, status: str, until: str | None = None) -> str:
+    """Set a subject active, paused (left out of reviews; until = planned end of a break) or
+    archived (reviewed at double intervals)."""
+    return cairn.set_subject_status(subject, status, _day(until) if until else None)
+
+
+@tool
+def extensions(subject: str, skill: str | None = None, date: str | None = None) -> str:
+    """Extensions active for the subject (profile or trigger) and, with skill, the hook file to
+    read and follow at the start of that skill."""
+    return "\n".join(cairn.extensions(subject, skill, _day(date))) or "no active extensions"
 
 
 @tool
 def record_exam(subject: str, type: str, score: int, report: str, stage: int | None = None,
                 core_incorrect: bool = False, date: str | None = None) -> str:
-    """Write an exam report (type stage or final; sections per templates/exam-report.md). A stage
+    """Write an exam report (type stage, final or retention; sections per templates/exam-report.md). A stage
     exam at or above the soft gate also writes the stage's permanent Exam: line; a final with
     core_incorrect never passes."""
     return cairn.record_exam(subject, type, score, report, _day(date), stage, core_incorrect)

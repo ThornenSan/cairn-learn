@@ -3,7 +3,7 @@
 
 Usage: cairn.py <command> [args]   (cairn.py <command> -h for details)
 
-Data folder: home, init, migrate, rebuild, backup, attempt, set-subject-status
+Data folder: home, init, migrate, rebuild, backup, attempt, set-subject-status, extensions
 Find:        concepts, projects   (read-only; print absolute paths)
 Concepts:    record-review, set-status, add-mistake, fix-mistake, save-explanation
 Sessions:    write-session-log, update-profile
@@ -225,15 +225,58 @@ def attempt(subject: str, exercise: str) -> str:
     return f"attempt: committed '{msg}' ({label})\n" + "\n".join(lines)
 
 
-def set_subject_status(subject: str, status: str) -> str:
-    """active, paused (left out of reviews) or archived (reviewed at double intervals)."""
+def set_subject_status(subject: str, status: str, until: dt.date | None = None) -> str:
+    """active, paused (left out of reviews; optionally until a date, for a planned break) or
+    archived (reviewed at double intervals). Leaving paused clears paused_until."""
     if status not in PROFILE_STATUS:
         raise CairnError(f"status must be one of {sorted(PROFILE_STATUS)}")
+    if until and status != "paused":
+        raise CairnError("--until goes with paused only")
     path = subject_dir(subject) / "_profile.md"
     fm, body = read_note(path)
     old, fm["status"] = fm.get("status"), status
+    fm.pop("paused_until", None)
+    if until:
+        fm["paused_until"] = until
     write_note(path, fm, body)
-    return f"{subject}: {old} -> {status}"
+    return f"{subject}: {old} -> {status}" + (f" until {until}" if until else "")
+
+
+# shortcut: triggers are code, one per trigger-based extension; move them into the extension's
+# folder if third-party extensions ever need their own.
+def _returning_trigger(fm: dict, day: dt.date) -> str | None:
+    """returning (docs/extensions/returning.md): a long gap, a paused subject, or re-entry."""
+    if fm.get("status") == "paused":
+        return "paused"
+    last = fm.get("last_session")
+    if isinstance(last, dt.date) and (day - last).days >= load_config()["returning"]["gap_days"]:
+        return f"gap-{(day - last).days}-days"
+    until = fm.get("reentry_until")
+    if isinstance(until, dt.date) and until >= day:
+        return "reentry"
+    return None
+
+
+TRIGGERS = {"returning": _returning_trigger}
+
+
+def extensions(subject: str, skill: str | None, day: dt.date) -> list[str]:
+    """Extensions active for a subject (listed in the profile, or triggered) and, with skill, the
+    hook file each has for it (§7.6). Only these hook files are read; nothing else in extensions/."""
+    fm = read_note(subject_dir(subject) / "_profile.md")[0]
+    found = [(name, "profile") for name in fm.get("extensions") or []]
+    found += [(name, why) for name, trigger in TRIGGERS.items()
+              if name not in dict(found) and (why := trigger(fm, day))]
+    out = []
+    for name, why in found:
+        folder = CODE_ROOT / "extensions" / name
+        if not folder.is_dir():
+            raise CairnError(f"unknown extension '{name}' (no {folder})")
+        hook = folder / f"{skill}.md" if skill else None
+        if skill and not hook.is_file():
+            continue
+        out.append(f"name={name} reason={why}" + (f" hook={hook}" if hook else ""))
+    return out
 
 
 def migrate(dest: Path) -> list[str]:
@@ -377,7 +420,7 @@ def write_session_log(subject: str, skill: str, agent: str, duration: int, text:
 def update_profile(subject: str, day: dt.date, stopped_at: str | None = None,
                    start_with: str | None = None, note: str | None = None,
                    current_level: str | None = None, scaffold: str | None = None,
-                   projects: str | None = None) -> str:
+                   projects: str | None = None, reentry_until: dt.date | str | None = None) -> str:
     if scaffold and scaffold not in SCAFFOLDS:
         raise CairnError(f"scaffold must be one of {sorted(SCAFFOLDS)}")
     if projects and projects not in PROJECT_FREQ:
@@ -388,6 +431,10 @@ def update_profile(subject: str, day: dt.date, stopped_at: str | None = None,
     for key, value in (("scaffold", scaffold), ("projects", projects)):
         if value:
             fm[key] = value
+    if reentry_until == "none":
+        fm.pop("reentry_until", None)
+    elif reentry_until is not None:
+        fm["reentry_until"] = reentry_until
     if current_level is not None:
         body = set_section(body, "Current level", current_level)
     handoff = {"Stopped at": stopped_at, "Start with": start_with, "Note": note}
@@ -519,18 +566,18 @@ def record_exam(subject: str, kind: str, score: int, text: str, day: dt.date,
     """An exam report in exams/ (§5.7). A stage exam at or above exam.stage_soft_gate also writes
     the stage's permanent 'Exam: passed …' line; below it, or after an earlier pass, only the report.
     A final passes at exam.final_pass unless a core concept was answered incorrectly."""
-    if kind not in ("stage", "final"):
-        raise CairnError("type must be stage or final")
+    if kind not in ("stage", "final", "retention"):
+        raise CairnError("type must be stage, final or retention (returning extension)")
     if not 0 <= score <= 100:
         raise CairnError("score must be 0-100")
     if (kind == "stage") != (stage is not None):
-        raise CairnError("a stage exam needs --stage; a final exam takes none")
+        raise CairnError("a stage exam needs --stage; other exams take none")
     missing = [h for h in EXAM_SECTIONS if get_section(text, h) is None]
     if missing:
         raise CairnError("the report needs these sections: " + ", ".join(f"'## {h}'" for h in missing))
     sdir = subject_dir(subject)
     cfg = load_config()["exam"]
-    passed = score >= round(100 * cfg["stage_soft_gate" if kind == "stage" else "final_pass"])
+    passed = score >= round(100 * cfg["final_pass" if kind == "final" else "stage_soft_gate"])
     if kind == "final" and core_incorrect:
         passed = False
     road = sdir / "roadmap.md"
@@ -685,6 +732,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("exercise", help="exercise folder name under code/<subject>/exercises/")
     p = cmd("set-subject-status", "active, paused or archived", date=False)
     p.add_argument("status", choices=sorted(PROFILE_STATUS))
+    p.add_argument("--until", type=parse_date, help="paused only: the planned end of the break")
+    p = cmd("extensions", "list active extensions, and with --skill the hook file to read for it")
+    p.add_argument("--skill", choices=sorted(SKILLS))
     p = cmd("rebuild", "recompute review fields from reviews.jsonl", date=False)
     p.add_argument("--check", action="store_true", help="report differences; write nothing")
 
@@ -722,12 +772,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--current-level", help="replaces the Current level section")
     p.add_argument("--scaffold", choices=sorted(SCAFFOLDS))
     p.add_argument("--projects", choices=sorted(PROJECT_FREQ))
+    p.add_argument("--reentry-until", type=lambda v: v if v == "none" else parse_date(v),
+                   help="YYYY-MM-DD, or none to clear (returning extension)")
 
     p = cmd("record-result", "write a passed milestone proof (permanent)")
     p.add_argument("milestone", help="e.g. 1.2")
     p.add_argument("--score", type=int, help="quiz percentage")
     p = cmd("record-exam", "write an exam report read from stdin (and a passed stage's Exam: line)")
-    p.add_argument("--type", required=True, choices=["stage", "final"])
+    p.add_argument("--type", required=True, choices=["stage", "final", "retention"])
     p.add_argument("--stage", type=int, help="stage number, for a stage exam")
     p.add_argument("--score", type=int, required=True, help="percentage")
     p.add_argument("--core-incorrect", action="store_true", help="final: a core concept was answered incorrectly")
@@ -772,7 +824,9 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "attempt":
             out = attempt(a.subject, a.exercise)
         elif a.cmd == "set-subject-status":
-            out = set_subject_status(a.subject, a.status)
+            out = set_subject_status(a.subject, a.status, a.until)
+        elif a.cmd == "extensions":
+            out = "\n".join(extensions(a.subject, a.skill, day)) or "no active extensions"
         elif a.cmd == "rebuild":
             changed = rebuild(subject_dir(a.subject), write=not a.check)
             verb = "differ from the log" if a.check else "rebuilt"
@@ -794,7 +848,7 @@ def main(argv: list[str] | None = None) -> int:
             out = f"wrote {write_session_log(a.subject, a.skill, a.agent, a.duration, stdin_text(), day)}"
         elif a.cmd == "update-profile":
             out = update_profile(a.subject, day, a.stopped_at, a.start_with, a.note,
-                                 a.current_level, a.scaffold, a.projects)
+                                 a.current_level, a.scaffold, a.projects, a.reentry_until)
         elif a.cmd == "record-result":
             out = record_result(a.subject, a.milestone, day, a.score)
         elif a.cmd == "record-exam":

@@ -303,7 +303,7 @@
   }
   function examsPanel(s) {
     if (!s.exams.length) return "";
-    const label = e => e.type === "stage" ? `Stage ${e.stage} exam` : e.type === "final" ? "Final exam" : esc(e.type);
+    const label = e => e.type === "stage" ? `Stage ${e.stage} exam` : e.type === "final" ? "Final exam" : e.type === "retention" ? "Retention check" : esc(e.type);
     return `<section class="panel" style="margin-top:16px"><h2>Exams</h2>
       ${s.exams.map(e => `<div class="ms-head"><b>${label(e)}</b><span>${esc(e.date)} · ${e.score}% · ${e.passed ? "passed" : "below the bar"}</span></div>`).join("")}</section>`;
   }

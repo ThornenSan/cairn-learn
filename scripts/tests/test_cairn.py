@@ -437,6 +437,41 @@ def test_set_subject_status(home):
     assert home.run("cairn.py", "set-subject-status", "rust", "done").returncode == 2
 
 
+def test_extensions_returning_trigger_and_hooks(home):
+    # profile last_session 2026-10-13; gap_days 28
+    assert ok(home, "extensions", "rust", "--date", "2026-11-09").strip() == "no active extensions"
+    out = ok(home, "extensions", "rust", "--skill", "learn", "--date", "2026-11-10")
+    assert out.startswith("name=returning reason=gap-28-days hook=") and out.strip().endswith("extensions/returning/learn.md")
+    assert ok(home, "extensions", "rust", "--skill", "project", "--date", "2026-11-10").strip() == "no active extensions"
+    ok(home, "set-subject-status", "rust", "paused", "--until", "2026-12-01")
+    assert read_note(home.subject / "_profile.md")[0]["paused_until"] == D.replace(month=12, day=1)
+    assert "reason=paused" in ok(home, "extensions", "rust", "--date", "2026-10-14")
+    ok(home, "set-subject-status", "rust", "active")
+    assert "paused_until" not in read_note(home.subject / "_profile.md")[0]
+    ok(home, "update-profile", "rust", "--reentry-until", "2026-10-27", "--date", "2026-10-13")
+    assert "reason=reentry" in ok(home, "extensions", "rust", "--date", "2026-10-20")
+    validate_ok(home)
+    ok(home, "update-profile", "rust", "--reentry-until", "none", "--date", "2026-10-13")
+    assert "reentry_until" not in read_note(home.subject / "_profile.md")[0]
+    r = home.run("cairn.py", "set-subject-status", "rust", "archived", "--until", "2026-12-01")
+    assert r.returncode == 1 and "paused only" in r.stderr
+
+
+def test_unknown_extension_is_refused_and_flagged(home):
+    p = home.subject / "_profile.md"
+    p.write_text(p.read_text().replace("extensions: []", "extensions: [nope]"))
+    r = home.run("cairn.py", "extensions", "rust")
+    assert r.returncode == 1 and "unknown extension 'nope'" in r.stderr
+    r = home.run("validate.py", "rust")
+    assert r.returncode == 1 and "unknown extension 'nope'" in r.stdout
+
+
+def test_retention_exam_report(home):
+    out = ok(home, "record-exam", "rust", "--type", "retention", "--score", "75", "--date", "2026-11-20", input=REPORT)
+    assert "2026-11-20-retention.md" in out and "Exam: —" in home.roadmap.read_text()
+    validate_ok(home)
+
+
 def test_failed_push_keeps_the_commit_and_warns(home, tmp_path):
     make_repo(home.root)
     git(home.root, "remote", "add", "origin", str(tmp_path / "missing.git"))

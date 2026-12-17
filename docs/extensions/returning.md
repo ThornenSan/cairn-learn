@@ -88,3 +88,10 @@ Failures set `needs_review`. Like every exam, a retention check never un-complet
 ## Build notes
 
 Depends on `due.py --retrievability` (core script). Build after the core's Phase 4, or earlier if real usage involves long gaps.
+
+**Built 2026-12-17** in `extensions/returning/` (`README.md`, `learn.md`, `review.md`, `exam.md`). As built:
+- The trigger lives in `cairn.py` (`_returning_trigger`) and reports a reason: `gap-<n>-days`, `paused`, or `reentry` (while `reentry_until` ≥ today), so the re-entry split keeps applying after the first session back.
+- Planned breaks: `set-subject-status <s> paused --until <date>` writes `paused_until`; resuming clears it. `/today` treats a paused subject whose `paused_until` has passed as triggered. Light upkeep for paused subjects (low-frequency reviews) is not built.
+- `reentry_until` is set and cleared with `update-profile --reentry-until <date|none>`; re-entry ends early once the due count is under `review.cap_per_session`.
+- The retention report is `exams/YYYY-MM-DD-retention.md` via `record-exam --type retention` (`passed` uses the stage soft gate, but the skill frames results as held up / faded, never pass or fail). It never writes an `Exam:` line.
+- Step 4 (freshness) is limited to fast-changing subjects and the next node's official source; the certification exam-guide check comes with that extension.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List due concepts, most urgent first (§9).
 
-Usage: due.py (--subject S | --all) [--limit N] [--summary] [--date YYYY-MM-DD]
+Usage: due.py (--subject S | --all) [--limit N] [--summary | --retrievability] [--date YYYY-MM-DD]
 
 A concept is due when next_review <= today. Priority = (days overdue + 1) x depth weight
 (core 3, working 2, optional 1); ties go to the older next_review, then the id.
@@ -14,6 +14,9 @@ Default output, one line per item, capped at --limit (default review.cap_per_ses
   id=<id> path=<path from repo root> next_review=<date> overdue=<days>[ why=deadline]
 --summary prints one line per subject instead:
   subject=<s> due=<n> overdue_core=<n>[ deadline=<date> days_left=<n>]
+--retrievability lists known and tested-out concepts by FSRS-predicted recall instead, lowest
+first, whether due or not (for retention checks):
+  id=<id> path=<path> recall=<0.00-1.00> depth=<depth>
 --all covers active and archived subjects; --subject lists the named subject whatever its status.
 """
 from __future__ import annotations
@@ -81,13 +84,32 @@ def due_items(subject_dir: Path, day: dt.date) -> list[dict]:
     return items
 
 
+def recall_items(subject_dir: Path, day: dt.date) -> list[dict]:
+    """Known and tested-out concepts with their FSRS-predicted recall on day."""
+    from fsrs import Card
+    from record_review import SCHEDULER, review_moment
+    items = []
+    for path in sorted((subject_dir / "concepts").glob("*.md")):
+        try:
+            fm, _ = read_note(path)
+        except FrontmatterError:
+            continue
+        if fm.get("status") in ("known", "tested-out") and fm.get("fsrs"):
+            recall = SCHEDULER.get_card_retrievability(Card.from_dict(fm["fsrs"]), review_moment(day))
+            items.append({"id": fm.get("id", path.stem), "path": path, "recall": recall, "depth": fm.get("depth")})
+    return items
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     which = ap.add_mutually_exclusive_group(required=True)
     which.add_argument("--subject", help="one subject, whatever its status")
     which.add_argument("--all", action="store_true", help="all active subjects")
     ap.add_argument("--limit", type=int, help="max items (default: review.cap_per_session)")
-    ap.add_argument("--summary", action="store_true", help="counts per subject only")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--summary", action="store_true", help="counts per subject only")
+    mode.add_argument("--retrievability", action="store_true",
+                      help="known/tested-out concepts by predicted recall, lowest first")
     ap.add_argument("--date", type=parse_date, help="treat this as today (default: today)")
     args = ap.parse_args()
 
@@ -104,6 +126,13 @@ def main() -> None:
         subjects = [d for d in sorted(subjects_dir().iterdir())
                     if d.is_dir() and d.name[0] not in "_." and subject_status(d) in ("active", "archived")]
 
+    limit = args.limit if args.limit is not None else load_config()["review"]["cap_per_session"]
+    if args.retrievability:
+        ranked = sorted((i for d in subjects for i in recall_items(d, day)), key=lambda i: (i["recall"], i["id"]))
+        for i in ranked[:limit]:
+            print(f"id={i['id']} path={i['path'].relative_to(root)} recall={i['recall']:.2f} depth={i['depth']}")
+        return
+
     per_subject = {d.name: due_items(d, day) for d in subjects}
 
     if args.summary:
@@ -114,7 +143,6 @@ def main() -> None:
             print(f"subject={name} due={len(items)} overdue_core={overdue_core}{extra}")
         return
 
-    limit = args.limit if args.limit is not None else load_config()["review"]["cap_per_session"]
     items = [i for items in per_subject.values() for i in items]
     items.sort(key=lambda i: (-i["priority"], i["next_review"], i["id"]))
     for i in items[:limit]:

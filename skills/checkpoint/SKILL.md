@@ -97,7 +97,7 @@ When the learner says their goal changed (new target, depth, deadline, or goal t
 ## Subject status
 
 When the learner wants to pause, archive or resume a subject ("pause rust", "I'm done with econ", "back to rust"):
-- **Paused:** left out of reviews and of `today` until resumed. Say due reviews will pile up and come back as a backlog.
+- **Paused:** left out of reviews and of `today` until resumed. For a planned break ("I'm taking a break until March"), add `--until <date>`; when the learner comes back, the next session starts with a welcome-back check (the `returning` extension) instead of a backlog.
 - **Archived:** for a finished subject. It stays in `review all` at double intervals, so it stays fresh cheaply; no new material.
 - **Active:** back to normal; suggest `review` first if it was paused for a while.
 

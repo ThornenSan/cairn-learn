@@ -101,3 +101,15 @@ def test_deadline_period_lists_what_would_come_after_the_date_once(vault):
     assert [(i["id"], i.get("why")) for i in due(vault, "--subject", "rust")] == [("rust-ownership", "deadline")]
     r = vault.run("due.py", "--subject", "rust", "--summary", "--date", "2026-10-20")
     assert "deadline=2026-10-25 days_left=5" in r.stdout
+
+
+def test_retrievability_lists_known_by_recall_lowest_first(vault, monkeypatch):
+    import cairn
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
+    for cid, rating in (("rust-variables", 4), ("rust-ownership", 2)):
+        cairn.record_review("rust", cid, rating, dt.date(2026, 10, 1), 3)
+    p = vault.concept("rust-ownership")
+    p.write_text(p.read_text().replace("status: learning", "status: known"))
+    rows = due(vault, "--subject", "rust", "--retrievability")
+    assert [r["id"] for r in rows] == ["rust-ownership", "rust-variables"]  # the harder one fades faster
+    assert 0 < float(rows[0]["recall"]) < float(rows[1]["recall"]) <= 1

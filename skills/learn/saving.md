@@ -4,6 +4,8 @@
 
 **Folders.** Run `home` once at the start. It prints `data=`, the learner's files (every `vault/…` and `code/…` path in the skills), and `system=`, Cairn itself (`skills/…`, `templates/…`, `config.default.yaml`, `docs/…`). Lookups (`due`, `concepts`, `projects`) print full paths.
 
+**Extensions.** Right after `home`, run `extensions <s> --skill <this skill>`. For each line it prints, read the `hook=` file and follow it: a hook's instructions replace the core steps it names, and everything else in the skill stays as written. Read nothing else in `extensions/`. No lines means no extension applies. Skip this for a subject that doesn't exist yet (`assess`).
+
 **Save state only through these commands.** Never hand-edit concept frontmatter, "My explanation", "My mistakes", session logs, the profile's frontmatter, Current level or handoff, milestone results, or a project record's frontmatter, Checklist, Log, Defence or Result. If a command refuses, its message says why: fix the input; don't edit around it. Long text is passed verbatim (with the CLI, on stdin):
 
 ```sh
@@ -26,7 +28,7 @@ EOF
 | an approved roadmap change | `roadmap-change <s> --note "<changelog line>"`, the whole new `roadmap.md` on stdin: shows the diff; add `--apply` once the learner approves. Bumps the version, copies node depth/stage/milestone into the notes, deletes a removed untaught node's note; refuses dropped results, removed taught nodes, and nodes without a note (write new notes from `templates/concept.md` first) |
 | projects | `create-project`, `update-project`, `finish-project` (see the `project` skill) |
 | a code exercise attempt | `attempt <s> <exercise-id>`: commits `code/<s>/exercises/<id>/` as `attempt: <id> #<n>` and prints the diff since the previous attempt; only when the data folder is a git repo |
-| a subject's status | `set-subject-status <s> active\|paused\|archived` (paused: left out of reviews; archived: reviewed at double intervals) |
+| a subject's status | `set-subject-status <s> active\|paused\|archived [--until YYYY-MM-DD]` (paused: left out of reviews, `--until` for a planned break; archived: reviewed at double intervals) |
 
 | To find | Command |
 |---|---|
