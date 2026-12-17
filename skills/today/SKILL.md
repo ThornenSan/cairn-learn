@@ -18,4 +18,4 @@ Find the folders and run tools per `skills/learn/saving.md`. Write nothing. Answ
    - a project is active, or one is due per the profile's `projects:` (a milestone or stage fully taught without a done project) → `project`
    - otherwise → `learn` the next node
 3. With several subjects: the learner's preference, else the nearest deadline, then the most overdue core items, then the most recently studied.
-4. Run `dashboard` and end with `📊 Your dashboard: <the file:// URL it printed>`. Run the skill the learner picks.
+4. Run `dashboard` and end with the 📊 dashboard line (`skills/learn/style.md`, in the learner's language) and the `file://` URL it printed. Run the skill the learner picks.

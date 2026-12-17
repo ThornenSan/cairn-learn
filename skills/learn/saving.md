@@ -21,7 +21,7 @@ EOF
 | a wrong answer | `add-mistake <s> <id> --wrong "<their words>" --fix "<the correction>" [--confidence N]` (keeps the 5 most useful) |
 | a listed mistake answered right on a later day | `fix-mistake <s> <id> "<words from that line>"` |
 | explain-back words | `save-explanation <s> <id>`, the words on stdin, with filler removed but never rephrased |
-| the session log | `write-session-log <s> --skill <skill> --agent <your name> --duration <min>`, the sections of `templates/session-log.md` (from `## Summary`) on stdin |
+| the session log | `write-session-log <s> --skill <skill> --agent <your agent product, e.g. claude-code or codex, not the model> --duration <min>`, the sections of `templates/session-log.md` (from `## Summary`) on stdin |
 | the profile | `update-profile <s> [--stopped-at "…"] [--start-with "…"] [--note "…"] [--current-level "Solid: …⏎Shaky: …"] [--scaffold …] [--projects …]`; always sets `last_session` |
 | a passed milestone proof | `record-result <s> <n.m> [--score NN]` (permanent) |
 | an exam report | `record-exam <s> --type stage --stage <n> --score NN` or `--type final [--core-incorrect]`, the report sections on stdin (`templates/exam-report.md`); writes a passed stage's `Exam:` line (permanent) |

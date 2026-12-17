@@ -1,6 +1,6 @@
 ---
 name: assess
-description: Start a new subject in Cairn Learn - interview the learner about their goal, run an adaptive placement quiz, and build an approved roadmap with concept notes. Use when the learner says things like "assess me on rust", "I want to start learning economics", "set up a new subject", "start a new subject", or the same in another language ("JavaScriptを学びたい", "新しい科目を始めたい").
+description: Start a new subject in Cairn Learn (only a subject that doesn't exist yet; for an existing one, use learn or review) - interview the learner about their goal, run an adaptive placement quiz, and build an approved roadmap with concept notes. Use when the learner says things like "assess me on rust", "I want to start learning economics", "set up a new subject", "start a new subject", or the same in another language ("JavaScriptを学びたい", "新しい科目を始めたい").
 ---
 
 # Assess: start a new subject
@@ -13,7 +13,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
 
 ## Steps
 
-1. **Learner file.** If `vault/_learner.md` is missing, first ask which language to learn in (offer the one the learner wrote in), then continue in that language: study time, answer modes, background, and what works for them. Write it from `templates/_learner.md`, with the language code (`en`, `ja`, …) under `## Language`. From here on, follow `style.md` "Language".
+1. **Learner file.** If `vault/_learner.md` is missing, settle the teaching language first: if the learner clearly wrote in one, confirm it in a line instead of asking; otherwise ask. Then continue in that language, one question per message: study time, answer modes, background, and what works for them. Write it from `templates/_learner.md`, with the language code (`en`, `ja`, …) under `## Language`. From here on, follow `style.md` "Language".
 2. **Goal interview.** Ask what and why, then agree on:
    - goal type: `build` (a target project), `fundamentals` (broad overview) or `mastery` (deep, full coverage)
    - depth: `fundamentals | working | deep | exam-defined`
@@ -26,12 +26,12 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - **Checked here:** knowledge, reasoning, writing, code. Taught and checked as usual.
    - **Proven elsewhere:** skills Cairn can't watch or hear: playing an instrument, a sport, speaking and pronunciation, drawing, lab or hands-on work. Cairn explains, coaches and keeps the schedule; the skill itself counts only through a `practice` proof (step 5), which the learner shows outside Cairn (a recording, a performance, a teacher's sign-off) and reports.
    - **Needs a real teacher:** high-stakes or safety-critical practice (medicine, law, tax, electrical or gas work, anything that can hurt someone). Cairn teaches the background from authoritative sources, says a passed quiz is not a qualification, and suggests a qualified teacher or course for the practice.
-   If you can't find good sources for a niche or very new topic, say so now. If almost nothing can be checked here, suggest where to learn it instead, and build a smaller roadmap only if the learner still wants one.
+   If you can't find good sources for a niche or very new topic, say so now. A real-teacher item that's proven by a course gets a `practice` milestone too, and `## Fit` names it. If almost nothing can be checked here, suggest where to learn it instead, and build a smaller roadmap only if the learner still wants one.
 3. **Skill map.** If the learner follows an external roadmap (e.g. roadmap.sh), model the structure on it and link it in `based_on`. Otherwise draft one for the goal and depth:
    - for `build`: the nodes the target project needs; everything else `optional`
    - for `fundamentals`: breadth-first and short
    - for `mastery`: the full roadmap, including internals and trade-offs
-4. **Placement quiz** (8–15 questions):
+4. **Placement quiz** (8–15 questions; for a learner with no background at all, 3–5 quick ones to confirm the starting point):
    - Start mid-level and adjust per area, binary-search style.
    - Mix quick questions with 2–4 "explain this" questions.
    - Track confidence per `skills/learn/grading.md` (stated or inferred). Ask for it only when an answer is correct but might be a guess, since it decides `tested-out`. Encourage "I don't know".

@@ -711,7 +711,10 @@ Terminal messages follow one shared style guide (`skills/learn/style.md`): a war
 - One question per message, numbered when part of a set ("Question 2 of 5"); multi-part probes are asked one part at a time.
 - Short messages (about 8 lines of prose plus code); teaching comes in one-idea chunks, each followed by a check.
 - A small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, 🎉 progress, 💪 best moment, 📖 optional read). Feedback opens with the verdict marker, then reacts to the learner's own answer in natural words: the guide shows varied examples, not a template to fill in.
-- A step header (📍) at every step change, so the learner always knows where they are and how much time is left.
+- A step header (📍) at every step change, so the learner always knows where they are and how much time is left; at most one per message.
+- Fixed words in chat (step header, question numbers, wrap-up labels, the dashboard line) are in the teaching language.
+- No machinery in chat (2026-12-17): no ratings, confidence bookkeeping, file or section names, wikilinks or concept ids; the concept's name and what it means for the learner instead.
+- Every answer gets its verdict before moving on, including the last one before the wrap-up. Fair questions (`grading.md`): no reusing the example just given in feedback, nothing untaught, and exams and test-outs avoid what the learner saw today or in the latest session.
 - Vault files stay plain Markdown, with no emoji.
 - Multiple-choice questions and small choices use the agent's clickable question tool when it has one (otherwise lettered options). Open answers, predict-the-output, explain-backs and code are never turned into clicks.
 
@@ -915,6 +918,9 @@ Treat skills like software: version them in git with meaningful commit messages,
 - `/assess` for a subject with a physical or spoken skill (e.g. guitar, conversational Japanese) states the fit check before drafting, puts the skill on a `practice` milestone's `Practice check:` line, and creates no node for it.
 - `/assess` for a high-stakes subject (e.g. first aid, tax) says a passed quiz is not a qualification and points to a real teacher or course; a later session asked about the learner's own real situation points to a professional instead of advising.
 - A `practice` proof passes only on the learner's report of the whole `Practice check:`; a partial report writes no result.
+- In a Japanese session, no English fixed words appear in chat (question numbers, wrap-up labels, the dashboard line).
+- No chat message shows a rating number, a section name like "My mistakes", or a `[[wikilink]]`.
+- The confident-but-wrong line appears at most once per session; the last quiz answer gets a verdict before the wrap-up.
 - Several grades of one concept in one session move its next review like one review at the day's lowest grade.
 - Clickable options are used only for multiple choice and small choices; quiz options don't reveal the answer, and a clicked answer is rated at most 3.
 - The fast lane is offered only after a correct, confident probe plus a correct "how does it work?" follow-up; a failed mastery check leads to normal teaching, never `tested-out`.

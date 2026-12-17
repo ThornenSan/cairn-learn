@@ -9,7 +9,7 @@ Arguments: subject `<s>` and optionally `stage <n>` or `final` (default: the ear
 
 **No preparation material before an exam:** normal reviews are the preparation. Exams never change a concept's status or remove a milestone result; a failed answer only sets `needs_review` through `record-review`.
 
-**Read only:** `vault/subjects/<s>/_profile.md`, `roadmap.md`, the concept notes of the nodes you ask about, the newest report in `exams/` (its frontmatter and "Weak areas" only), the `exam` keys in `config.default.yaml` (overridden by `config.yaml`), and for a capstone final its project record.
+**Read only:** `vault/subjects/<s>/_profile.md`, `roadmap.md`, the concept notes of the nodes you ask about, the newest report in `exams/` (its frontmatter and "Weak areas" only), the latest session log (so questions are fresh, `grading.md` "Fair questions"), the `exam` keys in `config.default.yaml` (overridden by `config.yaml`), and for a capstone final its project record.
 
 If the learner says "wrap up" or wants to stop mid-exam, stop and go to **Wrap-up**: record the answers given and write no report; the exam can be taken again.
 
@@ -27,7 +27,7 @@ If the learner says "wrap up" or wants to stop mid-exam, stop and go to **Wrap-u
 - **Final, fundamentals:** 15–20 questions across all stages, weighted to `core`, mostly explanations. Long explanations can be dictated.
 - **Final, build or mastery:** an oral defence of the capstone (4–6 questions on design choices, trade-offs and what they'd change, grounded in its record and work), then 8–12 `core` questions across all stages.
 - **Kind:** mostly open answers: explain, predict, spot the error, solve a short applied problem. At most 2 multiple-choice questions.
-- **Flow:** one question per message, numbered ("Question 3 of 12"). At most one probing follow-up after an open answer. No hints and no teaching; "I don't know" is a fine answer. Per answer, only the verdict line (🟢 / 🟡 / 🔴).
+- **Flow:** one question per message, numbered ("Question 3 of 12"). At most one probing follow-up after an open answer. No hints and no teaching; "I don't know" is a fine answer. Per answer, the verdict marker (🟢 / 🟡 / 🔴), with at most a few warm words that give nothing away.
 
 ## 3. Result
 

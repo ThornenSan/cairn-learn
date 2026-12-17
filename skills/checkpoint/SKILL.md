@@ -9,7 +9,7 @@ Arguments: subject `<s>` and an optional milestone (default: the earliest milest
 
 **Modes:** a milestone proof (its `Proof:` line says `quiz`, `teach-back`, `project` or `practice`; steps 1–3), a test-out (step 1), **Roadmap proposals**, **Goal change** and **Subject status** (below). When the learner asks only for a roadmap, goal or status change, skip steps 1–3. To skip a single node, use `learn`'s fast lane, not a roadmap change.
 
-**Read only:** `vault/subjects/<s>/_profile.md`, `roadmap.md`, the concept notes of the milestone's nodes, for a `project` proof that milestone's project record, and for a roadmap or goal change the notes of the nodes it touches and `templates/concept.md`.
+**Read only:** `vault/subjects/<s>/_profile.md`, `roadmap.md`, the latest session log (so questions are fresh, `grading.md` "Fair questions"), the concept notes of the milestone's nodes, for a `project` proof that milestone's project record, and for a roadmap or goal change the notes of the nodes it touches and `templates/concept.md`.
 
 If the learner says "wrap up" or wants to stop mid-quiz, stop and go to **Wrap-up**: record the answers given, but the proof counts as not passed.
 
@@ -47,7 +47,7 @@ Then offer a choice: **learn first** (suggest `learn` and stop, writing nothing)
 - **Kind:** mostly open answers: explain, predict, spot the error, or solve a short applied problem (short code for coding subjects). At most 2 multiple-choice questions.
 - **Targets:** include each node's open "My mistakes".
 - **Flow:** one question per message, numbered. One probing follow-up after each open answer. No hints and no teaching during the quiz; "I don't know" is a fine answer.
-- **Per-answer feedback:** only the verdict line (🟢 / 🟡 / 🔴). Save the explanations for the end.
+- **Per-answer feedback:** the verdict marker (🟢 / 🟡 / 🔴), with at most a few warm words that give nothing away ("🟢 Nice.", "🔴 Not this one, on we go."). Save the explanations for the end.
 
 ## 2b. Teach-back (`Proof: teach-back`)
 
@@ -73,7 +73,7 @@ After the result, make any **Roadmap proposals** the evidence supports, then go 
 Save with `cairn.py` (`saving.md`). After only a roadmap or goal change, do steps 4–7.
 
 1. `record-review <s> <id> --rating <1-4> [--confidence <n>] [--explain-back] --skill checkpoint` for each graded answer, once for each node it covers (so the integration question counts for every node it combines). For a teach-back, record one review per node from its grade (correct 3, partial 2, incorrect 1), with `--explain-back` for each `core` node.
-   For a test-out, `set-status <s> <id> tested-out` on each node it earned.
+   For a test-out, `set-status <s> <id> tested-out` on each node it earned. Record reviews only for nodes that are taught or tested-out: an answer about a node still `new` is in the session log, not the schedule.
 2. **If passed:** `record-result <s> <n.m> --score <NN>` (a teach-back, project or practice proof: no `--score`). Results are permanent.
    **If not passed:** write no result, and suggest retrying after the weak nodes pass their next reviews.
 3. `add-mistake` / `fix-mistake` in the affected notes, as in `learn`'s wrap-up.

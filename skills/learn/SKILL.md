@@ -1,6 +1,6 @@
 ---
 name: learn
-description: Run a Cairn Learn study session for a subject - warm-up reviews, one new concept, practice, explain-back, mixed quiz, then a wrap-up that saves all progress. Use when the learner says things like "learn rust", "start a learn session for rust, 20 minutes", "let's study rust", or "continue with economics".
+description: Run a Cairn Learn study session for an existing subject - warm-up reviews, one new concept, practice, explain-back, mixed quiz, then a wrap-up that saves all progress. Use when the learner says things like "learn rust", "start a learn session for rust, 20 minutes", "let's study rust", or "continue with economics".
 ---
 
 # Learn: main study session
@@ -29,7 +29,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
    - **Which node:** resume a half-done node named in the handoff. Otherwise take the first node in roadmap order with `status: new`, moving into the next milestone once the current one is all taught. Skip `optional` nodes unless goal depth is `deep` or the learner opts in. Earlier concepts don't need to be `known` first: they keep coming back in warm-ups.
    - **Guard: don't build on cracks.** `cairn.py concepts <s> --last-failed` lists taught concepts whose latest review failed.
      If one is in the new node's milestone or the milestone before it, re-teach that concept briefly first (target its "My mistakes"), re-check it, then continue with the new node if time allows.
-   - **Probe:** open with a question about what the learner already thinks.
+   - **Probe:** open with a question about what the learner already thinks. It's not graded: a guess before teaching gets no review and no mistake line.
    - **Fast lane:** if the probe and a "how does it work?" follow-up are both correct and confident (≥ 3), offer a mastery check (`grading.md`) as a choice: "Looks like you know this. Prove it and skip ahead?" On a pass, mark the node `tested-out` and take the next node in the same session, offering the fast lane again. On a fail, teach this node normally, aimed at the gaps.
    - **Past mistakes:** if the note has "My mistakes", target those.
    - **Teach** at their level. Beginners get worked examples, then partial ones; advanced learners go straight to problems. Use the analogies from `_learner.md`.
@@ -52,7 +52,7 @@ If the learner says "wrap up" or wants to stop at any point, go straight to **Wr
 5. **Explain-back** (~10%): skip this for nodes that passed a fast-lane mastery check, since it included one. Otherwise the learner explains the concept in their own words. Grade it against the `(core)` key ideas, per `grading.md`.
    - Save their words with `save-explanation`.
    - Record it with `--explain-back`.
-6. **Mixed quiz** (~5–10%): the new concept interleaved with older related ones.
+6. **Mixed quiz** (~5–10%): the new concept interleaved with older related ones. Give the last answer its verdict before the wrap-up.
 
 ## Wrap-up (mandatory)
 
