@@ -12,6 +12,10 @@
 
 ## セッションの雰囲気
 
+2 分のデモ動画: Claude Code での短い学習セッションと、そのあとのダッシュボード。BGM のみでナレーションはありません。
+
+https://github.com/user-attachments/assets/63d93645-57d4-43f4-8748-932f47b44e07
+
 > **コーチ:** 火曜日の復習から。`const prices = [3, 5]; prices.push(8);` これはエラーになる？
 >
 > **あなた:** なる。prices は const だから変えられない
