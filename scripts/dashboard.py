@@ -97,7 +97,9 @@ def concept_details(fm: dict, body: str) -> dict:
     """What the roadmap page's detail panel shows: schedule, key ideas, the learner's words, sources."""
     bullets = lambda name: [l[2:].strip() for l in section(body, name) if l.startswith("- ")]
     conf = fm.get("confidence")
-    return {"last_reviewed": _iso(fm.get("last_reviewed")), "next_review": _iso(fm.get("next_review")),
+    title = fm.get("title")
+    return {"title": title.strip() if isinstance(title, str) and title.strip() else None,
+            "last_reviewed": _iso(fm.get("last_reviewed")), "next_review": _iso(fm.get("next_review")),
             "pass_streak_start": _iso(fm.get("pass_streak_start")),
             "explain_back_passed": _iso(fm.get("explain_back_passed")),
             "confidence": conf if isinstance(conf, int) and not isinstance(conf, bool) else None,
@@ -312,6 +314,16 @@ def subject_data(subject_dir: Path, day: dt.date, editor: str) -> dict:
             "forecast": [{"date": d.isoformat(), "count": c} for d, c in forecast.items()]}
 
 
+def learner_language() -> str:
+    """The code under '## Language' in vault/_learner.md (default en): the dashboard's first language."""
+    try:
+        body = (data_home() / "vault" / "_learner.md").read_text(encoding="utf-8")
+    except OSError:
+        return "en"
+    words = " ".join(section(body, "Language")).split()
+    return words[0].lower() if words else "en"
+
+
 def vault_data(day: dt.date, editor: str) -> dict:
     root = subjects_dir()
     every = sorted(d for d in root.iterdir() if d.is_dir() and d.name[0] not in "_.") \
@@ -320,7 +332,7 @@ def vault_data(day: dt.date, editor: str) -> dict:
     resting = [{"id": d.name, "status": st} for d in every if (st := subject_status(d)) in ("paused", "archived")]
     days = session_days(every)  # the habit is the learner's: paused subjects still count
     streak, longest = streaks(days, day)
-    return {"generated": day.isoformat(),
+    return {"generated": day.isoformat(), "language": learner_language(),
             "known_gap": load_config()["mastery"]["known_min_gap_days"],
             "review_days": load_config()["deadline"]["review_days"], "resting": resting,
             "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},

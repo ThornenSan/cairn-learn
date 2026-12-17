@@ -326,3 +326,32 @@ def test_deadline_and_resting_subjects(vault, monkeypatch):
     p.write_text(p.read_text().replace("status: active", "status: paused"))
     data = vault_data(D, "obsidian")
     assert data["subjects"] == [] and data["resting"] == [{"id": "rust", "status": "paused"}]
+
+
+def test_page_language_comes_from_the_learner_file(vault, monkeypatch):
+    monkeypatch.setenv("CAIRN_HOME", str(vault.root))
+    assert vault_data(D, "obsidian")["language"] == "en"  # no Language section
+    learner = vault.root / "vault" / "_learner.md"
+    learner.write_text("## Language\nja\n\n" + learner.read_text())
+    assert vault_data(D, "obsidian")["language"] == "ja"
+
+
+def test_concept_title_is_optional():
+    assert concept_details({"title": " クロージャ "}, "")["title"] == "クロージャ"
+    assert concept_details({}, "")["title"] is None and concept_details({"title": ""}, "")["title"] is None
+
+
+def test_every_language_has_the_same_labels():
+    import re
+    tpl = (Path(__file__).resolve().parents[2] / "templates" / "dashboard.html").read_text()
+
+    def keys(lang: str) -> list[str]:
+        start = tpl.index(f"\n    {lang}: {{")
+        block = tpl[start:tpl.index("\n    },", start)].split("{", 1)[1]
+        block = re.sub(r"`[^`]*`", "``", block)  # drop string values, keep quoted keys
+        block = re.sub(r'"[^"\n]*"(:?)', lambda m: m[0] if m[1] else '""', block)
+        return re.findall(r'(?:^|[{,])\s*"?([\w-]+)"?:', block, re.M)
+
+    en, ja = keys("en"), keys("ja")
+    assert len(en) > 150 and len(en) == len(set(en))
+    assert sorted(en) == sorted(ja)
