@@ -694,11 +694,11 @@ Design judgement goes into the rubric and the defence. An agent that can view pa
 
 ### 8.6 Response style
 
-Terminal messages follow one shared style guide (`skills/learn/style.md`): a friendly-coach tone that never softens verdicts, and these rules:
+Terminal messages follow one shared style guide (`skills/learn/style.md`): a warm, human coach's voice that never softens verdicts, and these rules:
 
-- One question per message, numbered ("Question 2 of 5"); multi-part probes are asked one part at a time.
+- One question per message, numbered when part of a set ("Question 2 of 5"); multi-part probes are asked one part at a time.
 - Short messages (about 8 lines of prose plus code); teaching comes in one-idea chunks, each followed by a check.
-- A fixed, small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, ⚠️ confident-but-wrong, 🎉 progress, 💪 best moment, 📖 optional read).
+- A small set of line markers (📍 position, 📝 question, 🟢🟡🔴 verdict, 💡 key idea, 🎉 progress, 💪 best moment, 📖 optional read). Feedback opens with the verdict marker, then reacts to the learner's own answer in natural words: the guide shows varied examples, not a template to fill in.
 - A step header (📍) at every step change, so the learner always knows where they are and how much time is left.
 - Vault files stay plain Markdown, with no emoji.
 - Multiple-choice questions and small choices use the agent's clickable question tool when it has one (otherwise lettered options). Open answers, predict-the-output, explain-backs and code are never turned into clicks.
@@ -714,6 +714,10 @@ Terminal messages follow one shared style guide (`skills/learn/style.md`): a fri
 - adapt when the learner seems frustrated or tired
 - end each session on a specific win and a hook for next time
 - when a new topic leaves the learner with no foothold after the probe, offer a short worked example or read first (expertise reversal)
+
+**Voice (2026-12-17).** The learner said fixed feedback templates felt robotic, so the guide gives the coach a personality: talk like a person and react to what this learner said; never open two feedback messages in a session the same way, and no stock praise; enjoy the subject (quirks, history, real-world sightings); light humour, never at the learner's expense or when they're stuck; call back to earlier sessions and mistakes from what the session already reads; match the learner's energy; celebrate in proportion; use the register a friendly tutor uses in the teaching language (Japanese: soft です・ます).
+
+**Outside skills.** In Claude Code, the plugin ships an output style, `Cairn coach` (`output-styles/coach.md`, `force-for-plugin: true`): wherever the plugin is enabled (the data folder, with the README's project-scope install), every reply uses the coach's voice, not only skill sessions. It keeps Claude Code's coding instructions and stays short; `style.md` remains the full guide. Other agents get the voice from `style.md` during skills only.
 
 None of this changes verdicts.
 
@@ -892,7 +896,8 @@ Treat skills like software: version them in git with meaningful commit messages,
 - `/review` records one rating per concept, from its first answer; a correct re-ask after feedback doesn't overwrite a failed first answer.
 - `/review` never introduces a `new` concept, and with nothing due it writes nothing.
 - Session routing never suggests a skill or extension that isn't built.
-- Messages ask one question at a time and use the feedback shape from §8.6; a friendly tone never upgrades a verdict.
+- Messages ask one question at a time; feedback opens with the verdict marker and reacts to the learner's own answer (§8.6); a friendly tone never upgrades a verdict.
+- Within one session, no two feedback messages open with the same phrase, and none uses stock praise ("Great job!", "Correct!").
 - A multi-part probe is asked one part per message.
 - A wrong answer never receives praise, however friendly the feedback.
 - Clickable options are used only for multiple choice and small choices; quiz options don't reveal the answer, and a clicked answer is rated at most 3.

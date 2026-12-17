@@ -34,7 +34,7 @@ Cairn Learn は、AI エージェント（Claude Code）が先生になって、
 
 ## 2. Cairn をインストールする
 
-Cairn は学習用フォルダ `~/CairnLearn` の中だけにインストールします。こうすると、ほかの作業で Claude Code を使うときには Cairn が読み込まれず、邪魔になりません。
+Cairn は学習用フォルダ `~/CairnLearn` の中だけにインストールします。こうすると、ほかの作業で Claude Code を使うときには Cairn が読み込まれず、邪魔になりません。このフォルダの中では、Claude があなたのコーチとして話します（出力スタイル「Cairn coach」）。
 
 ターミナルで次を 1 行ずつ実行します。
 

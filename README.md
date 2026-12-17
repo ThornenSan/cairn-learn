@@ -24,7 +24,7 @@ A personal, subject-agnostic learning system run by an AI coding agent over a fo
 
 Then turn on updates: run `/plugin`, open **Marketplaces**, pick `cairn-learn`, and turn on auto-update. Claude Code leaves it off for marketplaces outside the official ones, and without it you keep the version you installed and get no notice of new ones. With it on, Claude Code updates the plugin shortly after you start a session and says `Plugin updated: cairn · Run /reload-plugins to apply`. To update by hand instead: `claude plugin marketplace update cairn-learn`, then `claude plugin update cairn@cairn-learn` (run it in `~/CairnLearn` with `--scope project` if you installed it there).
 
-The plugin brings the skills (`/cairn:learn`, …) and the `cairn` MCP server, which saves your progress. Your data goes to `~/CairnLearn` (set `CAIRN_HOME` to use another folder).
+The plugin brings the skills (`/cairn:learn`, …), the `cairn` MCP server, which saves your progress, and the `Cairn coach` output style, so Claude talks to you as your coach wherever the plugin is on (another reason to install it only in `~/CairnLearn`). Your data goes to `~/CairnLearn` (set `CAIRN_HOME` to use another folder).
 
 Installed like this, Cairn works in every Claude Code session, and adds about 900 tokens to each one. If you also use Claude Code for other work, install it only in your data folder instead, and start Claude Code there to study:
 
