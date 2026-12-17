@@ -4,6 +4,11 @@ Versions are the Claude Code plugin's (`.claude-plugin/plugin.json`). Dates are 
 released. Cairn is early: file formats may still change, and `scripts/cairn.py rebuild` and
 `validate.py` repair or report what an update affects.
 
+## 0.10.4 (2026-12-17)
+
+- Package updates: fsrs 6.3.4, PyYAML 6.0.4, pytest 9.2.0. Review dates are unchanged: replaying
+  existing review histories gives the same schedule.
+
 ## 0.10.3 (2026-12-17)
 
 Security fixes before the public release:
