@@ -67,6 +67,8 @@ def due_items(subject_dir: Path, day: dt.date) -> list[dict]:
         except FrontmatterError as e:
             print(f"WARN {path}: {e} (skipped; run validate.py)", file=sys.stderr)
             continue
+        if fm.get("status") == "new":
+            continue  # untaught: a failed test-out may have graded it, but there's nothing to review yet
         nr, last = fm.get("next_review"), fm.get("last_reviewed")
         # Empty or null next_review means never reviewed: not due.
         if not isinstance(nr, dt.date):

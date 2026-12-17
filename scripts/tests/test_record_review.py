@@ -135,3 +135,38 @@ def test_same_date_fields_are_written_without_yaml_aliases(vault):
     assert "&id" not in text and "*id" not in text
     for key in ("last_reviewed", "pass_streak_start", "explain_back_passed"):
         assert f"\n{key}: 2026-10-13\n" in text
+
+
+# --- one scheduling step per day (several grades of one concept in one session) ---
+
+def test_same_day_passes_do_not_stack(vault):
+    """Seven passes in one session schedule like one pass, not like seven days of reviews."""
+    for _ in range(7):
+        review(vault, "rust-ownership", 4)
+    review(vault, "rust-macros", 4)
+    assert fm(vault, "rust-ownership")["next_review"] == fm(vault, "rust-macros")["next_review"]
+
+
+def test_same_day_fail_after_pass_counts_as_a_fail(vault):
+    review(vault, "rust-ownership", 3)
+    review(vault, "rust-ownership", 1)
+    review(vault, "rust-macros", 1)
+    note = fm(vault, "rust-ownership")
+    assert note["next_review"] == fm(vault, "rust-macros")["next_review"]
+    assert note["pass_streak_start"] is None
+
+
+def test_explain_back_accepted_on_a_day_with_a_partial(vault):
+    review(vault, "rust-ownership", 2)
+    review(vault, "rust-ownership", 3, D, "--explain-back")
+    assert fm(vault, "rust-ownership")["explain_back_passed"] == D
+
+
+def test_same_day_rule_matches_rebuild(vault):
+    """The note written by record and the cache rebuilt from the log agree."""
+    for r in (4, 2, 3):
+        review(vault, "rust-ownership", r)
+    review(vault, "rust-ownership", 3, D + dt.timedelta(days=2))
+    before = fm(vault, "rust-ownership")
+    assert vault.run("cairn.py", "rebuild", "rust").returncode == 0
+    assert fm(vault, "rust-ownership") == before

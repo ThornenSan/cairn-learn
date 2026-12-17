@@ -16,6 +16,12 @@ def set_due(vault, cid, next_review, **kw):
                         next_review=next_review, **kw)
 
 
+def test_untaught_concepts_are_never_due(vault):
+    """A failed test-out grades nodes that were never taught; review starts after teaching."""
+    set_due(vault, "rust-macros", dt.date(2026, 10, 10), status="new")
+    assert due(vault, "--subject", "rust") == []
+
+
 def test_lists_only_due_items_and_skips_empty_or_null(vault):
     set_due(vault, "rust-variables", dt.date(2026, 10, 10), status="tested-out")
     set_due(vault, "rust-ownership", dt.date(2026, 10, 21), status="learning")  # tomorrow
@@ -33,7 +39,7 @@ def test_due_today_is_included(vault):
 
 def test_priority_weighs_depth_by_days_overdue(vault):
     # optional 5 days overdue: 6 x 1 = 6; core due today: 1 x 3 = 3; core 2 days: 3 x 3 = 9
-    set_due(vault, "rust-macros", D - dt.timedelta(days=5), depth="optional")
+    set_due(vault, "rust-macros", D - dt.timedelta(days=5), depth="optional", status="learning")
     set_due(vault, "rust-ownership", D, status="learning")
     set_due(vault, "rust-variables", D - dt.timedelta(days=2), status="tested-out")
     ids = [i["id"] for i in due(vault, "--subject", "rust")]
@@ -51,7 +57,7 @@ def test_limit_defaults_to_review_cap(vault):
 def test_summary_counts_due_and_overdue_core(vault):
     set_due(vault, "rust-ownership", D, status="learning")  # core, due today: not overdue
     set_due(vault, "rust-variables", D - dt.timedelta(days=1), status="tested-out")
-    set_due(vault, "rust-macros", D - dt.timedelta(days=4), depth="optional")
+    set_due(vault, "rust-macros", D - dt.timedelta(days=4), depth="optional", status="learning")
     assert due(vault, "--all", "--summary") == [{"subject": "rust", "due": "3", "overdue_core": "1"}]
 
 

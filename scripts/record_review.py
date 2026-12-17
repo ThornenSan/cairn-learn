@@ -7,7 +7,8 @@ Usage: record_review.py <concept-path> --rating 1-4 [--confidence N] [--explain-
 Appends the review to the subject's append-only log (reviews.jsonl, spec §21.4), then writes
 the script-owned fields, which are a cache of that log: fsrs, last_reviewed, next_review,
 needs_review, pass_streak_start, explain_back_passed (and confidence when given).
-Never changes status. `rebuild` recomputes the cache from the log.
+Never changes status. `rebuild` recomputes the cache from the log. Several reviews of one
+concept on one day count as one scheduling step, at that day's lowest rating.
 Prints: id=<id> rating=<r> next_review=<date> needs_review=<bool> known_eligible=<bool>
 """
 from __future__ import annotations
@@ -117,11 +118,20 @@ def replay(events: list[dict]) -> dict:
     for k in DATE_FIELDS:
         if isinstance(fm.get(k), str):
             fm[k] = parse_date(fm[k])
+    # One scheduling step per day: a session grades a concept several times, and FSRS would
+    # stack same-day passes into a long interval. The day's lowest grade counts, so a fail
+    # anywhere that day is a lapse; an explain-back accepted that day still counts.
+    days: dict[str, list[dict]] = {}
     for e in events:
         if e["type"] == "review":
-            fm["status"] = e["status"]  # the status at review time decides needs_review
-            apply_review(fm, e["rating"], parse_date(e["date"]), e["confidence"],
-                         e["explain_back"])
+            days.setdefault(e["date"], []).append(e)
+    for date, group in days.items():
+        day = parse_date(date)
+        fm["status"] = group[-1]["status"]  # the status at review time decides needs_review
+        confidence = next((e["confidence"] for e in reversed(group) if e["confidence"] is not None), None)
+        apply_review(fm, min(e["rating"] for e in group), day, confidence, explain_back=False)
+        if any(e["explain_back"] and e["rating"] >= EXPLAIN_BACK_MIN_RATING for e in group):
+            fm["explain_back_passed"] = day
     return {k: fm[k] for k in CACHE_FIELDS}
 
 
@@ -133,7 +143,7 @@ def record(path: Path, rating: int, day: dt.date, confidence: int | None = None,
         if key not in fm:
             raise ValueError(f"frontmatter is missing '{key}'")
     before = {k: fm.get(k) for k in CACHE_FIELDS}
-    apply_review(fm, rating, day, confidence, explain_back)  # raises before anything is written
+    apply_review(dict(fm), rating, day, confidence, explain_back)  # raises before anything is written
     log = log_path(path)
     if not any(e["concept"] == fm["id"] for e in read_log(log)):
         # first logged review: keep the state the note already had, so history starts there
@@ -142,6 +152,7 @@ def record(path: Path, rating: int, day: dt.date, confidence: int | None = None,
     append_event(log, {"type": "review", "date": day, "concept": fm["id"], "rating": rating,
                        "confidence": confidence, "explain_back": explain_back,
                        "status": fm["status"], "skill": skill})
+    fm.update(replay([e for e in read_log(log) if e["concept"] == fm["id"]]))
     write_note(path, fm, body)
     return fm
 
