@@ -151,10 +151,7 @@
   .drawer li.fixed { color: var(--muted); text-decoration: line-through; }
   .drawer blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 8px 8px 0; white-space: pre-wrap; font-size: 13.5px; }
   .drawer a:not(.dr-open) { color: var(--accent-ink); }
-  .copy-path { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; margin-left: 6px; cursor: pointer; vertical-align: middle; }
-  .copy-path:hover { color: var(--ink); }
-  .copy-path:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
-  li .copy-path { padding: 0 8px; font-size: 11.5px; }
+  .drawer code.path { display: block; width: fit-content; max-width: 100%; margin-top: 6px; color: var(--muted); user-select: all; -webkit-user-select: all; cursor: text; overflow-wrap: anywhere; }
   .drawer code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
   .ms { border-top: 1px solid var(--line); padding: 12px 0 4px; }
   .ms-head { display: flex; justify-content: space-between; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; }
@@ -320,7 +317,7 @@
       later_path: "Later on your path.",
       brief_later: "The full brief is written when the project starts, at your support level then. You can swap in your own idea.",
       uses: "Concepts it uses", close: "Close",
-      open_note: "Open note", copy_path: "Copy path", copied: "Copied", copy_title: "For VS Code's built-in browser, which can't open editor links: press Cmd+P (Ctrl+P) in VS Code and paste", schedule: "Schedule", last_rev: "Last reviewed", next_rev: "Next review", never: "never",
+      open_note: "Open note", path_title: "Click to select, copy, then press Cmd+P (Ctrl+P) in VS Code and paste. Handy in VS Code's built-in browser, which can't open the links", schedule: "Schedule", last_rev: "Last reviewed", next_rev: "Next review", never: "never",
       confidence: "Confidence", of4: c => `${c} of 4`, explain: "Explain-back", accepted: d => `accepted ${d}`,
       not_accepted: "not accepted yet", not_required: "not required", to_known: "To become known", key_ideas: "Key ideas",
       none_listed: "None listed.", misconceptions: "Common misconceptions", my_expl: "My explanation",
@@ -405,7 +402,7 @@
       later_path: "道のりの先で。",
       brief_later: "詳しい概要はプロジェクト開始時に、その時のサポートレベルで書かれます。自分のアイデアに替えることもできます。",
       uses: "使う概念", close: "閉じる",
-      open_note: "ノートを開く", copy_path: "パスをコピー", copied: "コピーしました", copy_title: "VS Code の内蔵ブラウザではエディタのリンクを開けません。VS Code で Cmd+P（Ctrl+P）を押して貼り付けてください", schedule: "スケジュール", last_rev: "最終復習", next_rev: "次の復習", never: "なし",
+      open_note: "ノートを開く", path_title: "クリックで選択してコピーし、VS Code で Cmd+P（Ctrl+P）を押して貼り付けると開けます。リンクが開けない VS Code の内蔵ブラウザで便利です", schedule: "スケジュール", last_rev: "最終復習", next_rev: "次の復習", never: "なし",
       confidence: "自信度", of4: c => `${c}/4`, explain: "説明チェック", accepted: d => `${d}に合格`,
       not_accepted: "まだ合格していません", not_required: "不要", to_known: "習得まであと", key_ideas: "要点",
       none_listed: "なし。", misconceptions: "よくある誤解", my_expl: "自分の説明",
@@ -419,10 +416,12 @@
   const stLabel = st => t({"new": "st_new", "learning": "st_learning", "known": "st_known", "tested-out": "st_tested"}[st] || "") ?? st;
   const depthLabel = d => t(`d_${d}`) ?? d;
   const proofLabel = p => t(`p_${p}`) ?? p;
-  // VS Code's built-in browser opens only http(s) and file links, so editor links get a copy-path button
+  // VS Code's built-in browser opens only http(s) and file links, and may block the clipboard, so each
+  // editor link also shows its path inside the data folder: one click selects it, for Cmd+P in VS Code
   const pathOf = l => l?.startsWith("vscode://file") ? decodeURIComponent(l.slice(13))
     : l?.startsWith("obsidian://open?path=") ? decodeURIComponent(l.slice(21)) : null;
-  const copyBtn = l => pathOf(l) ? `<button class="copy-path" data-copy="${esc(pathOf(l))}" title="${t("copy_title")}">${t("copy_path")}</button>` : "";
+  const relPath = l => { const p = pathOf(l), h = p && (DATA.home || []).find(h => p.startsWith(h + "/")); return h ? p.slice(h.length + 1) : p; };
+  const pathText = l => relPath(l) ? `<code class="path" title="${t("path_title")}">${esc(relPath(l))}</code>` : "";
   const resultLabel = r => String(r).replace(/^passed/, t("passed"));
   root.lang = lang;
   const SUN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
@@ -791,7 +790,7 @@
     drawer.innerHTML = `
       <div class="dr-head"><h2 id="dr-title">${esc(p ? pretty(p.id) : e.label)}</h2><button class="dr-close" aria-label="${t("close")}">✕</button></div>
       <p class="dr-badges"><span class="pill pill-${e.status}">${pjLabel(e.status)}</span><span>${esc(e.label)}</span>${p ? `<span>${esc(t(`sc_${p.scaffold}`) ?? p.scaffold)}</span>` : ""}</p>
-      ${p ? `<a class="dr-open" href="${esc(p.link)}">${t("open_record")}</a>${copyBtn(p.link)}` : ""}
+      ${p ? `<a class="dr-open" href="${esc(p.link)}">${t("open_record")}</a>${pathText(p.link)}` : ""}
       ${e.idea ? block(t("idea"), e.idea) : ""}
       ${p ? block(t("brief"), p.brief)
           + list(t("criteria"), p.criteria, x => `<li>${md(x)}</li>`)
@@ -817,7 +816,7 @@
     drawer.innerHTML = `
       <div class="dr-head"><h2 id="dr-title">${esc(name(n.id))}</h2><button class="dr-close" aria-label="${t("close")}">✕</button></div>
       <p class="dr-badges"><span><i class="dot" style="background:${color(n)}"></i>${esc(stLabel(n.status))}</span><span>${esc(depthLabel(n.depth))}</span>${n.needs_review ? `<span class="dr-warn">${t("st_review")}</span>` : ""}</p>
-      <a class="dr-open" href="${esc(n.link)}">${t("open_note")}</a>${copyBtn(n.link)}
+      <a class="dr-open" href="${esc(n.link)}">${t("open_note")}</a>${pathText(n.link)}
       <h3>${t("schedule")}</h3>
       <dl>
         <dt>${t("last_rev")}</dt><dd>${n.last_reviewed ? `${esc(n.last_reviewed)} (${ago(n.last_reviewed)})` : t("never")}</dd>
@@ -830,7 +829,7 @@
       ${n.misconceptions.length ? `<h3>${t("misconceptions")}</h3>${list(n.misconceptions, x => `<li>${md(x)}</li>`)}` : ""}
       <h3>${t("my_expl")}</h3>${n.explanation ? `<blockquote>${md(n.explanation)}</blockquote>` : none("expl_empty")}
       <h3>${t("my_mistakes")}</h3>${list(n.mistakes, x => `<li${x.includes("· fixed") ? ' class="fixed"' : ""}>${md(x)}</li>`) || none("none_recorded")}
-      ${n.exercises.length ? `<h3>${t("exercises")}</h3>${list(n.exercises, x => `<li>${x.link ? `<a href="${esc(x.link)}">${md(x.label)}</a>${x.note ? ` ${md(x.note)}` : ""}${copyBtn(x.link)}` : md(x.label)}</li>`)}` : ""}
+      ${n.exercises.length ? `<h3>${t("exercises")}</h3>${list(n.exercises, x => `<li>${x.link ? `<a href="${esc(x.link)}">${md(x.label)}</a>${x.note ? ` ${md(x.note)}` : ""}${pathText(x.link)}` : md(x.label)}</li>`)}` : ""}
       <h3>${t("sources")}</h3>${list(links, l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`) || none("none_listed")}
       ${n.corrections.length ? `<h3>${t("corrections")}</h3>${list(n.corrections, x => `<li>${md(x)}</li>`)}` : ""}`;
     drawer.hidden = false;
@@ -913,17 +912,7 @@
     if (fold) app.querySelectorAll("details.rm-stage").forEach(d => { d.open = fold.dataset.fold === "open"; });
   });
   app.addEventListener("input", e => { if (e.target.id === "rm-q") { query = e.target.value; applyFilter(); } });
-  drawer.addEventListener("click", e => {
-    if (e.target.closest(".dr-close")) closeDrawer();
-    const b = e.target.closest("[data-copy]");
-    if (!b) return;
-    const done = () => { b.textContent = t("copied"); setTimeout(() => { b.textContent = t("copy_path"); }, 1500); };
-    const fallback = () => {  // file:// pages may lack the async clipboard
-      const ta = Object.assign(document.createElement("textarea"), { value: b.dataset.copy });
-      document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); done();
-    };
-    navigator.clipboard?.writeText(b.dataset.copy).then(done, fallback) ?? fallback();
-  });
+  drawer.addEventListener("click", e => { if (e.target.closest(".dr-close")) closeDrawer(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
   // click outside closes; a click on another concept switches the panel instead (handled above)
   document.addEventListener("click", e => {

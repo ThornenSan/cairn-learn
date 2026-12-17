@@ -333,7 +333,7 @@ def vault_data(day: dt.date, editor: str) -> dict:
     resting = [{"id": d.name, "status": st} for d in every if (st := subject_status(d)) in ("paused", "archived")]
     days = session_days(every)  # the habit is the learner's: paused subjects still count
     streak, longest = streaks(days, day)
-    return {"generated": day.isoformat(), "language": learner_language(),
+    return {"generated": day.isoformat(), "language": learner_language(), "home": sorted({str(data_home()), str(data_home().resolve())}),  # links may use either
             "known_gap": load_config()["mastery"]["known_min_gap_days"],
             "review_days": load_config()["deadline"]["review_days"], "resting": resting,
             "effort": {"days": {d.isoformat(): n for d, n in sorted(days.items())},

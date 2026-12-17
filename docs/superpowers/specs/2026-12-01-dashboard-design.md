@@ -131,7 +131,7 @@ milestones show their proof result or a "ready for checkpoint" marker.
 
 **Chat summary** (2026-12-17): `dashboard.py --summary` writes nothing and prints the same facts as a few plain lines, so `today` can answer "how am I doing?" in chat on any device (a phone over Remote Control can't open the file).
 
-**Editor links** (2026-12-17): VS Code's built-in browser opens only `http(s)` and `file` links, so `vscode://` and `obsidian://` links do nothing there. Every editor link (Open note, Open record, exercises) has a "Copy path" button beside it (Cmd+P in VS Code, then paste). An Exercises bullet may have a note after its link and stays a link.
+**Editor links** (2026-12-17): VS Code's built-in browser opens only `http(s)` and `file` links, so `vscode://` and `obsidian://` links do nothing there (it rewrites them into a broken web address), and its clipboard can be blocked, so a copy button proved unreliable. Every editor link (Open note, Open record, exercises) shows the file's path inside the data folder beneath it, as text one click selects (`user-select: all`); copy it, then Cmd+P in VS Code. The links still work from a normal browser. An Exercises bullet may have a note after its link and stays a link.
 
 **First run and polish** (2026-12-17): with no active subject and no session yet, the page is a
 welcome card (three steps: start the agent in the learning folder, say what to learn, the page fills
