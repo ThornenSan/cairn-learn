@@ -2,7 +2,8 @@
   "name": "cairn-learn",
   "description": "Cairn Learn, a subject-agnostic learning system for coding agents.",
   "owner": {
-    "name": "Cairn Learn"
+    "name": "ThornenSan",
+    "url": "https://github.com/ThornenSan"
   },
   "plugins": [
     {

@@ -1,12 +1,22 @@
 {
   "name": "cairn",
   "version": "0.10.1",
-  "description": "Cairn Learn: a subject-agnostic learning system. Skills teach (assess, learn, review, checkpoint, project); an MCP server saves progress to plain Markdown in your data folder (~/CairnLearn).",
+  "description": "Cairn Learn: a subject-agnostic learning system. Skills teach (assess, learn, review, project, checkpoint, exam, today); an MCP server saves progress to plain Markdown in your data folder (~/CairnLearn).",
+  "author": {
+    "name": "ThornenSan",
+    "url": "https://github.com/ThornenSan"
+  },
+  "homepage": "https://github.com/ThornenSan/cairn-learn",
+  "repository": "https://github.com/ThornenSan/cairn-learn",
   "license": "MIT",
   "mcpServers": {
     "cairn": {
       "command": "uv",
-      "args": ["run", "--quiet", "${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py"]
+      "args": [
+        "run",
+        "--quiet",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.py"
+      ]
     }
   }
 }
