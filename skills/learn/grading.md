@@ -71,6 +71,8 @@ Check work the way a real user would use it, with checks the learner can run the
 - Design judgement (is it clear, does it look good) isn't testable: put it in the rubric and the defence.
 - If you can view a page (a browser tool), you may also look at it and ask about what you see. That's coaching; the checks decide pass or fail.
 - Set up a new tool (e.g. Playwright's browser download) once, with the learner's OK.
+- Check your checks before handing work over: run them on the starter files. They must run and fail on the missing behaviour, not crash on a mistake in the test; fix the test first.
+- If the learner says a check is wrong, re-read it against the task. If it is wrong, fix the test, not their code, and say so.
 - At `open` scaffold level the learner writes the checks.
 
 ## Fair questions

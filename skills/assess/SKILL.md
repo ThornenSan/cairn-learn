@@ -19,6 +19,7 @@ If the learner says "wrap up" or wants to stop, jump to step 7 with whatever is 
    - depth: `fundamentals | working | deep | exam-defined`
    - an optional deadline
    - practice types, and for code subjects how work is checked (`skills/learn/grading.md` "Acceptance checks"; e.g. browser tests for frontend)
+   - for code subjects, check the tools now: run the language's and its test runner's version commands (`node --version`, `python3 -m pytest --version`, …). If one is missing, offer to install it with the learner's OK, or give the official install page; don't wait for the first exercise to fail. Where checks can't be fully automated (a mobile app, a game, a desktop GUI), say which parts get tests and which get a checklist the learner does by hand.
    - an explicit `done_when`
    - projects (`docs/design.md` §7.8): the form a project takes in this subject (a small tool, a case report, a letter, a modelling problem), how often (`projects: milestone` for build or mastery, `stage` otherwise, or `off` if the learner declines), and a loose capstone idea
 
