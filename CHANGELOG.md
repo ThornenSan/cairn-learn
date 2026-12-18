@@ -4,6 +4,13 @@ Versions are the Claude Code plugin's (`.claude-plugin/plugin.json`). Dates are 
 released. Cairn is early: file formats may still change, and `scripts/cairn.py rebuild` and
 `validate.py` repair or report what an update affects.
 
+## 0.10.5 (2026-12-18)
+
+- Starting a programming subject now checks that the language and its test runner are installed,
+  and says up front which parts can't be tested automatically (mobile apps, games, desktop GUIs).
+- The coach runs each new exercise's tests on the starter code before handing it over, and fixes a
+  test (not your code) when a test turns out to be wrong.
+
 ## 0.10.4 (2026-12-17)
 
 - Package updates: fsrs 6.3.4, PyYAML 6.0.4, pytest 9.2.0. Review dates are unchanged: replaying
